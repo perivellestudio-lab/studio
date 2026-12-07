@@ -2290,6 +2290,7 @@ html:not([data-theme="dark"]) #contactWidget .contact-trigger[aria-expanded="tru
 .featured-audio-player{display:flex;align-items:center;gap:13px;margin:13px 2px 5px;padding:13px 14px;border:1px solid #e8e1f5;border-radius:15px;background:linear-gradient(120deg,#faf8ff,#f0f5ff);box-shadow:0 7px 20px #6556a00c}
 .featured-audio-player audio{display:none}
 .featured-audio-play{display:grid;place-items:center;flex:0 0 39px;width:39px;height:39px;padding:0;border:0;border-radius:50%;background:linear-gradient(145deg,#9b83d2,#7e9bd0);color:#fff;font-size:.9rem;cursor:pointer;box-shadow:0 5px 13px #8574bd35;transition:transform .2s,box-shadow .2s}
+.featured-audio-play svg{display:block;width:15px;height:15px;fill:currentColor}
 .featured-audio-play:hover{transform:translateY(-1px);box-shadow:0 7px 17px #8574bd50}
 .featured-audio-details{flex:1;min-width:0}
 .featured-audio-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
@@ -3435,7 +3436,8 @@ $("#search").addEventListener("input",renderProducts);$("#mood").addEventListene
      if(audioUrl){
       const player=document.createElement("div");player.className="featured-audio-player";
       const audio=document.createElement("audio");audio.preload="metadata";audio.src=audioUrl;audio.setAttribute("aria-label","Audio preview for "+String(entry.title||"Featured work"));
-      const play=document.createElement("button");play.type="button";play.className="featured-audio-play";play.textContent="▶";play.setAttribute("aria-label","Play audio preview");
+      const ICON_PLAY='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.1 2.65a.8.8 0 0 1 1.22-.68l8.02 5.35a.82.82 0 0 1 0 1.36l-8.02 5.35a.8.8 0 0 1-1.22-.68V2.65Z"/></svg>';const ICON_PAUSE='<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.4" y="2.5" width="3.3" height="11" rx="1.1"/><rect x="9.3" y="2.5" width="3.3" height="11" rx="1.1"/></svg>';
+      const play=document.createElement("button");play.type="button";play.className="featured-audio-play";play.innerHTML=ICON_PLAY;play.setAttribute("aria-label","Play audio preview");
       const details=document.createElement("div");details.className="featured-audio-details";
       const top=document.createElement("div");top.className="featured-audio-top";
       const label=document.createElement("span");label.className="featured-audio-label";label.textContent="AUDIO PREVIEW";
@@ -3445,8 +3447,8 @@ $("#search").addEventListener("input",renderProducts);$("#mood").addEventListene
       function stamp(seconds){if(!Number.isFinite(seconds)||seconds<0)return"0:00";const m=Math.floor(seconds/60),sec=Math.floor(seconds%60);return m+":"+String(sec).padStart(2,"0")}
       function refresh(){const duration=audio.duration||0;const current=audio.currentTime||0;progress.value=String(duration?Math.round(current/duration*1000):0);times.textContent=stamp(current)+" / "+(duration?stamp(duration):"--:--");player.classList.toggle("is-playing",!audio.paused)}
       play.addEventListener("click",function(){if(audio.paused){audio.play().catch(function(){player.classList.remove("is-playing")})}else audio.pause()});
-      audio.addEventListener("play",function(){play.textContent="Ⅱ";play.setAttribute("aria-label","Pause audio preview");refresh()});
-      audio.addEventListener("pause",function(){play.textContent="▶";play.setAttribute("aria-label","Play audio preview");refresh()});
+      audio.addEventListener("play",function(){play.innerHTML=ICON_PAUSE;play.setAttribute("aria-label","Pause audio preview");refresh()});
+      audio.addEventListener("pause",function(){play.innerHTML=ICON_PLAY;play.setAttribute("aria-label","Play audio preview");refresh()});
       audio.addEventListener("timeupdate",refresh);audio.addEventListener("loadedmetadata",refresh);audio.addEventListener("durationchange",refresh);audio.addEventListener("ended",function(){audio.currentTime=0;refresh()});
       progress.addEventListener("input",function(){if(audio.duration)audio.currentTime=(Number(progress.value)/1000)*audio.duration});
       player.addEventListener("click",function(event){if(event.target!==play&&event.target!==progress&&event.target!==audio)return;});
@@ -3808,7 +3810,8 @@ setLanguage("en");
   // site-enhancements.js still pauses other players automatically.
   const player=document.createElement("div");player.className="featured-audio-player freebie-audio-player";
   const audio=document.createElement("audio");audio.preload="metadata";audio.src=previewUrl;audio.setAttribute("aria-label","Preview "+item.title);
-  const play=document.createElement("button");play.type="button";play.className="featured-audio-play";play.textContent="▶";play.setAttribute("aria-label","Play preview");
+  const ICON_PLAY='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.1 2.65a.8.8 0 0 1 1.22-.68l8.02 5.35a.82.82 0 0 1 0 1.36l-8.02 5.35a.8.8 0 0 1-1.22-.68V2.65Z"/></svg>';const ICON_PAUSE='<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.4" y="2.5" width="3.3" height="11" rx="1.1"/><rect x="9.3" y="2.5" width="3.3" height="11" rx="1.1"/></svg>';
+  const play=document.createElement("button");play.type="button";play.className="featured-audio-play";play.innerHTML=ICON_PLAY;play.setAttribute("aria-label","Play preview");
   const details=document.createElement("div");details.className="featured-audio-details";
   const top=document.createElement("div");top.className="featured-audio-top";
   const label=document.createElement("span");label.className="featured-audio-label";label.textContent="AUDIO PREVIEW";
@@ -3818,8 +3821,8 @@ setLanguage("en");
   function stamp(seconds){if(!Number.isFinite(seconds)||seconds<0)return"0:00";const m=Math.floor(seconds/60),sec=Math.floor(seconds%60);return m+":"+String(sec).padStart(2,"0")}
   function refresh(){const duration=audio.duration||0;const current=audio.currentTime||0;progress.value=String(duration?Math.round(current/duration*1000):0);times.textContent=stamp(current)+" / "+(duration?stamp(duration):"--:--")}
   play.addEventListener("click",function(){if(audio.paused){audio.play().catch(function(){})}else audio.pause()});
-  audio.addEventListener("play",function(){play.textContent="Ⅱ";play.setAttribute("aria-label","Pause preview");refresh()});
-  audio.addEventListener("pause",function(){play.textContent="▶";play.setAttribute("aria-label","Play preview");refresh()});
+  audio.addEventListener("play",function(){play.innerHTML=ICON_PAUSE;play.setAttribute("aria-label","Pause preview");refresh()});
+  audio.addEventListener("pause",function(){play.innerHTML=ICON_PLAY;play.setAttribute("aria-label","Play preview");refresh()});
   audio.addEventListener("timeupdate",refresh);audio.addEventListener("loadedmetadata",refresh);audio.addEventListener("durationchange",refresh);audio.addEventListener("ended",function(){audio.currentTime=0;refresh()});
   progress.addEventListener("input",function(){if(audio.duration)audio.currentTime=(Number(progress.value)/1000)*audio.duration});
   preview.append(player);
