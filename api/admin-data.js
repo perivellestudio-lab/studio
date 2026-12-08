@@ -1,6 +1,7 @@
 import { isAdmin, supabaseConfig, supabaseHeaders, hasTrustedOrigin } from "./_admin.js";
 
 const STATUSES=["Awaiting Review","Quotation Sent","Awaiting Payment","In Production","Revision","Completed","On Hold","Cancelled","Waiting for client response","Demo ready — Awaiting feedback","Preparing final delivery"];
+const PAYMENT_STATUSES=["Unpaid","Partially paid","Paid","Refunded"];
 const STATUS_NOTES={
   "Awaiting Review":"Request received",
   "Quotation Sent":"Check Discord",
@@ -84,6 +85,7 @@ export default async function handler(req,res) {
         const id=/^PV-\\d{8}-[A-F0-9]{6,24}$/i.test(rawId)?rawId.toUpperCase():rawId;
         const patch={};
         if(body.status!==undefined){if(!STATUSES.includes(body.status))return res.status(400).json({ok:false,message:"Invalid status."});patch.status=body.status;patch.status_note=STATUS_NOTES[body.status];}
+        if(body.payment_status!==undefined){const paymentStatus=String(body.payment_status??"").trim();if(!PAYMENT_STATUSES.includes(paymentStatus))return res.status(400).json({ok:false,message:"Invalid payment status."});patch.payment_status=paymentStatus;}
         for(const field of ["preview_url","delivery_url","quoted_price","quotation_note","admin_note"]) {
           if(body[field]!==undefined) {
             const value=String(body[field]??"").trim();
