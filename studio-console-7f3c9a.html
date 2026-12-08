@@ -235,6 +235,11 @@ input::placeholder,textarea::placeholder{color:#9b90aa}
 #cmsPanel .cms-resource-nav button.is-active{background:#8063b7;color:#fff}
 #cmsPanel .cms-resource-nav button span{background:#30283d;color:#b9afc8}
 #cmsPanel .cms-resource-nav button.is-active span{background:#ffffff30;color:#fff}
+#cmsPanel .cms-resource-nav button{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0}
+#cmsPanel .cms-resource-nav button .cms-nav-line{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;height:auto;padding:0;border-radius:0;background:transparent;color:inherit;font-size:inherit}
+#cmsPanel .cms-nav-desc{display:block;font-size:.68rem;color:var(--muted);font-weight:400;margin-top:2px}
+#cmsPanel .cms-resource-nav button.is-empty{opacity:.55}
+#cmsPanel .cms-resource-nav button.is-active.is-empty{opacity:1}
 #cmsPanel .cms-collection-heading small{color:var(--muted)}
 #cmsPanel .cms-record{border-color:var(--line);background:#292235}
 #cmsPanel .cms-record-topline strong{color:var(--ink)}
@@ -278,19 +283,21 @@ input::placeholder,textarea::placeholder{color:#9b90aa}
  <div id="cmsNotice" class="cms-notice" role="status" aria-live="polite"></div>
  <div class="cms-layout">
   <nav id="cmsResourceNav" class="cms-resource-nav" aria-label="CMS collections">
-   <span class="cms-nav-group-label">Catalogue</span>
-   <button type="button" data-cms-resource="producers" aria-pressed="true">Producers <span data-cms-count="producers">0</span></button>
-   <button type="button" data-cms-resource="categories" aria-pressed="false">Categories <span data-cms-count="categories">0</span></button>
-   <button type="button" data-cms-resource="works" aria-pressed="false">Works <span data-cms-count="works">0</span></button>
-   <button type="button" data-cms-resource="work_producers" aria-pressed="false">Work credits <span data-cms-count="work_producers">0</span></button>
-   <button type="button" data-cms-resource="services" aria-pressed="false">Services <span data-cms-count="services">0</span></button>
-   <button type="button" data-cms-resource="service_packages" aria-pressed="false">Packages <span data-cms-count="service_packages">0</span></button>
-   <button type="button" data-cms-resource="service_addons" aria-pressed="false">Add-ons <span data-cms-count="service_addons">0</span></button>
-   <span class="cms-nav-group-label">Content &amp; legal</span>
-   <button type="button" data-cms-resource="tos_versions" aria-pressed="false">Terms of Service <span data-cms-count="tos_versions">0</span></button>
-   <button type="button" data-cms-resource="tos_sections" aria-pressed="false">ToS sections <span data-cms-count="tos_sections">0</span></button>
-   <button type="button" data-cms-resource="commission_forms" aria-pressed="false">Commission forms <span data-cms-count="commission_forms">0</span></button>
-   <button type="button" data-cms-resource="commission_form_versions" aria-pressed="false">Form versions <span data-cms-count="commission_form_versions">0</span></button>
+   <span class="cms-nav-group-label">Content</span>
+   <button type="button" data-cms-resource="works" aria-pressed="false"><span class="cms-nav-line">Works <span data-cms-count="works">0</span></span><small class="cms-nav-desc">Portfolio pieces &amp; videos</small></button>
+   <button type="button" data-cms-resource="producers" aria-pressed="true"><span class="cms-nav-line">Producers <span data-cms-count="producers">0</span></span><small class="cms-nav-desc">Studio team members</small></button>
+   <button type="button" data-cms-resource="services" aria-pressed="false"><span class="cms-nav-line">Services <span data-cms-count="services">0</span></span><small class="cms-nav-desc">Commission services &amp; prices</small></button>
+   <button type="button" data-cms-resource="categories" aria-pressed="false"><span class="cms-nav-line">Categories <span data-cms-count="categories">0</span></span><small class="cms-nav-desc">Portfolio categories</small></button>
+   <button type="button" data-cms-resource="work_producers" aria-pressed="false"><span class="cms-nav-line">Work credits <span data-cms-count="work_producers">0</span></span><small class="cms-nav-desc">Links between works &amp; producers</small></button>
+   <span class="cms-nav-group-label">Pricing</span>
+   <button type="button" data-cms-resource="service_packages" aria-pressed="false"><span class="cms-nav-line">Packages <span data-cms-count="service_packages">0</span></span><small class="cms-nav-desc">Service bundles</small></button>
+   <button type="button" data-cms-resource="service_addons" aria-pressed="false"><span class="cms-nav-line">Add-ons <span data-cms-count="service_addons">0</span></span><small class="cms-nav-desc">Optional extras</small></button>
+   <span class="cms-nav-group-label">Legal</span>
+   <button type="button" data-cms-resource="tos_versions" aria-pressed="false"><span class="cms-nav-line">Terms of Service <span data-cms-count="tos_versions">0</span></span><small class="cms-nav-desc">ToS versions</small></button>
+   <button type="button" data-cms-resource="tos_sections" aria-pressed="false"><span class="cms-nav-line">ToS sections <span data-cms-count="tos_sections">0</span></span><small class="cms-nav-desc">ToS content blocks</small></button>
+   <span class="cms-nav-group-label">Forms</span>
+   <button type="button" data-cms-resource="commission_forms" aria-pressed="false"><span class="cms-nav-line">Commission forms <span data-cms-count="commission_forms">0</span></span><small class="cms-nav-desc">Commission request forms</small></button>
+   <button type="button" data-cms-resource="commission_form_versions" aria-pressed="false"><span class="cms-nav-line">Form versions <span data-cms-count="commission_form_versions">0</span></span><small class="cms-nav-desc">Form revisions</small></button>
   </nav>
   <div class="cms-content">
    <div class="cms-collection-heading"><h3 id="cmsCollectionTitle">Producers</h3><small id="cmsCollectionMeta">Loading…</small></div>

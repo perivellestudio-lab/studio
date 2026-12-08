@@ -290,8 +290,10 @@
       const active = button.dataset.cmsResource === state.resource;
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-pressed", String(active));
+      const records = state.data[button.dataset.cmsResource] || [];
+      button.classList.toggle("is-empty", records.length === 0);
       const count = $(`[data-cms-count="${button.dataset.cmsResource}"]`);
-      if (count) count.textContent = (state.data[button.dataset.cmsResource] || []).length;
+      if (count) count.textContent = records.length;
     });
   }
 
