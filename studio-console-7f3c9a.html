@@ -3,377 +3,227 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#f7f6ff;--card:#fff;--ink:#30294c;--muted:#77718f;--line:#e5e0f4;--accent:#8274c4;--shadow:0 14px 40px #7568ad12}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 5% 0,#e9e5ff,transparent 34%),linear-gradient(145deg,#faf9ff,#f0f5ff);color:var(--ink);font:15px/1.55 "Inter",sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{width:min(1400px,calc(100% - 36px));margin:auto}.top{display:flex;justify-content:space-between;align-items:center;padding:22px 0;border-bottom:1px solid var(--line)}.brand{font-weight:700;letter-spacing:-.04em}.brand span{color:var(--accent)}.eyebrow{font:500 .68rem "Inter",monospace;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}.new-order-badge{display:inline-flex;align-items:center;margin-left:8px;padding:4px 8px;border-radius:99px;background:#fff0e8;color:#b85b32;font:700 .62rem "Inter",monospace;letter-spacing:.1em;vertical-align:middle}.btn{border:0;border-radius:999px;background:var(--accent);color:#fff;padding:10px 16px;font-weight:700}.btn.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}.login{width:min(430px,100%);margin:10vh auto;background:#ffffffd9;border:1px solid var(--line);border-radius:26px;padding:30px;box-shadow:var(--shadow)}h1,h2,h3{font-family:"Sora",serif}h1{font-size:2.2rem;margin:5px 0}p{color:var(--muted)}label{display:block;font-size:.8rem;font-weight:700;margin:12px 0 5px}input,textarea,select{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff;color:var(--ink)}textarea{min-height:85px;resize:vertical}.hint,.message{font-size:.82rem;color:var(--muted)}.message{min-height:22px}.hidden{display:none!important}.dashboard{padding:28px 0 70px}.welcome{display:flex;justify-content:space-between;gap:20px;align-items:end;margin-bottom:22px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:20px 0}.stat,.panel,.order{background:#ffffffd9;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}.stat{padding:17px}.stat b{display:block;font-size:1.7rem}.stat span{font-size:.75rem;color:var(--muted)}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}.tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 14px;color:var(--muted)}.tab[aria-selected=true]{background:#8274c4;color:#fff;border-color:#8274c4}.panel{padding:20px;margin:14px 0}.panel h2{margin:0 0 5px}.filters{display:grid;grid-template-columns:1fr 220px;gap:10px;margin:16px 0}.orders{display:grid;gap:12px}.order{padding:18px}.order-head{display:flex;justify-content:space-between;gap:12px;align-items:start}.order-body{display:block}.order.is-collapsed .order-body{display:none}.collapse-btn{white-space:nowrap;width:38px;height:38px;padding:0;display:inline-grid;place-items:center;font-size:1.25rem;line-height:1}.order-timeline-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.timeline-toggle{width:30px;height:30px;padding:0;display:inline-grid;place-items:center;font-size:1.1rem;line-height:1;flex:0 0 30px}.order-timeline-panel.is-collapsed .order-timeline-content{display:none}.panel-collapse-head{display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:0}.panel-collapse-head> :first-child{min-width:0;flex:1}.panel-collapse-toggle{flex:0 0 36px;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:11px;background:#30283d;color:var(--ink);display:grid;place-items:center;font-size:1.25rem;line-height:1}.panel-collapse-toggle:hover{border-color:var(--accent);color:#d9c5ff}.panel-content.is-collapsed{display:none}.panel.is-minimized{padding-top:15px;padding-bottom:15px}.panel.is-minimized .panel-collapse-head h2{margin:0}.panel-collapse-head h2{margin:0}
-.toast{position:fixed;right:24px;bottom:24px;z-index:1000;display:flex;align-items:center;gap:11px;max-width:min(420px,calc(100vw - 32px));padding:15px 19px;border:1px solid #cfc5ed;border-radius:16px;background:#fff;color:#393253;box-shadow:0 18px 50px #34265b2b;font-weight:700;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .22s ease,transform .22s ease}.toast.show{opacity:1;transform:translateY(0)}.toast-icon{display:grid;place-items:center;width:27px;height:27px;flex:0 0 27px;border-radius:50%;background:#e8f7ef;color:#238653}.order h3{font-size:1.3rem;margin:3px 0}.pill{display:inline-block;border-radius:99px;background:#eeeaff;color:#675aa8;padding:5px 10px;font-size:.72rem;font-weight:700}.order-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}.order-fields .wide{grid-column:1/-1}.field-value{padding:10px 12px;background:#f7f6ff;border-radius:11px;min-height:42px;overflow-wrap:anywhere}.field-value b{display:block;font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}.edit-grid,.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.wide{grid-column:1/-1}.save-row{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}.price-row{display:grid;grid-template-columns:1fr 200px;gap:10px;align-items:center;margin:10px 0}.price-row label{margin:0}.empty{padding:35px;text-align:center;border:1px dashed var(--line);border-radius:16px;color:var(--muted)}@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.edit-grid,.settings-grid,.order-fields{grid-template-columns:1fr}.wide{grid-column:auto}.filters{grid-template-columns:1fr}.welcome{display:block}}@media(max-width:430px){.shell{width:calc(100% - 24px)}.panel{padding:14px}.order{padding:13px}.order-head{display:block}.price-row{grid-template-columns:1fr}}
-
-/* Admin dashboard: permanent dark theme */
-:root{color-scheme:dark;--bg:#171321;--card:#211b2d;--ink:#f2edf8;--muted:#b1a7c2;--line:#40364f;--accent:#a98adf;--shadow:0 14px 40px #08061066}
-body{background:radial-gradient(ellipse at 5% 0,#392849,transparent 36%),linear-gradient(145deg,#171321,#1d1a2b 58%,#211b2d);color:var(--ink)}
-.login,.stat,.panel,.order{background:#211b2df0;border-color:var(--line);box-shadow:var(--shadow)}
-input,textarea,select{background:#191522;color:var(--ink);border-color:#51445f;color-scheme:dark}
-input::placeholder,textarea::placeholder{color:#82778f}
-.btn.alt{background:#30283d;color:var(--ink);border-color:#51445f}
-.tab{background:#292235;color:#c3b8d2;border-color:#51445f}
-.tab[aria-selected=true]{background:#9875cf;color:#fff;border-color:#9875cf}
-.field-value{background:#30283d;color:#f2edf8}
-.pill{background:#45345d;color:#e3d3ff}
-.new-order-badge{background:#593b36;color:#ffc2a8}
-.toast{background:#292235;color:#f2edf8;border-color:#65527e;box-shadow:0 18px 50px #08061099}
-.toast-icon{background:#244737;color:#9ce2b8}
-.order .panel{background:#292235!important;border-color:#453950!important}
-.order-timeline div{border-color:#40364f}
-.empty{border-color:#51445f;color:var(--muted)}
-.eyebrow{color:#b7a9cb}
-p,.hint,.message{color:var(--muted)}
+/* Perivelle admin — single dark theme (dark purple + pink). Consolidated: the
+   original shipped three conflicting style layers; this file keeps one. */
+:root{color-scheme:dark;--bg:#171321;--card:#211b2d;--ink:#f2edf8;--muted:#b9afc8;--line:#443951;--accent:#a98adf;--pink:#e58bbd;--shadow:0 12px 34px #08061066}
+*{box-sizing:border-box}
+body{margin:0;min-width:320px;background:#171321;color:var(--ink);font:15px/1.6 "Inter",system-ui,sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
 a{color:#c6a9f3}
+.shell{width:min(1280px,calc(100% - 36px));margin:auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:18px;min-height:76px;padding:17px 0;border-bottom:1px solid var(--line)}
+.brand{font:700 1rem "Sora",Inter,sans-serif;letter-spacing:-.04em}
+.brand span{color:var(--accent)}
+.top-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.top-actions .btn{min-height:40px;text-decoration:none}
+.top-actions a:hover{text-decoration:none;filter:brightness(1.12)}
+.eyebrow{font:700 .65rem/1.35 Inter,system-ui,sans-serif;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.btn{border:0;border-radius:999px;background:var(--accent);color:#21172e;padding:10px 16px;min-height:42px;font-size:.82rem;font-weight:700}
+.btn.alt{background:#30283d;color:var(--ink);border:1px solid #655276}
+.btn.alt:hover{background:#40334f;color:#fff;border-color:#9a7ac1}
+.btn:disabled{opacity:.55;cursor:default}
+.login{width:min(460px,100%);margin:clamp(44px,9vh,92px) auto;padding:clamp(22px,3vw,32px);background:#211b2df0;border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow)}
+.login h1,.welcome h1{line-height:1.12;margin:0 0 8px}
+h1,h2,h3{font-family:"Sora",Inter,sans-serif;letter-spacing:-.01em}
+h1{font-size:2.2rem;margin:5px 0}
+h2{font-size:1.16rem;line-height:1.25;margin:0 0 8px}
+h3{font-size:.95rem}
+p{color:var(--muted);max-width:65ch}
+label{display:block;font-size:.8rem;font-weight:700;margin:12px 0 5px}
+input,textarea,select{width:100%;min-height:44px;border:1px solid #655276;border-radius:11px;padding:10px 13px;background:#191522;color:var(--ink);color-scheme:dark;font:400 .88rem/1.45 Inter,system-ui,sans-serif}
+textarea{min-height:85px;resize:vertical}
+input::placeholder,textarea::placeholder{color:#9b90aa}
+.hint,.message{font-size:.82rem;color:var(--muted);line-height:1.55}
+.message{min-height:22px}
+.hidden{display:none!important}
+.dashboard{padding:30px 0 72px}
+.welcome{display:flex;justify-content:space-between;gap:24px;align-items:center;margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.welcome h1{font-size:clamp(1.8rem,3vw,2.35rem);letter-spacing:-.055em}
+.welcome p{max-width:620px;margin:7px 0 0}
 
+/* Top navigation — four tabs, Gumroad-simple, Perivelle purple active state. */
+.admin-nav{margin:22px 0 8px}
+.admin-nav .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0}
+.tab{min-height:40px;padding:9px 16px;border:1px solid var(--line);border-radius:999px;background:#292235;color:#c2b6d2;font:650 .82rem/1.2 Inter,system-ui,sans-serif;cursor:pointer}
+.tab:hover{border-color:#8c73b4;color:#fff}
+.tab[aria-selected=true]{background:linear-gradient(120deg,#9273c7,#a77dc1);border-color:transparent;color:#fff;box-shadow:0 5px 14px #9273c733}
+
+/* Home overview — KPI cards + analytics. */
+.home-panel{margin-top:14px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0 28px}
+.stat{position:relative;overflow:hidden;padding:19px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:0 10px 28px #08061055}
+.stat b{display:block;font:700 clamp(1.8rem,3.4vw,2.2rem)/1.15 "Sora",Inter,sans-serif;color:var(--ink)}
+.stat span{display:block;margin-top:5px;font-size:.75rem;color:var(--muted);line-height:1.4}
+.stat:nth-child(2){border-top:3px solid #d6a34e}
+.stat:nth-child(3){border-top:3px solid #55b889}
+.stat:nth-child(4){border-top:3px solid #8d8997}
+.stat:nth-child(2) b{color:#e4b96f}
+.stat:nth-child(3) b{color:#70d2a2}
+.stat:nth-child(4) b{color:#b5b0bf}
+.stat.is-zero b{opacity:.58}
+.home-analytics{margin-top:0}
+.home-analytics h2{margin:0 0 5px}
+.home-analytics>p{max-width:820px;line-height:1.65}
+
+/* Panels and collapsible sections. */
+.panel{padding:clamp(18px,2vw,24px);margin:18px 0;border:1px solid var(--line);border-radius:22px;background:linear-gradient(145deg,#211b2df5,#211c2cf5);box-shadow:var(--shadow)}
+.panel h2{font-family:"Sora",Inter,sans-serif;font-weight:650;letter-spacing:-.035em}
+.panel>p,.panel-content>p{max-width:820px;line-height:1.65}
+.panel h3{font-family:"Sora",Inter,sans-serif;font-size:.95rem;letter-spacing:-.025em}
+.panel-collapse-head{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0}
+.panel-collapse-head> :first-child{min-width:0;flex:1}
+.panel-collapse-head h2{margin:0}
+.panel-collapse-toggle{flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:1px solid #655276;border-radius:999px;background:#30283d;color:#eadcf5;display:grid;place-items:center}
+.panel-collapse-toggle:hover{background:#493858;border-color:var(--accent)}
+.panel-collapse-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .22s ease}
+.panel-collapse-toggle.is-open svg{transform:rotate(180deg)}
+.panel-content.is-collapsed{display:none}
+.panel.is-minimized{padding-top:15px;padding-bottom:15px}
+.panel.is-minimized .panel-collapse-head h2{margin:0}
+:where(a,button,input,select,textarea):focus-visible{outline:3px solid #b994f0!important;outline-offset:3px!important;box-shadow:0 0 0 4px #b994f033!important}
+
+/* Toast. */
+.toast{position:fixed;right:24px;bottom:24px;z-index:1000;display:flex;align-items:center;gap:11px;max-width:min(420px,calc(100vw - 32px));padding:15px 19px;border:1px solid #65527e;border-radius:16px;background:#292235;color:#f2edf8;box-shadow:0 18px 50px #08061099;font-weight:700;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .22s ease,transform .22s ease}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast-icon{display:grid;place-items:center;width:27px;height:27px;flex:0 0 27px;border-radius:50%;background:#244737;color:#9ce2b8}
+
+/* Orders. */
+.filters{display:grid;grid-template-columns:minmax(0,1fr) 220px 220px;gap:10px;margin:16px 0}
+.orders{display:grid;gap:14px}
+.order{padding:clamp(16px,2vw,21px);border:1px solid var(--line);border-radius:18px;background:#211b2df0;box-shadow:var(--shadow)}
+.order-head{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.order h3{font-size:1.08rem;line-height:1.3;margin:3px 0}
+.order-body{display:block}
+.order.is-collapsed .order-body{display:none}
+.collapse-btn{white-space:nowrap;width:38px;height:38px;padding:0;display:inline-grid;place-items:center;font-size:1.25rem;line-height:1}
+.order-timeline-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.timeline-toggle{width:30px;height:30px;padding:0;display:inline-grid;place-items:center;font-size:1.1rem;line-height:1;flex:0 0 30px}
+.order-timeline-panel.is-collapsed .order-timeline-content{display:none}
+.order .panel{background:#292235!important;border-color:#453950!important}
+.pill{display:inline-block;border-radius:99px;background:#45345d;color:#e3d3ff;padding:5px 10px;font-size:.72rem;font-weight:700}
+.new-order-badge{display:inline-flex;align-items:center;margin-left:8px;padding:4px 8px;border-radius:99px;background:#593b36;color:#ffc2a8;font:700 .62rem Inter,monospace;letter-spacing:.1em;vertical-align:middle}
+.order-section-label{margin:18px 0 0;color:var(--accent);font:700 .62rem Inter,system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase}
+.order-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
+.order-fields .wide{grid-column:1/-1}
+.field-value{padding:10px 12px;background:#30283d;border-radius:11px;min-height:42px;overflow-wrap:anywhere;color:#f2edf8}
+.field-value b{display:block;font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.edit-grid,.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.wide{grid-column:1/-1}
+.save-row{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:12px}
+.save-row .btn{min-height:40px}
+.empty{padding:35px;text-align:center;border:1px dashed #51445f;border-radius:16px;color:var(--muted)}
+
+/* CMS resource nav — group labels (the nav itself is styled by admin-cms.css). */
+.cms-nav-group-label{display:block;padding:10px 11px 4px;color:#62468d;font:700 .62rem Inter,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+@media(max-width:820px){.cms-nav-group-label{display:none}}
+
+/* Freebies administration. */
+.freebie-admin-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+.freebie-admin-actions .btn{min-height:40px}
+.freebie-workflow-note{display:grid;gap:3px;margin:18px 0;padding:13px 15px;border:1px solid #51445f;border-radius:14px;background:linear-gradient(110deg,#30243e,#252033);color:#f1eaf9;font:650 .77rem Sora,Inter,sans-serif}
+.freebie-workflow-note span{font:400 .7rem Inter,system-ui,sans-serif;color:#b9adc8}
+.freebie-entry{overflow:hidden;margin:14px 0;padding:0;border:1px solid #51445f;border-radius:16px;background:#1d1928}
+.freebie-entry-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:15px 17px;border-bottom:1px solid #40364f;background:#241e30}
+.freebie-entry-head strong{font:650 .9rem Sora,Inter,sans-serif;min-width:0;overflow-wrap:anywhere}
+.freebie-entry.is-collapsed .freebie-admin-grid,.freebie-entry.is-collapsed .freebie-publish{display:none}
+.freebie-entry.is-collapsed{padding:0}
+.freebie-entry.is-collapsed .freebie-entry-head{margin-bottom:0;border-bottom:0}
+.freebie-entry-controls{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.freebie-collapse{width:34px;height:34px;min-width:34px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;border-radius:10px!important;background:#382d48!important;border:1px solid #655276!important;color:#eadcf5!important;font-size:1.15rem;font-weight:700;line-height:1;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.freebie-collapse:hover{background:#493858!important;border-color:var(--accent)!important;transform:translateY(-1px)}
+.freebie-entry-controls [data-remove-freebie]{width:34px;height:34px;min-width:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;font-size:1.15rem;line-height:1}
+.freebie-admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.freebie-entry:not(.is-collapsed) .freebie-admin-grid{padding:16px}
+.freebie-entry:not(.is-collapsed) .freebie-admin-grid>label:nth-child(1)::before{content:"01 · RELEASE DETAILS";display:block;grid-column:1/-1;color:var(--accent);font:700 .59rem Inter,sans-serif;letter-spacing:.13em;margin-bottom:0}
+.freebie-entry:not(.is-collapsed) .freebie-upload-feedback::before{content:"02 · MP3 UPLOAD";display:block;color:var(--accent);font:700 .59rem Inter,sans-serif;letter-spacing:.13em;margin:4px 0 8px}
+.freebie-entry:not(.is-collapsed) .freebie-admin-grid>label:nth-child(8)::before{content:"03 · FILE LINKS & ARTWORK";display:block;color:var(--accent);font:700 .59rem Inter,sans-serif;letter-spacing:.13em;margin-bottom:8px}
+.freebie-entry:not(.is-collapsed) .freebie-admin-grid>label:nth-child(11)::before{content:"04 · USAGE NOTES";display:block;color:var(--accent);font:700 .59rem Inter,sans-serif;letter-spacing:.13em;margin-bottom:8px}
+.freebie-entry:not(.is-collapsed) .freebie-upload-feedback,.freebie-entry:not(.is-collapsed) .freebie-admin-grid>label:nth-child(8),.freebie-entry:not(.is-collapsed) .freebie-admin-grid>label:nth-child(11){margin-top:9px;padding-top:14px;border-top:1px solid #40364f}
+.freebie-entry:not(.is-collapsed) .freebie-admin-grid>label{margin-top:8px}
+.freebie-admin-grid label{display:grid;gap:7px;min-width:0;font-size:.82rem;font-weight:650}
+.freebie-admin-grid input,.freebie-admin-grid select,.freebie-admin-grid textarea{width:100%;min-width:0;min-height:42px;border:1px solid var(--line);border-radius:11px;padding:10px 12px;background:#191522;color:var(--ink);font:inherit;font-size:.86rem}
+.freebie-admin-grid textarea{resize:vertical}
+.freebie-admin-wide{grid-column:1/-1}
+.freebie-publish{display:flex;align-items:center;gap:9px;margin:0 16px 16px;padding:12px 14px;border:1px solid #51445f;border-radius:12px;background:#292235;font-size:.84rem;font-weight:650}
+.freebie-publish input{width:17px;height:17px;accent-color:var(--accent)}
+.freebie-entry[data-uploading="true"] .freebie-entry-head [data-remove-freebie]{opacity:.5;pointer-events:none}
+
+/* Direct MP3 upload — drag, drop, and auto-fill Freebies URLs. */
+.freebie-upload-box{position:relative;display:flex!important;align-items:center;gap:14px;min-width:0;margin:4px 0 2px!important;padding:16px 18px;border:1px dashed #725b86;border-radius:16px;background:linear-gradient(115deg,rgba(169,138,223,.105),rgba(220,146,190,.07));cursor:pointer;transition:border-color .18s ease,background .18s ease,box-shadow .18s ease}
+.freebie-upload-box:hover,.freebie-upload-box:focus-within,.freebie-upload-box.is-dragover{border-color:#c58bd6;background:linear-gradient(115deg,rgba(169,138,223,.18),rgba(220,146,190,.13));box-shadow:0 0 0 3px rgba(169,138,223,.1)}
+.freebie-upload-box.is-uploading{cursor:progress;opacity:.92}
+.freebie-upload-input{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;clip-path:inset(50%)!important}
+.freebie-upload-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border:1px solid #655276;border-radius:13px;background:linear-gradient(145deg,#493653,#352b45);color:#e5c8f1;font:700 1.15rem/1 Sora,Inter,sans-serif}
+.freebie-upload-copy{display:grid;gap:3px;min-width:0;flex:1}
+.freebie-upload-copy strong{color:#f1eaf9;font:700 .84rem/1.35 Sora,Inter,sans-serif;letter-spacing:-.02em}
+.freebie-upload-copy span{color:#b9adc8;font:400 .73rem/1.45 Inter,system-ui,sans-serif}
+.freebie-upload-action{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-height:36px;padding:8px 13px;border:1px solid #78638d;border-radius:999px;background:#382d48;color:#e8d9f3;font:700 .7rem/1.2 Inter,system-ui,sans-serif}
+.freebie-upload-status{grid-column:1/-1;display:flex;align-items:center;gap:9px;min-height:19px;margin:0 1px;color:#b9adc8;font:600 .7rem/1.4 Inter,system-ui,sans-serif}
+.freebie-upload-status[data-state="success"]{color:#9fdfb9}
+.freebie-upload-status[data-state="error"]{color:#f0a7b7}
+.freebie-upload-progress{display:none;grid-column:1/-1;width:100%;height:5px;overflow:hidden;border-radius:999px;background:#463850}
+.freebie-upload-progress.is-visible{display:block}
+.freebie-upload-progress>span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#a98adf,#e58bbd);transition:width .12s linear}
+.freebie-upload-feedback{display:grid;gap:7px;grid-column:1/-1;min-width:0}
+
+/* Audio player administration. */
 .audio-enabled,.audio-loop{display:flex;align-items:center;gap:9px;margin:15px 0;font-weight:650}
 .audio-enabled input,.audio-loop input{width:17px;height:17px;accent-color:#b17ad8}
 .audio-track-row{margin:14px 0;padding:16px;border:1px solid var(--line);border-radius:16px;background:#ffffff08}
 .audio-track-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .audio-remove{padding:7px 12px!important;font-size:.78rem!important}
-.audio-track-row .settings-grid{margin-bottom:8px}
-.audio-loop{font-size:.82rem;margin:6px 0 0}
-.audio-actions{justify-content:space-between}
-.audio-empty{margin:12px 0}
-
-
-.audio-track-row .settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.audio-track-row .settings-grid{margin-bottom:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .audio-track-row .settings-grid>div{min-width:0;display:grid;gap:6px}
 .audio-track-row .settings-grid .wide{grid-column:1/-1}
 .audio-track-row .settings-grid input{width:100%;min-width:0}
-@media(max-width:620px){.audio-track-row .settings-grid{grid-template-columns:1fr}.audio-track-row .settings-grid .wide{grid-column:auto}}
-
-/* Freebies administration */
-.freebie-admin-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:18px}
-.freebie-entry{margin:14px 0;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
-.freebie-entry-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
-.freebie-entry-head strong{font-size:1rem;min-width:0;overflow-wrap:anywhere}
-.freebie-entry.is-collapsed .freebie-admin-grid,.freebie-entry.is-collapsed .freebie-publish{display:none}
-.freebie-entry.is-collapsed{padding:12px 16px}
-.freebie-entry.is-collapsed .freebie-entry-head{margin-bottom:0}
-.freebie-entry-controls{display:flex;align-items:center;gap:8px;flex:0 0 auto}
-.freebie-collapse{width:34px;height:34px;min-width:34px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;border-radius:10px!important;background:#382d48!important;border:1px solid #655276!important;color:#eadcf5!important;font-size:1.15rem;font-weight:700;line-height:1;transition:background .18s ease,border-color .18s ease,transform .18s ease}
-.freebie-collapse:hover{background:#493858!important;border-color:#a98adf!important;transform:translateY(-1px)}
-.freebie-entry-controls [data-remove-freebie]{width:34px;height:34px;min-width:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;font-size:1.15rem;line-height:1}
-.freebie-admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.freebie-admin-grid label{display:grid;gap:6px;min-width:0;font-size:.82rem;font-weight:650}
-.freebie-admin-grid input,.freebie-admin-grid select,.freebie-admin-grid textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--paper);color:var(--ink);font:inherit;font-size:.86rem}
-.freebie-admin-grid textarea{resize:vertical}
-.freebie-admin-wide{grid-column:1/-1}
-.freebie-publish{display:flex;align-items:center;gap:9px;margin-top:14px;font-size:.84rem;font-weight:650}
-.freebie-publish input{width:17px;height:17px;accent-color:var(--accent)}
-@media(max-width:620px){.freebie-admin-grid{grid-template-columns:1fr}.freebie-admin-wide{grid-column:auto}.freebie-admin-actions .btn{flex:1}}
-
-
-/* Direct MP3 upload — drag, drop, and auto-fill Freebies URLs. */
-.freebie-upload-box{
-  position:relative;
-  display:flex!important;
-  align-items:center;
-  gap:14px;
-  min-width:0;
-  margin:4px 0 2px!important;
-  padding:16px 18px;
-  border:1px dashed #725b86;
-  border-radius:16px;
-  background:linear-gradient(115deg,rgba(169,138,223,.105),rgba(220,146,190,.07));
-  cursor:pointer;
-  transition:border-color .18s ease,background .18s ease,box-shadow .18s ease;
-}
-.freebie-upload-box:hover,.freebie-upload-box:focus-within,.freebie-upload-box.is-dragover{
-  border-color:#c58bd6;
-  background:linear-gradient(115deg,rgba(169,138,223,.18),rgba(220,146,190,.13));
-  box-shadow:0 0 0 3px rgba(169,138,223,.1);
-}
-.freebie-upload-box.is-uploading{cursor:progress;opacity:.92}
-.freebie-upload-input{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;clip-path:inset(50%)!important}
-.freebie-upload-icon{
-  display:grid;place-items:center;
-  width:42px;height:42px;flex:0 0 42px;
-  border:1px solid #655276;border-radius:13px;
-  background:linear-gradient(145deg,#493653,#352b45);
-  color:#e5c8f1;font:700 1.15rem/1 Sora,Inter,sans-serif;
-}
-.freebie-upload-copy{display:grid;gap:3px;min-width:0;flex:1}
-.freebie-upload-copy strong{color:#f1eaf9;font:700 .84rem/1.35 Sora,Inter,sans-serif;letter-spacing:-.02em}
-.freebie-upload-copy span{color:#b9adc8;font:400 .73rem/1.45 Inter,system-ui,sans-serif}
-.freebie-upload-action{
-  display:inline-flex;align-items:center;justify-content:center;
-  flex:0 0 auto;min-height:36px;padding:8px 13px;
-  border:1px solid #78638d;border-radius:999px;
-  background:#382d48;color:#e8d9f3;
-  font:700 .7rem/1.2 Inter,system-ui,sans-serif;
-}
-.freebie-upload-status{
-  grid-column:1/-1;
-  display:flex;align-items:center;gap:9px;
-  min-height:19px;margin:0 1px;
-  color:#b9adc8;font:600 .7rem/1.4 Inter,system-ui,sans-serif;
-}
-.freebie-upload-status[data-state="success"]{color:#9fdfb9}
-.freebie-upload-status[data-state="error"]{color:#f0a7b7}
-.freebie-upload-progress{
-  display:none;grid-column:1/-1;
-  width:100%;height:5px;overflow:hidden;
-  border-radius:999px;background:#463850;
-}
-.freebie-upload-progress.is-visible{display:block}
-.freebie-upload-progress>span{
-  display:block;width:0;height:100%;
-  border-radius:inherit;
-  background:linear-gradient(90deg,#a98adf,#e58bbd);
-  transition:width .12s linear;
-}
-.freebie-upload-feedback{display:grid;gap:7px;grid-column:1/-1;min-width:0}
-.freebie-entry[data-uploading="true"] .freebie-entry-head [data-remove-freebie]{opacity:.5;pointer-events:none}
-@media(max-width:620px){
-  .freebie-upload-box{align-items:flex-start;gap:10px;padding:13px}
-  .freebie-upload-icon{width:38px;height:38px;flex-basis:38px}
-  .freebie-upload-action{align-self:center;padding:8px 10px;font-size:.66rem}
-  .freebie-upload-copy span{font-size:.69rem}
-}
-@media(max-width:390px){
-  .freebie-upload-box{flex-wrap:wrap}
-  .freebie-upload-action{margin-left:48px}
-}
-
-
-/* Accessibility and spacing refinement */
-:root{--bg:#f6f5f9;--ink:#282433;--muted:#625d6d;--line:#e3dfea;--accent:#8063b7;--space-1:8px;--space-2:16px;--space-3:24px;--space-4:32px}
-body{background:#f6f5f9!important;color:#282433}
-h1,h2,h3,h4{letter-spacing:-.01em!important;word-spacing:normal}
-p{max-width:65ch}
-.hint,.eyebrow,.admin-nav-label,.admin-section-kicker,.freebie-workflow-note span{color:#625d6d!important}
-.top-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
-.top-actions .btn{min-height:40px;text-decoration:none}
-.top-actions a:hover{text-decoration:none;filter:brightness(.97)}
-.welcome h1{letter-spacing:-.01em!important;word-spacing:normal}
-.welcome p:last-child{max-width:65ch}
-.admin-navigation{background:#fff!important;border:1px solid #e3dfea!important;border-radius:16px!important;gap:16px!important;padding:16px!important;box-shadow:0 8px 24px #24202b0a!important}
-.admin-nav-group{padding:0!important}
-.admin-nav-label{margin-bottom:8px!important;font-size:.68rem!important}
-.admin-nav-group .tabs{gap:6px!important}
-.admin-nav-group .tab{background:transparent!important;border-color:transparent!important;color:#625d6d!important;border-radius:999px!important}
-.admin-nav-group .tab:hover{background:#f1edf7!important;color:#45345e!important}
-.admin-nav-group .tab[aria-selected=true]{background:#8063b7!important;color:#fff!important;border-color:transparent!important}
-.stat{border-radius:16px!important;background:#fff;border:1px solid #e3dfea}
-.stat b{font-size:clamp(1.8rem,3.4vw,2.2rem)!important}
-.stat:nth-child(2){border-top:3px solid #d59a35}
-.stat:nth-child(3){border-top:3px solid #39966c}
-.stat:nth-child(4){border-top:3px solid #92909a}
-.stat:nth-child(2) b{color:#a86b12}
-.stat:nth-child(3) b{color:#287a55}
-.stat:nth-child(4) b{color:#686571}
-.stat.is-zero b{opacity:.58}
-.panel{border-radius:16px!important}
-.panel-collapse-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
-.panel-collapse-head> :first-child{min-width:0;flex:1}
-.panel-collapse-toggle{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;display:grid!important;place-items:center!important;border:1px solid #ddd5e8!important;border-radius:999px!important;background:#f4f0f8!important;color:#59417d!important;flex:0 0 44px;padding:0!important}
-.panel-collapse-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .22s ease}
-.panel-collapse-toggle.is-open svg{transform:rotate(180deg)}
-:where(a,button,input,select,textarea):focus-visible{outline:3px solid #8759c6!important;outline-offset:3px!important;box-shadow:0 0 0 4px #8759c626!important}
-.btn{border-radius:999px!important}
-input,textarea,select{border-radius:10px!important}
-.admin-subsection{border-radius:16px!important;background:#fff!important;border-color:#e3dfea!important;padding:24px!important}
-.admin-subsection-heading h3{letter-spacing:-.01em!important}
-.admin-subsection-heading p{max-width:65ch;color:#625d6d}
-.admin-action-bar{gap:16px;margin-top:16px;padding-top:16px}
-.portfolio-category-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:16px;border:1px solid #e3dfea;border-radius:16px;background:#fff}
-.portfolio-category-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.portfolio-category-fields label{display:block;margin:0 0 6px}
-.portfolio-category-fields input{width:100%;min-width:0}
-.portfolio-category-actions{display:flex;align-items:center;justify-content:flex-end;gap:16px;flex-wrap:wrap}
-.visibility-switch{display:inline-flex!important;align-items:center;gap:8px;margin:0!important;cursor:pointer;white-space:nowrap}
-.visibility-switch input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
-.switch-track{width:38px;height:22px;border-radius:999px;background:#aaa5b1;position:relative;transition:background .2s}
-.switch-track:after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}
-.visibility-switch input:checked+.switch-track{background:#6f9f83}
-.visibility-switch input:checked+.switch-track:after{transform:translateX(16px)}
-.visibility-switch input:focus-visible+.switch-track{outline:3px solid #8759c6;outline-offset:3px}
-.switch-label{font-size:.75rem;color:#4e4958}
-.portfolio-item-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.icon-action{width:40px;height:40px;min-width:40px;padding:0!important;display:inline-grid;place-items:center}
-.featured-work-card{display:grid;grid-template-columns:minmax(170px,240px) minmax(0,1fr);gap:20px;padding:16px;border:1px solid #e3dfea;border-radius:16px;background:#fff}
-.featured-cover-card{position:relative;min-height:150px;overflow:hidden;border-radius:12px;background:#eeeaf3}
-.featured-cover-card img{width:100%;height:100%;min-height:150px;max-width:none!important;object-fit:cover;margin:0!important;border:0!important;border-radius:12px!important}
-.featured-cover-card>span{position:absolute;left:10px;top:10px;padding:5px 8px;border-radius:999px;background:#282433d9;color:#fff;font-size:.62rem;letter-spacing:.08em}
-.featured-work-content{min-width:0}
-.featured-work-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
-.featured-work-head>strong{font:650 .9rem Sora,Inter,sans-serif}
-#featuredPortfolioRows,#portfolioCategoryRows,#portfolioVideoRows{gap:16px}
-#featuredPortfolioRows>.panel{border-radius:16px!important}
-#portfolioCategoryRows .portfolio-category-row{margin:0}
-.freebie-entry{border-radius:16px!important}
-@media(max-width:760px){.admin-navigation{grid-template-columns:1fr!important}.top-actions{justify-content:flex-start}.featured-work-card{grid-template-columns:1fr}.featured-cover-card{min-height:190px}.portfolio-category-row{grid-template-columns:1fr}.portfolio-category-actions{justify-content:space-between}}
-@media(max-width:520px){.portfolio-category-fields{grid-template-columns:1fr}.featured-work-head{align-items:flex-start;flex-direction:column}.admin-subsection{padding:16px!important}}
-/* Contrast and surface correction after light dashboard refresh */
-.top-actions .btn.alt,.btn.alt{background:#fff!important;color:#30283d!important;border:1px solid #d9d2e2!important}
-.top-actions .btn.alt:hover,.btn.alt:hover{background:#f3eff8!important;color:#30283d!important;border-color:#bcaed2!important}
-.panel{background:#fff!important;color:#282433!important;border:1px solid #e3dfea!important;box-shadow:0 8px 24px #24202b0a!important}
-.panel h2,.panel h3,.panel label,.panel strong{color:#282433}
-.panel>p,.panel-content>p,.panel-collapse-head p{color:#625d6d!important}
-.panel-collapse-head .btn.alt{background:#fff!important;color:#30283d!important;border-color:#d9d2e2!important}
-.panel-collapse-toggle{background:#f4f0f8!important;color:#59417d!important}
-.featured-cover-card{display:grid;place-items:center}.featured-cover-card>[data-featured-card-image]{width:100%;height:100%;min-height:150px;object-fit:cover;border-radius:12px}.featured-cover-placeholder{display:grid;place-items:center;width:100%;min-height:150px;color:#74658a;font-size:2rem;background:#eeeaf3}</style><link rel="icon" type="image/jpeg" href="/assets/illustrations/perivellelogo.jpg">
-<link rel="apple-touch-icon" href="/assets/illustrations/perivellelogo.jpg">
-<link rel="stylesheet" href="assets/css/admin-design-system.css">
-<style id="admin-navigation-polish">
-.admin-navigation{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:24px 0 20px;padding:14px;border:1px solid #40364f;border-radius:20px;background:linear-gradient(145deg,#211b2d,#1c1928);box-shadow:0 12px 32px #08061040}
-.admin-nav-group{min-width:0;padding:5px 8px}
-.admin-nav-label{display:block;margin:0 0 9px 3px;color:#988ba9;font:700 .62rem/1.3 Inter,system-ui,sans-serif;letter-spacing:.14em}
-.admin-nav-group .tabs{display:flex;flex-wrap:wrap;gap:7px;margin:0}
-.admin-nav-group .tab{min-height:36px;padding:8px 11px;border-radius:10px;background:#2a2337;border-color:#463a56;color:#c8bdd6;font-size:.74rem}
-.admin-nav-group .tab:hover{border-color:#8c73b4;color:#f3eaff}
-.admin-nav-group .tab[aria-selected=true]{background:linear-gradient(120deg,#9273c7,#a77dc1);border-color:transparent;color:#fff;box-shadow:0 5px 14px #9273c733}
-.welcome{padding:8px 0 20px;border-bottom:1px solid var(--line)}
-.welcome h1{font-size:clamp(1.8rem,3vw,2.35rem);letter-spacing:-.055em}
-.welcome p:last-child{max-width:620px;margin:7px 0 0}
-.stats{margin-top:22px}
-.stat{position:relative;overflow:hidden}
-.stat:after{content:"";position:absolute;right:-22px;top:-28px;width:86px;height:86px;border:1px solid #a98adf22;border-radius:50%;box-shadow:0 0 0 12px #a98adf08,0 0 0 25px #a98adf05;pointer-events:none}
-.panel{border-color:#453a55;background:linear-gradient(145deg,#211b2df5,#211c2cf5)}
-.panel>h2,.panel-collapse-head h2{font-family:Sora,Inter,sans-serif;font-weight:650;letter-spacing:-.035em}
-.panel>p,.panel-content>p{max-width:820px;line-height:1.65}
-.panel hr{border:0;border-top:1px solid var(--line);margin:24px 0}
-.panel h3{font-family:Sora,Inter,sans-serif;font-size:.95rem;letter-spacing:-.025em}
-.save-row{gap:10px;flex-wrap:wrap}
-.save-row .btn,.freebie-admin-actions .btn{min-height:40px}
-@media(max-width:900px){.admin-navigation{grid-template-columns:1fr;gap:6px}.admin-nav-group{padding:8px 6px}.admin-nav-label{margin-bottom:7px}}
-@media(max-width:560px){.admin-navigation{padding:9px;border-radius:16px}.admin-nav-group .tabs{gap:6px}.admin-nav-group .tab{flex:1 1 auto;text-align:center}.welcome{gap:12px}.stats{margin:16px 0 20px}}
-
-/* Structured Portfolio and Freebies editing areas */
-.admin-subsection{margin-top:22px;padding:19px;border:1px solid #40364f;border-radius:18px;background:linear-gradient(145deg,#1d1928,#211b2d)}
-.admin-subsection-heading{margin-bottom:15px}
-.admin-subsection-heading h3{margin:4px 0;font:650 1rem Sora,Inter,sans-serif}
-.admin-subsection-heading p{margin:0;font-size:.78rem;line-height:1.55}
-.admin-section-kicker{display:block;color:#a98adf;font:700 .59rem Inter,sans-serif;letter-spacing:.13em}
-.admin-action-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:15px;padding-top:14px;border-top:1px solid #40364f}
-.admin-action-end{justify-content:flex-end}
-#featuredPortfolioRows,#portfolioCategoryRows,#portfolioVideoRows{display:grid;gap:12px}
-#featuredPortfolioRows>.panel,#portfolioCategoryRows>.panel,#portfolioVideoRows>.panel{margin:0!important;padding:16px!important;border-radius:15px;background:#191522!important;border-color:#463a56!important}
-#featuredPortfolioRows .save-row{justify-content:space-between;align-items:center}
-#featuredPortfolioRows .settings-grid{gap:12px 14px}
-#portfolioCategoryRows .settings-grid{align-items:end;gap:12px}
-#portfolioVideoRows .portfolio-video-entry{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(130px,180px) auto;gap:8px!important;padding:9px;border:1px solid #40364f;border-radius:12px;background:#211b2d}
-#portfolioVideoRows .portfolio-video-entry input,#portfolioVideoRows .portfolio-video-entry select{min-width:0;width:100%}
-#portfolioVideoRows>.panel>strong{font:650 .9rem Sora,Inter,sans-serif}
-#portfolioVideoRows>.panel>label{margin-top:12px}
-.freebie-workflow-note{display:grid;gap:3px;margin:18px 0;padding:13px 15px;border:1px solid #51445f;border-radius:14px;background:linear-gradient(110deg,#30243e,#252033);color:#f1eaf9;font:650 .77rem Sora,Inter,sans-serif}
-.freebie-workflow-note span{font:400 .7rem Inter,system-ui,sans-serif;color:#b9adc8}
-.freebie-entry{overflow:hidden;padding:0!important;background:#1d1928!important;border-color:#51445f!important}
-.freebie-entry-head{padding:15px 17px;margin:0!important;border-bottom:1px solid #40364f;background:#241e30}
-.freebie-entry-head strong{font:650 .9rem Sora,Inter,sans-serif}
-.freebie-entry:not(.is-collapsed) .freebie-admin-grid{padding:16px}
-.freebie-entry:not(.is-collapsed) .freebie-admin-grid>label:nth-child(1)::before{content:"01 · RELEASE DETAILS";display:block;grid-column:1/-1;color:#a98adf;font:700 .59rem Inter,sans-serif;letter-spacing:.13em;margin-bottom:0}
-.freebie-entry:not(.is-collapsed) .freebie-upload-feedback::before{content:"02 · MP3 UPLOAD";display:block;color:#a98adf;font:700 .59rem Inter,sans-serif;letter-spacing:.13em;margin:4px 0 8px}
-.freebie-entry:not(.is-collapsed) .freebie-admin-grid>label:nth-child(8)::before{content:"03 · FILE LINKS & ARTWORK";display:block;color:#a98adf;font:700 .59rem Inter,sans-serif;letter-spacing:.13em;margin-bottom:8px}
-.freebie-entry:not(.is-collapsed) .freebie-admin-grid>label:nth-child(11)::before{content:"04 · USAGE NOTES";display:block;color:#a98adf;font:700 .59rem Inter,sans-serif;letter-spacing:.13em;margin-bottom:8px}
-.freebie-entry:not(.is-collapsed) .freebie-upload-feedback,.freebie-entry:not(.is-collapsed) .freebie-admin-grid>label:nth-child(8),.freebie-entry:not(.is-collapsed) .freebie-admin-grid>label:nth-child(11){margin-top:9px;padding-top:14px;border-top:1px solid #40364f}
-.freebie-entry:not(.is-collapsed) .freebie-admin-grid>label{margin-top:8px}
-.freebie-entry:not(.is-collapsed) .freebie-publish{margin:0 16px 16px;padding:12px 14px;border:1px solid #51445f;border-radius:12px;background:#292235}
-.freebie-admin-actions{justify-content:space-between}
-@media(max-width:700px){.admin-subsection{padding:14px}#portfolioVideoRows .portfolio-video-entry{grid-template-columns:1fr}#portfolioVideoRows .portfolio-video-entry .btn{justify-self:start}.admin-subsection-heading{display:block}}
-@media(max-width:520px){.admin-action-bar .btn{flex:1 1 100%}.freebie-entry-head{padding:13px}}
-
-/* Final accessibility and hierarchy overrides — night mode */
-:root{color-scheme:dark;--bg:#171321;--ink:#f2edf8;--muted:#b9afc8;--line:#443951;--accent:#a98adf;--space-1:8px;--space-2:16px;--space-3:24px;--space-4:32px}
-body{background:#171321!important;color:#f2edf8;font-family:"Inter",system-ui,sans-serif}
-h1,h2,h3,h4,.welcome h1,.panel>h2,.panel-collapse-head h2{font-family:"Sora","Inter",sans-serif!important}
-h1,h2,h3,h4,.welcome h1,.panel>h2,.panel-collapse-head h2{letter-spacing:-.01em!important;word-spacing:normal}
-p,.panel>p,.panel-content>p{max-width:65ch}
-.hint,.eyebrow,.admin-nav-label,.admin-section-kicker{color:#c2b6d2!important}
-.top-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
-.top-actions .btn{text-decoration:none;min-height:40px}
-.top-actions a:hover{text-decoration:none;filter:brightness(1.12)}
-.btn:not(.alt){background:#a98adf!important;color:#21172e!important}
-.top-actions .btn.alt,.btn.alt{background:#30283d!important;color:#f2edf8!important;border:1px solid #655276!important}
-.top-actions .btn.alt:hover,.btn.alt:hover{background:#40334f!important;color:#fff!important;border-color:#9a7ac1!important}
-.admin-navigation{background:#211b2d!important;border:1px solid #443951!important;border-radius:16px!important;gap:16px!important;padding:16px!important;box-shadow:0 10px 28px #08061055!important}
-.admin-nav-group{padding:0!important}
-.admin-nav-label{margin-bottom:8px!important;font-size:.68rem!important}
-.admin-nav-group .tabs{gap:6px!important}
-.admin-nav-group .tab{background:transparent!important;border-color:transparent!important;color:#c2b6d2!important;border-radius:999px!important}
-.admin-nav-group .tab:hover{background:#352a43!important;color:#fff!important}
-.admin-nav-group .tab[aria-selected=true]{background:#8063b7!important;color:#fff!important;border-color:transparent!important}
-.stat{border-radius:16px!important;background:#211b2d!important;border:1px solid #443951!important;box-shadow:0 10px 28px #08061055!important}
-.stat b{font-size:clamp(1.8rem,3.4vw,2.2rem)!important;color:#f2edf8}
-.stat span{color:#c2b6d2!important}
-.stat:nth-child(2){border-top:3px solid #d6a34e}.stat:nth-child(3){border-top:3px solid #55b889}.stat:nth-child(4){border-top:3px solid #8d8997}
-.stat:nth-child(2) b{color:#e4b96f}.stat:nth-child(3) b{color:#70d2a2}.stat:nth-child(4) b{color:#b5b0bf}.stat.is-zero b{opacity:.58}
-.panel,.admin-subsection{border-radius:16px!important}
-.panel{background:#211b2d!important;color:#f2edf8!important;border:1px solid #443951!important;box-shadow:0 12px 34px #08061066!important}
-.panel h2,.panel h3,.panel label,.panel strong{color:#f2edf8}
-.panel>p,.panel-content>p,.panel-collapse-head p{color:#b9afc8!important}
-.filters{grid-template-columns:minmax(0,1fr) 220px 220px!important}
-.panel-collapse-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
-.panel-collapse-head> :first-child{min-width:0;flex:1}
-.panel-collapse-toggle{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;display:grid!important;place-items:center!important;border:1px solid #655276!important;border-radius:999px!important;background:#30283d!important;color:#eadcf5!important;flex:0 0 44px;padding:0!important}
-.panel-collapse-toggle:hover{background:#493858!important;border-color:#a98adf!important}
-.panel-collapse-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .22s ease}
-.panel-collapse-toggle.is-open svg{transform:rotate(180deg)}
-:where(a,button,input,select,textarea):focus-visible{outline:3px solid #b994f0!important;outline-offset:3px!important;box-shadow:0 0 0 4px #b994f033!important}
-input,textarea,select{border-radius:10px!important;background:#191522!important;color:#f2edf8!important;border-color:#655276!important;color-scheme:dark}
-input::placeholder,textarea::placeholder{color:#9b90aa!important}
-.admin-subsection{background:#292235!important;border:1px solid #493b58!important;padding:24px!important}
-.admin-subsection-heading p{max-width:65ch;color:#b9afc8!important}
-.portfolio-category-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:16px;border:1px solid #493b58;border-radius:16px;background:#211b2d}
-.portfolio-category-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.portfolio-category-fields label{display:block;margin:0 0 6px}.portfolio-category-fields input{width:100%;min-width:0}
-.portfolio-category-actions{display:flex;align-items:center;justify-content:flex-end;gap:16px;flex-wrap:wrap}
-.visibility-switch{display:inline-flex!important;align-items:center;gap:8px;margin:0!important;cursor:pointer;white-space:nowrap}
-.visibility-switch input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
-.switch-track{width:38px;height:22px;border-radius:999px;background:#716a7b;position:relative;transition:background .2s}
-.switch-track:after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}
-.visibility-switch input:checked+.switch-track{background:#4e9a76}.visibility-switch input:checked+.switch-track:after{transform:translateX(16px)}
-.visibility-switch input:focus-visible+.switch-track{outline:3px solid #b994f0;outline-offset:3px}
-.switch-label{font-size:.75rem;color:#d1c7dc}
-.portfolio-item-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.icon-action{width:40px;height:40px;min-width:40px;padding:0!important;display:inline-grid;place-items:center}
-.featured-work-card{display:grid;grid-template-columns:minmax(170px,240px) minmax(0,1fr);gap:20px;padding:16px;border:1px solid #493b58;border-radius:16px;background:#211b2d}
-.featured-cover-card{display:grid;place-items:center;position:relative;min-height:150px;overflow:hidden;border-radius:12px;background:#352b43}
-.featured-cover-card>[data-featured-card-image]{width:100%;height:100%;min-height:150px;object-fit:cover;border-radius:12px}
-.featured-cover-placeholder{display:grid;place-items:center;width:100%;min-height:150px;color:#d1c1e4;font-size:2rem;background:#352b43}
-.featured-cover-card>span{position:absolute;left:10px;top:10px;padding:5px 8px;border-radius:999px;background:#171321e8;color:#fff;font-size:.62rem;letter-spacing:.08em}
-.featured-work-content{min-width:0}.featured-work-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
-.featured-work-head>strong{font:650 .9rem Sora,Inter,sans-serif}
-#featuredPortfolioRows,#portfolioCategoryRows,#portfolioVideoRows{gap:16px}
-#portfolioCategoryRows .portfolio-category-row{margin:0}
-@media(max-width:900px){.admin-navigation{grid-template-columns:1fr!important;gap:10px!important}}
-@media(max-width:760px){.top-actions{justify-content:flex-start}.filters{grid-template-columns:1fr!important}.featured-work-card{grid-template-columns:1fr}.featured-cover-card{min-height:190px}.portfolio-category-row{grid-template-columns:1fr}.portfolio-category-actions{justify-content:space-between}}
-@media(max-width:520px){.portfolio-category-fields{grid-template-columns:1fr}.featured-work-head{align-items:flex-start;flex-direction:column}.admin-subsection{padding:16px!important}}
-</style><link rel="stylesheet" href="/assets/css/admin-cms.css"><style id="audio-player-upload-polish">
+.audio-loop{font-size:.82rem;margin:6px 0 0}
+.audio-actions{justify-content:space-between}
+.audio-empty{margin:12px 0}
 .audio-player-dropzone{position:relative;display:flex!important;align-items:center;gap:13px;min-height:78px;margin:7px 0 0!important;padding:14px 16px;border:1px dashed #9b89b7;border-radius:15px;background:linear-gradient(115deg,#a98adf12,#e58bbd0c);cursor:pointer;transition:border-color .18s,background .18s,box-shadow .18s}
 .audio-player-dropzone:hover,.audio-player-dropzone.is-dragover{border-color:#9a72ca;background:linear-gradient(115deg,#a98adf24,#e58bbd18);box-shadow:0 0 0 3px #a98adf16}
-.audio-player-dropzone.is-uploading{opacity:.8;cursor:progress}.audio-player-dropzone input[type=file]{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important}
+.audio-player-dropzone.is-uploading{opacity:.8;cursor:progress}
+.audio-player-dropzone input[type=file]{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important}
 .audio-player-drop-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:1px solid #cfc2df;border-radius:13px;background:#f3eef9;color:#765b9a;font:700 1.2rem Sora,Inter,sans-serif}
-.audio-player-drop-copy{display:grid;gap:3px;min-width:0;flex:1}.audio-player-drop-copy strong{font-size:.82rem;color:var(--ink);overflow-wrap:anywhere}.audio-player-drop-copy small{font-size:.7rem;color:var(--muted)}
+.audio-player-drop-copy{display:grid;gap:3px;min-width:0;flex:1}
+.audio-player-drop-copy strong{font-size:.82rem;color:var(--ink);overflow-wrap:anywhere}
+.audio-player-drop-copy small{font-size:.7rem;color:var(--muted)}
 .audio-player-browse{padding:8px 12px;border:1px solid #d9d0e6;border-radius:999px;background:#fff;color:#5a4776;font-size:.7rem;font-weight:700;white-space:nowrap}
-.audio-player-progress{display:none;height:5px;margin-top:8px;border-radius:99px;background:#e7e0ef;overflow:hidden}.audio-player-progress.is-visible{display:block}.audio-player-progress span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#9875cf,#e58bbd);transition:width .12s}
+.audio-player-progress{display:none;height:5px;margin-top:8px;border-radius:99px;background:#e7e0ef;overflow:hidden}
+.audio-player-progress.is-visible{display:block}
+.audio-player-progress span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#9875cf,#e58bbd);transition:width .12s}
 .audio-player-preview{display:block;width:min(100%,460px);height:36px;margin-top:9px}
+
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.edit-grid,.settings-grid,.order-fields{grid-template-columns:1fr}.wide{grid-column:auto}.filters{grid-template-columns:1fr}.welcome{display:block}.top-actions{justify-content:flex-start}.audio-track-row .settings-grid{grid-template-columns:1fr}.audio-track-row .settings-grid .wide{grid-column:auto}}
+@media(max-width:620px){.freebie-admin-grid{grid-template-columns:1fr}.freebie-admin-wide{grid-column:auto}.freebie-admin-actions .btn{flex:1}.freebie-upload-box{align-items:flex-start;gap:10px;padding:13px}.freebie-upload-icon{width:38px;height:38px;flex-basis:38px}.freebie-upload-action{align-self:center;padding:8px 10px;font-size:.66rem}.freebie-upload-copy span{font-size:.69rem}}
 @media(max-width:520px){.audio-player-dropzone{gap:9px;padding:12px}.audio-player-drop-icon{width:36px;height:36px;flex-basis:36px}.audio-player-browse{padding:7px 9px;font-size:.66rem}}
-</style></head><body><div class="shell"><header class="top"><div><div class="brand">PERIVELLE <span>✦</span> ADMIN</div><small class="hint">Private studio workspace</small></div><div class="top-actions"><a href="/#track" class="btn alt" target="_blank" rel="noopener noreferrer">Track Order ↗</a><a href="/" class="btn alt">View website ↗</a><button class="btn alt" id="logoutTop" type="button">Sign out</button></div></header>
+@media(max-width:430px){.shell{width:calc(100% - 24px)}.panel{padding:14px}.order{padding:13px}.order-head{display:block}}
+@media(max-width:390px){.freebie-upload-box{flex-wrap:wrap}.freebie-upload-action{margin-left:48px}}
+</style><link rel="icon" type="image/jpeg" href="/assets/illustrations/perivellelogo.jpg">
+<link rel="apple-touch-icon" href="/assets/illustrations/perivellelogo.jpg">
+<link rel="stylesheet" href="assets/css/admin-design-system.css">
+<link rel="stylesheet" href="/assets/css/admin-cms.css"></head><body><div class="shell"><header class="top"><div><div class="brand">PERIVELLE <span>✦</span> ADMIN</div><small class="hint">Private studio workspace</small></div><div class="top-actions"><a href="/#track" class="btn alt" target="_blank" rel="noopener noreferrer">Track Order ↗</a><a href="/" class="btn alt">View website ↗</a><button class="btn alt" id="logoutTop" type="button">Sign out</button></div></header>
 <section id="loginView" class="login"><p class="eyebrow">SECURE ACCESS</p><h1>Welcome back.</h1><p>Sign in to manage commissions, pricing, previews, and studio information.</p><form id="loginForm"><label for="password">Admin password</label><input id="password" type="password" autocomplete="current-password" required><p class="message" id="loginMessage" role="status"></p><button class="btn" style="width:100%" id="loginButton">Sign in ↗</button></form></section>
 <main id="dashboard" class="dashboard hidden"><div class="welcome"><div><h1>Good to see you.</h1><p>Manage incoming requests and keep your public studio details up to date.</p></div></div>
-<div class="stats"><div class="stat"><b id="statTotal">0</b><span>Total requests</span></div><div class="stat"><b id="statReview">0</b><span>Awaiting review</span></div><div class="stat"><b id="statProduction">0</b><span>In production</span></div><div class="stat"><b id="statDone">0</b><span>Completed</span></div></div>
-<nav class="admin-navigation" aria-label="Admin sections">
- <div class="admin-nav-group"><span class="admin-nav-label">ORDERS</span><div class="tabs" role="tablist" aria-label="Pesanan"><button class="tab" data-tab="orders" aria-selected="true">Commissions</button><button class="tab" data-tab="commissionStatus" aria-selected="false">Commission status</button><button class="tab" data-tab="services" aria-selected="false">Service pricing</button></div></div>
- <div class="admin-nav-group"><span class="admin-nav-label">CONTENT</span><div class="tabs" role="tablist" aria-label="Konten"><button class="tab" data-tab="portfolio" aria-selected="false">Portfolio</button><button class="tab" data-tab="producers" aria-selected="false">Our Producers</button><button class="tab" data-tab="cms" aria-selected="false">CMS Studio</button><button class="tab" data-tab="freebies" aria-selected="false">Freebies</button><button class="tab" data-tab="audio" aria-selected="false">Audio player</button></div></div>
- <div class="admin-nav-group"><span class="admin-nav-label">STUDIO</span><div class="tabs" role="tablist" aria-label="Studio"><button class="tab" data-tab="analytics" aria-selected="false">Analytics</button><button class="tab" data-tab="links" aria-selected="false">Studio links</button></div></div>
-</nav>
-<section id="cmsPanel" class="panel hidden">
+<nav class="admin-nav" aria-label="Admin sections"><div class="tabs" role="tablist"><button class="tab" data-tab="home" aria-selected="true">Home</button><button class="tab" data-tab="orders" aria-selected="false">Orders</button><button class="tab" data-tab="catalogue" aria-selected="false">Catalogue</button><button class="tab" data-tab="settings" aria-selected="false">Settings</button></div></nav>
+<section id="homePanel" class="home-panel"><div class="stats"><div class="stat"><b id="statTotal">0</b><span>Total requests</span></div><div class="stat"><b id="statReview">0</b><span>Awaiting review</span></div><div class="stat"><b id="statProduction">0</b><span>In production</span></div><div class="stat"><b id="statDone">0</b><span>Completed</span></div></div><div class="panel home-analytics"><h2>Studio analytics</h2><p>Overview based on commission requests stored in the studio database. Revenue is not estimated because quoted prices may use different currencies.</p><div id="analyticsContent"></div></div></section>
+<section id="ordersPanel" class="panel hidden"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div><h2>Commission requests</h2><p>Update order status, quotation, client notes, and preview or delivery links.</p></div><button class="btn alt" id="refresh">Refresh</button></div><div class="filters"><input id="searchOrders" placeholder="Search name, Request ID, Discord…"><select id="filterStatus"><option value="">All statuses</option><option>Awaiting Review</option><option>Quotation Sent</option><option>Awaiting Payment</option><option>In Production</option><option>Revision</option><option>Completed</option><option>On Hold</option><option>Cancelled</option><option>Waiting for client response</option><option>Demo ready — Awaiting feedback</option><option>Preparing final delivery</option></select><select id="filterArchive"><option value="active">Active requests</option><option value="archived">Archived requests</option><option value="all">All requests</option></select></div><div style="display:flex;justify-content:flex-end;margin:-4px 0 12px"><button class="btn alt" id="exportCsv">Export visible orders as CSV ↓</button></div><div id="orders" class="orders"><div class="empty">Loading requests…</div></div></section>
+<section id="cataloguePanel" class="hidden">
+<section id="cmsPanel" class="panel">
  <div class="cms-intro"><div><h2>CMS Studio</h2><p>Manage the studio catalogue, producer credits, Terms of Service, and versioned commission forms in one place.</p></div><span class="cms-phase-label">CMS STUDIO · CONTENT MANAGEMENT</span></div>
  <div class="cms-mode-note"><strong>Publishing workflow:</strong> Save content as a draft, review it, then use Publish on a version to make it public. Published Terms and form versions are immutable; create a new version when the wording or fields need to change.</div>
  <div id="cmsNotice" class="cms-notice" role="status" aria-live="polite"></div>
  <div class="cms-layout">
   <nav id="cmsResourceNav" class="cms-resource-nav" aria-label="CMS collections">
+   <span class="cms-nav-group-label">Catalogue</span>
    <button type="button" data-cms-resource="producers" aria-pressed="true">Producers <span data-cms-count="producers">0</span></button>
    <button type="button" data-cms-resource="categories" aria-pressed="false">Categories <span data-cms-count="categories">0</span></button>
    <button type="button" data-cms-resource="works" aria-pressed="false">Works <span data-cms-count="works">0</span></button>
+   <button type="button" data-cms-resource="work_producers" aria-pressed="false">Work credits <span data-cms-count="work_producers">0</span></button>
    <button type="button" data-cms-resource="services" aria-pressed="false">Services <span data-cms-count="services">0</span></button>
    <button type="button" data-cms-resource="service_packages" aria-pressed="false">Packages <span data-cms-count="service_packages">0</span></button>
    <button type="button" data-cms-resource="service_addons" aria-pressed="false">Add-ons <span data-cms-count="service_addons">0</span></button>
-   <button type="button" data-cms-resource="work_producers" aria-pressed="false">Work credits <span data-cms-count="work_producers">0</span></button>
+   <span class="cms-nav-group-label">Content &amp; legal</span>
    <button type="button" data-cms-resource="tos_versions" aria-pressed="false">Terms of Service <span data-cms-count="tos_versions">0</span></button>
    <button type="button" data-cms-resource="tos_sections" aria-pressed="false">ToS sections <span data-cms-count="tos_sections">0</span></button>
    <button type="button" data-cms-resource="commission_forms" aria-pressed="false">Commission forms <span data-cms-count="commission_forms">0</span></button>
@@ -392,23 +242,13 @@ input::placeholder,textarea::placeholder{color:#9b90aa!important}
   </div>
  </div>
 </section>
-<section id="ordersPanel" class="panel"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div><h2>Commission requests</h2><p>Update order status, quotation, client notes, and preview or delivery links.</p></div><button class="btn alt" id="refresh">Refresh</button></div><div class="filters"><input id="searchOrders" placeholder="Search name, Request ID, Discord…"><select id="filterStatus"><option value="">All statuses</option><option>Awaiting Review</option><option>Quotation Sent</option><option>Awaiting Payment</option><option>In Production</option><option>Revision</option><option>Completed</option><option>On Hold</option><option>Cancelled</option><option>Waiting for client response</option><option>Demo ready — Awaiting feedback</option><option>Preparing final delivery</option></select><select id="filterArchive"><option value="active">Active requests</option><option value="archived">Archived requests</option><option value="all">All requests</option></select></div><div style="display:flex;justify-content:flex-end;margin:-4px 0 12px"><button class="btn alt" id="exportCsv">Export visible orders as CSV ↓</button></div><div id="orders" class="orders"><div class="empty">Loading requests…</div></div></section>
-<section id="servicesPanel" class="panel hidden"><h2>Service pricing</h2><p>Set the starting prices displayed on the public Services page. Leave blank to show “Contact for a quote”.</p><div id="servicePrices"></div><div class="save-row"><button class="btn" id="saveServices">Save service prices</button></div></section>
-
-<section id="portfolioPanel" class="panel hidden">
- <h2>Portfolio management</h2><p>Atur karya unggulan, kategori layanan, dan video preview yang tampil di halaman Works.</p>
- <section class="admin-subsection"><div class="admin-subsection-heading"><span class="admin-section-kicker">01 · SHOWCASE</span><h3>Featured Portfolio</h3><p>Pilih karya yang ingin ditonjolkan beserta cover, deskripsi, dan media preview.</p></div><div id="featuredPortfolioRows"></div><div class="admin-action-bar"><button class="btn alt" type="button" id="addFeaturedPortfolio">＋ Add featured work</button><button class="btn" type="button" id="saveFeaturedPortfolio">Save Featured Portfolio</button></div></section>
- <section class="admin-subsection"><div class="admin-subsection-heading"><span class="admin-section-kicker">02 · ORGANIZATION</span><h3>Service categories</h3><p>Atur nama, urutan, dan visibilitas kategori di halaman Works.</p></div><div id="portfolioCategoryRows"></div><div class="admin-action-bar"><button class="btn alt" type="button" id="addPortfolioCategory">＋ Add category</button><button class="btn" type="button" id="savePortfolioCategories">Save categories</button></div></section>
- <section class="admin-subsection"><div class="admin-subsection-heading"><span class="admin-section-kicker">03 · MEDIA LIBRARY</span><h3>Video previews</h3><p>Kelola video YouTube atau Vimeo untuk setiap kategori, pilih video utama, dan atur kredit produser.</p></div><div id="portfolioVideoRows"></div><div class="admin-action-bar admin-action-end"><button class="btn" id="savePortfolioVideos">Save portfolio previews</button></div></section>
-</section>
- <section id="producersPanel" class="panel hidden"><h2>Our Producers</h2><p>Manage Studio members. Add, edit, upload portraits, reorder, or deactivate a profile without deleting it.</p><div id="producerRows"></div><div class="save-row"><button class="btn alt" type="button" id="addProducer">+ Add producer</button><button class="btn" type="button" id="saveProducers">Save producer profiles</button></div></section>
-<section id="freebiesPanel" class="panel hidden">
-  <h2>Freebies library</h2><p>Kelola rilisan audio gratis yang tampil di website. Lengkapi detail, upload MP3, periksa URL, lalu simpan sebelum dipublikasikan.</p>
-  <div class="freebie-workflow-note"><strong>♫ &nbsp; Release workflow</strong><span>Detail rilis → Upload MP3 → Periksa file & cover → Publish</span></div>
+<section id="freebiesPanel" class="panel">
+  <h2>Freebies library</h2><p>Manage the free audio releases shown on the website. Fill in the details, upload an MP3, check the URLs, then save before publishing.</p>
+  <div class="freebie-workflow-note"><strong>♫ &nbsp; Release workflow</strong><span>Release details → Upload MP3 → Check files &amp; cover → Publish</span></div>
   <div id="freebieRows"></div>
   <div class="freebie-admin-actions admin-action-bar"><button class="btn alt" type="button" id="addFreebie">＋ Add freebie</button><button class="btn" type="button" id="saveFreebies">Save freebies</button></div>
  </section>
- <section id="audioPanel" class="panel hidden">
+ <section id="audioPanel" class="panel">
  <h2>Public mini audio player</h2>
  <p>Add tracks for the floating player. Drop an audio file into each track or browse your device; the file is uploaded to Perivelle Storage automatically.</p>
  <label class="audio-enabled"><input id="audioPlayerEnabled" type="checkbox" checked> Show the audio player on the public website</label>
@@ -416,10 +256,11 @@ input::placeholder,textarea::placeholder{color:#9b90aa!important}
  <div class="save-row audio-actions"><button type="button" class="btn alt" id="addAudioTrack">+ Add track</button><button type="button" class="btn" id="saveAudioPlayer">Save audio player</button></div>
  <p class="hint">Up to 12 tracks. Supported formats: MP3, WAV, OGG, and M4A · Maximum 50 MB per file. On upload, each track is analysed and given its own playback gain to bring average loudness closer to a shared -18 dBFS RMS target, with a -1 dBFS peak ceiling. This is an RMS-based estimate, not certified LUFS mastering. Existing external audio URLs without analysis keep their original gain.</p>
  </section>
- <section id="analyticsPanel" class="panel hidden"><h2>Studio analytics</h2><p>Overview based on commission requests stored in the studio database. Revenue is not estimated because quoted prices may use different currencies.</p><div id="analyticsContent"></div></section>
-<section id="commissionStatusPanel" class="panel hidden"><h2>Public commission status</h2><p>Control the commission availability shown on the public Home page.</p><div class="settings-grid"><div><label for="commissionAvailability">Availability</label><select id="commissionAvailability"><option>Open</option><option>Limited slots</option><option>Waitlist</option><option>Closed</option></select></div><div><label for="commissionBatch">Current batch</label><input id="commissionBatch" maxlength="60" placeholder="e.g. November batch"></div><div><label for="commissionSlots">Available slots / note</label><input id="commissionSlots" maxlength="80" placeholder="e.g. 2 slots available"></div></div><div class="save-row"><button class="btn" id="saveCommissionStatus">Save commission status</button></div></section>
-<section id="linksPanel" class="panel hidden"><h2>Studio links</h2><p>Manage public contact and social destinations.</p><div class="settings-grid"><div><label for="discordLink">Discord invite / contact URL</label><input id="discordLink" placeholder="https://discord.gg/..."></div><div><label for="portfolioLink">Portfolio URL</label><input id="portfolioLink" placeholder="https://..."></div><div><label for="youtubeLink">YouTube URL</label><input id="youtubeLink" placeholder="https://youtube.com/..."></div><div><label for="vgenLink">VGen URL</label><input id="vgenLink" placeholder="https://vgen.co/..."></div><div><label for="emailLink">Contact email</label><input id="emailLink" type="email" placeholder="hello@example.com"></div><div><label for="twitterLink">Twitter / X URL</label><input id="twitterLink" placeholder="https://x.com/yourstudio"></div></div><div class="save-row"><button class="btn" id="saveLinks">Save links</button></div></section>
-
+</section>
+<section id="settingsPanel" class="hidden">
+<section id="commissionStatusPanel" class="panel"><h2>Public commission status</h2><p>Control the commission availability shown on the public Home page.</p><div class="settings-grid"><div><label for="commissionAvailability">Availability</label><select id="commissionAvailability"><option>Open</option><option>Limited slots</option><option>Waitlist</option><option>Closed</option></select></div><div><label for="commissionBatch">Current batch</label><input id="commissionBatch" maxlength="60" placeholder="e.g. November batch"></div><div><label for="commissionSlots">Available slots / note</label><input id="commissionSlots" maxlength="80" placeholder="e.g. 2 slots available"></div></div><div class="save-row"><button class="btn" id="saveCommissionStatus">Save commission status</button></div></section>
+<section id="linksPanel" class="panel"><h2>Studio links</h2><p>Manage public contact and social destinations.</p><div class="settings-grid"><div><label for="discordLink">Discord invite / contact URL</label><input id="discordLink" placeholder="https://discord.gg/..."></div><div><label for="portfolioLink">Portfolio URL</label><input id="portfolioLink" placeholder="https://..."></div><div><label for="youtubeLink">YouTube URL</label><input id="youtubeLink" placeholder="https://youtube.com/..."></div><div><label for="vgenLink">VGen URL</label><input id="vgenLink" placeholder="https://vgen.co/..."></div><div><label for="emailLink">Contact email</label><input id="emailLink" type="email" placeholder="hello@example.com"></div><div><label for="twitterLink">Twitter / X URL</label><input id="twitterLink" placeholder="https://x.com/yourstudio"></div></div><div class="save-row"><button class="btn" id="saveLinks">Save links</button></div></section>
+</section>
 <p class="message" id="globalMessage" role="status"></p></main></div><div id="toast" class="toast" role="status" aria-live="polite"><span class="toast-icon">✓</span><span id="toastText">Order changes saved.</span></div>
 <script>
 const $=s=>document.querySelector(s);let orders=[],settings={},toastTimer;const collapsedOrders=new Set(),knownOrderIds=new Set();function showToast(message){const toast=$("#toast");$("#toastText").textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),3200)}const statuses=["Awaiting Review","Quotation Sent","Awaiting Payment","In Production","Revision","Completed","On Hold","Cancelled","Waiting for client response","Demo ready — Awaiting feedback","Preparing final delivery"];
@@ -430,14 +271,16 @@ function showAuth(on){$("#loginView").classList.toggle("hidden",!on);$("#dashboa
 async function init(){setupPanelMinimize();try{const a=await api("/api/admin-auth");if(a.authenticated){showAuth(false);await load()}else showAuth(true)}catch{showAuth(true)}}
 $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();$("#loginButton").disabled=true;$("#loginMessage").textContent="Signing in…";try{await api("/api/admin-auth",{method:"POST",body:JSON.stringify({password:$("#password").value})});$("#password").value="";showAuth(false);await load()}catch(err){$("#loginMessage").textContent=err.message}finally{$("#loginButton").disabled=false}});
 async function signOut(){try{await api("/api/admin-auth?action=logout",{method:"POST",body:JSON.stringify({action:"logout"})})}finally{showAuth(true)}}$("#logoutTop").addEventListener("click",signOut);
-async function load(){const d=await api("/api/admin-data");orders=d.orders||[];orders.forEach(o=>{if(!knownOrderIds.has(o.request_id)){collapsedOrders.add(o.request_id);knownOrderIds.add(o.request_id)}});settings=d.settings||{};renderStats();renderOrders();renderServices();renderPortfolioCategories();renderPortfolioVideos();renderFeaturedPortfolio();renderProducers();renderFreebies();renderLinks();renderCommissionStatus();renderAudioTracks();document.dispatchEvent(new Event("admin-dashboard-loaded"))}
+async function load(){const d=await api("/api/admin-data");orders=d.orders||[];orders.forEach(o=>{if(!knownOrderIds.has(o.request_id)){collapsedOrders.add(o.request_id);knownOrderIds.add(o.request_id)}});settings=d.settings||{};renderStats();renderOrders();renderFreebies();renderLinks();renderCommissionStatus();renderAudioTracks();document.dispatchEvent(new Event("admin-dashboard-loaded"))}
 function renderStats(){const review=orders.filter(o=>o.status==="Awaiting Review").length,production=orders.filter(o=>o.status==="In Production").length,done=orders.filter(o=>o.status==="Completed").length;$("#statTotal").textContent=orders.length;$("#statReview").textContent=review;$("#statProduction").textContent=production;$("#statDone").textContent=done;$("#statReview").closest(".stat").classList.toggle("is-zero",review===0);$("#statProduction").closest(".stat").classList.toggle("is-zero",production===0);$("#statDone").closest(".stat").classList.toggle("is-zero",done===0);renderAnalytics()}
 function renderAnalytics(){const total=orders.length,completed=orders.filter(o=>o.status==="Completed").length,active=orders.filter(o=>!["Completed","Cancelled"].includes(o.status)).length,rate=total?Math.round(completed/total*100):0;const serviceMap={};orders.forEach(o=>{const name=o.brief?.type||"Unspecified";serviceMap[name]=(serviceMap[name]||0)+1});const services=Object.entries(serviceMap).sort((a,b)=>b[1]-a[1]).slice(0,6);const now=new Date(),months=Array.from({length:6},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-5+i,1);return {label:d.toLocaleDateString("en",{month:"short"}),count:orders.filter(o=>{const x=new Date(o.created_at);return x.getFullYear()===d.getFullYear()&&x.getMonth()===d.getMonth()}).length}});const max=Math.max(1,...months.map(m=>m.count));$("#analyticsContent").innerHTML='<div class="stats"><div class="stat"><b>'+total+'</b><span>Total requests</span></div><div class="stat"><b>'+active+'</b><span>Active requests</span></div><div class="stat"><b>'+completed+'</b><span>Completed</span></div><div class="stat"><b>'+rate+'%</b><span>Completion rate</span></div></div><div class="settings-grid"><div class="panel" style="box-shadow:none"><h3>Requests · last 6 months</h3>'+months.map(m=>'<div style="display:grid;grid-template-columns:42px 1fr 28px;gap:9px;align-items:center;margin:12px 0"><span class="hint">'+m.label+'</span><div style="height:10px;border-radius:99px;background:#40364f;overflow:hidden"><div style="height:100%;width:'+(m.count/max*100)+'%;background:linear-gradient(90deg,#9875cf,#8eb9e5);border-radius:99px"></div></div><strong>'+m.count+'</strong></div>').join("")+'</div><div class="panel" style="box-shadow:none"><h3>Popular services</h3>'+(services.length?services.map(([name,count])=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)"><span>'+esc(name)+'</span><strong>'+count+'</strong></div>').join(""):'<p class="hint">No commission data yet.</p>')+'</div></div>'}
+function fmtDate(value){if(!value)return "—";const d=new Date(value);return isNaN(d)?value:d.toLocaleDateString("en",{year:"numeric",month:"short",day:"numeric"})}
 function field(label,value){return '<div class="field-value"><b>'+esc(label)+'</b>'+esc(value||"—")+'</div>'}
 function renderCmsSubmissionDetails(order){
  const answers=order.answers&&typeof order.answers==="object"?order.answers:{};
  const schema=order.submission_snapshot?.form?.schema?.fields||[];
- const custom=Object.entries(answers).filter(([id])=>!schema.find(field=>field.id===id)?.system);
+ const SYSTEM_IDS=new Set(["name","contact","license","moodBpm","duration","character","reference","deadline","budget","extra"]);
+ const custom=Object.entries(answers).filter(([id])=>!SYSTEM_IDS.has(id)&&!schema.find(field=>field.id===id)?.system);
  const answerHtml=custom.map(([id,value])=>{
   const definition=schema.find(field=>field.id===id);
   const display=typeof value==="boolean"?(value?"Yes":"No"):value;
@@ -446,66 +289,12 @@ function renderCmsSubmissionDetails(order){
  const terms=order.submission_snapshot?.terms;
  const accepted=order.tos_accepted_at?new Date(order.tos_accepted_at).toLocaleString():"";
  const termsHtml=terms?'<div class="order-fields cms-order-terms">'+field("Terms of Service",(terms.title||"Terms of Service")+" · v"+terms.version_number)+field("Accepted at",accepted)+'</div>':"";
- return (custom.length?'<div class="order-fields cms-order-answers">'+answerHtml+'</div>':"")+termsHtml;
+ return (custom.length?'<div class="order-section-label">Additional form answers</div><div class="order-fields cms-order-answers">'+answerHtml+'</div>':"")+termsHtml;
 }
-function renderTimeline(items){if(!Array.isArray(items)||!items.length)return "No status changes recorded yet.";return items.slice().reverse().map(t=>"<div style=\"padding:6px 0;border-bottom:1px solid #40364f\"><strong>"+esc(t.status||"Update")+"</strong> · "+esc(t.note||"No public note")+"<div class=\"hint\">"+(t.at?esc(new Date(t.at).toLocaleString()):"")+"</div></div>").join("")}function renderOrders(){const q=$("#searchOrders").value.toLowerCase(),status=$("#filterStatus").value,archive=$("#filterArchive").value;const list=orders.filter(o=>(!status||o.status===status)&&(archive==="all"||(archive==="archived"?!!o.is_archived:!o.is_archived))&&(!q||[o.request_id,o.brief?.name,o.brief?.contact,o.brief?.type,o.brief?.license,o.brief?.moodBpm,o.brief?.budget,Object.values(o.answers||{}).join(" ")].join(" ").toLowerCase().includes(q)));$("#orders").innerHTML=list.length?list.map(o=>'<article class="order '+(collapsedOrders.has(o.request_id)?'is-collapsed':'')+'" data-id="'+esc(o.request_id)+'"><div class="order-head"><div><span class="eyebrow">'+esc(o.request_id)+'</span>'+(o.status==="Awaiting Review"?'<span class="new-order-badge">BARU</span>':"")+'<h3>'+esc(o.brief?.name||"Client details not available")+'</h3><p>'+esc(o.brief?.type||"")+' · '+esc(o.brief?.contact||"")+'</p></div><span class="pill" data-status="'+esc(o.status)+'">'+esc(o.status)+'</span><button type="button" class="btn alt collapse-btn" data-collapse aria-label="'+(collapsedOrders.has(o.request_id)?'Expand order':'Minimize order')+'" title="'+(collapsedOrders.has(o.request_id)?'Expand':'Minimize')+'" aria-expanded="'+(!collapsedOrders.has(o.request_id))+'">'+(collapsedOrders.has(o.request_id)?'+':'−')+'</button></div><div class="order-body"><div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button class="btn alt" data-copy-id>Copy Request ID</button><a class="btn alt" href="/?id='+encodeURIComponent(o.request_id)+'#track" target="_blank" rel="noopener noreferrer">Open tracking ↗</a><select data-quick-status style="max-width:220px"><option value="">Quick status…</option>'+statuses.map(s=>'<option>'+esc(s)+'</option>').join("")+'</select><button class="btn alt" data-quick-save>Apply</button><button class="btn alt" data-archive>'+(o.is_archived?'Unarchive':'Archive')+'</button></div><div class="order-fields">'+field("Submitted",new Date(o.created_at).toLocaleString())+field("Genre / mood / BPM",o.brief?.moodBpm)+field("Duration / deliverables",o.brief?.duration)+field("License",o.brief?.license)+field("Deadline",o.brief?.deadline)+field("Budget",o.brief?.budget)+field("Project concept",o.brief?.character)+field("References",o.brief?.reference)+field("Additional notes",o.brief?.extra)+'</div>'+renderCmsSubmissionDetails(o)+'<div class="panel order-timeline-panel is-collapsed" style="box-shadow:none"><div class="order-timeline-head"><strong>Order timeline</strong><button type="button" class="btn alt timeline-toggle" data-timeline-toggle aria-label="Expand timeline" title="Expand timeline" aria-expanded="false">+</button></div><div class="hint order-timeline-content" style="margin-top:8px">'+renderTimeline(o.timeline)+'</div></div><div class="edit-grid"><div><label>Status</label><select data-field="status">'+statuses.map(s=>'<option '+(o.status===s?"selected":"")+'>'+s+'</option>').join("")+'</select></div><div><label>Quoted price</label><input data-field="quoted_price" value="'+esc(o.quoted_price||"")+'" placeholder="e.g. Rp750.000"></div><div class="wide"><label>Quotation details (shown to client)</label><textarea data-field="quotation_note" placeholder="Scope, deliverables, revision count, payment terms…">'+esc(o.quotation_note||"")+'</textarea></div><div><label>Preview link</label><input data-field="preview_url" value="'+esc(o.preview_url||"")+'" placeholder="https://..."></div><div><label>Final delivery link</label><input data-field="delivery_url" value="'+esc(o.delivery_url||"")+'" placeholder="https://..."></div><div class="wide"><label>Production progress updates (one public update per line)</label><textarea data-field="production_updates" placeholder="Composition started&#10;Arrangement in progress&#10;Mixing and mastering">'+esc((o.production_updates||[]).map(update=>typeof update==="string"?update:update.text||"").join("\n"))+'</textarea><p class="hint">These updates appear on the client’s Track page. Keep each line short and informative.</p></div><div class="wide"><label>Private admin note (not shown to client)</label><textarea data-field="admin_note">'+esc(o.admin_note||"")+'</textarea></div></div><div class="save-row"><button class="btn" data-save-order>Save order changes</button></div></div></article>').join(""):'<div class="empty">No commission requests match this filter.</div>'}
-$("#orders").addEventListener("click",async e=>{const card=e.target.closest(".order");if(!card)return;const timelineToggle=e.target.closest("[data-timeline-toggle]");if(timelineToggle){const timelinePanel=timelineToggle.closest(".order-timeline-panel");const isCollapsed=timelinePanel.classList.toggle("is-collapsed");timelineToggle.textContent=isCollapsed?"+":"−";timelineToggle.setAttribute("aria-label",isCollapsed?"Expand timeline":"Minimize timeline");timelineToggle.title=isCollapsed?"Expand timeline":"Minimize timeline";timelineToggle.setAttribute("aria-expanded",String(!isCollapsed));return}const collapse=e.target.closest("[data-collapse]");if(collapse){const isCollapsed=card.classList.toggle("is-collapsed");if(isCollapsed)collapsedOrders.add(card.dataset.id);else collapsedOrders.delete(card.dataset.id);collapse.textContent=isCollapsed?"+":"−";collapse.setAttribute("aria-label",isCollapsed?"Expand order":"Minimize order");collapse.title=isCollapsed?"Expand":"Minimize";collapse.setAttribute("aria-expanded",String(!isCollapsed));return}const copy=e.target.closest("[data-copy-id]");if(copy){try{await navigator.clipboard.writeText(card.dataset.id);$("#globalMessage").textContent="Request ID copied."}catch{$("#globalMessage").textContent="Could not copy Request ID."}return}const quick=e.target.closest("[data-quick-save]");if(quick){const status=card.querySelector("[data-quick-status]").value;if(!status){$("#globalMessage").textContent="Choose a status first.";return}quick.disabled=true;try{await api("/api/admin-data",{method:"PATCH",body:JSON.stringify({kind:"order",requestId:card.dataset.id,status})});$("#globalMessage").textContent="Order status updated.";await load();showToast("Order changes saved.")}catch(err){$("#globalMessage").textContent=err.message}finally{quick.disabled=false}return}const archive=e.target.closest("[data-archive]");if(archive){archive.disabled=true;try{await api("/api/admin-data",{method:"PATCH",body:JSON.stringify({kind:"archive",requestId:card.dataset.id,archived:!orders.find(o=>o.request_id===card.dataset.id)?.is_archived})});$("#globalMessage").textContent="Archive setting updated.";await load();showToast("Archive changes saved.")}catch(err){$("#globalMessage").textContent=err.message}finally{archive.disabled=false}return}const b=e.target.closest("[data-save-order]");if(!b)return;const payload={kind:"order",requestId:card.dataset.id};card.querySelectorAll("[data-field]").forEach(el=>payload[el.dataset.field]=el.value);b.disabled=true;b.textContent="Saving…";try{await api("/api/admin-data",{method:"PATCH",body:JSON.stringify(payload)});$("#globalMessage").textContent="Order changes saved.";await load();showToast("Order changes saved.")}catch(err){$("#globalMessage").textContent=err.message}finally{b.disabled=false;b.textContent="Save order changes"}});
+function renderTimeline(items){if(!Array.isArray(items)||!items.length)return "No status changes recorded yet.";return items.slice().reverse().map(t=>"<div style=\"padding:6px 0;border-bottom:1px solid #40364f\"><strong>"+esc(t.status||"Update")+"</strong> · "+esc(t.note||"No public note")+"<div class=\"hint\">"+(t.at?esc(new Date(t.at).toLocaleString()):"")+"</div></div>").join("")}function renderOrders(){const q=$("#searchOrders").value.toLowerCase(),status=$("#filterStatus").value,archive=$("#filterArchive").value;const list=orders.filter(o=>(!status||o.status===status)&&(archive==="all"||(archive==="archived"?!!o.is_archived:!o.is_archived))&&(!q||[o.request_id,o.brief?.name,o.brief?.contact,o.brief?.type,o.brief?.license,o.brief?.moodBpm,o.brief?.budget,Object.values(o.answers||{}).join(" ")].join(" ").toLowerCase().includes(q)));$("#orders").innerHTML=list.length?list.map(o=>'<article class="order '+(collapsedOrders.has(o.request_id)?'is-collapsed':'')+'" data-id="'+esc(o.request_id)+'"><div class="order-head"><div><span class="eyebrow">'+esc(o.request_id)+'</span>'+(o.status==="Awaiting Review"?'<span class="new-order-badge">NEW</span>':"")+'<h3>'+esc(o.brief?.name||"Client details not available")+'</h3><p>'+esc(o.brief?.type||"")+' · '+esc(o.brief?.contact||"")+'</p></div><span class="pill" data-status="'+esc(o.status)+'">'+esc(o.status)+'</span><button type="button" class="btn alt collapse-btn" data-collapse aria-label="'+(collapsedOrders.has(o.request_id)?'Expand order':'Minimize order')+'" title="'+(collapsedOrders.has(o.request_id)?'Expand':'Minimize')+'" aria-expanded="'+(!collapsedOrders.has(o.request_id))+'">'+(collapsedOrders.has(o.request_id)?'+':'−')+'</button></div><div class="order-body"><div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button class="btn alt" data-copy-id>Copy Request ID</button><a class="btn alt" href="/?id='+encodeURIComponent(o.request_id)+'#track" target="_blank" rel="noopener noreferrer">Open tracking ↗</a><button class="btn alt" data-archive>'+(o.is_archived?'Unarchive':'Archive')+'</button></div><div class="order-section-label">Client brief</div><div class="order-fields">'+field("Submitted",new Date(o.created_at).toLocaleString())+field("Genre / mood / BPM",o.brief?.moodBpm)+field("Duration / deliverables",o.brief?.duration)+field("License",o.brief?.license)+field("Deadline",fmtDate(o.brief?.deadline))+field("Budget",o.brief?.budget)+field("Project concept",o.brief?.character)+field("References",o.brief?.reference)+field("Additional notes",o.brief?.extra)+'</div>'+renderCmsSubmissionDetails(o)+'<div class="panel order-timeline-panel is-collapsed" style="box-shadow:none"><div class="order-timeline-head"><strong>Order timeline</strong><button type="button" class="btn alt timeline-toggle" data-timeline-toggle aria-label="Expand timeline" title="Expand timeline" aria-expanded="false">+</button></div><div class="hint order-timeline-content" style="margin-top:8px">'+renderTimeline(o.timeline)+'</div></div><div class="order-section-label">Update order</div><div class="edit-grid"><div><label>Status</label><select data-field="status">'+statuses.map(s=>'<option '+(o.status===s?"selected":"")+'>'+s+'</option>').join("")+'</select></div><div><label>Quoted price</label><input data-field="quoted_price" value="'+esc(o.quoted_price||"")+'" placeholder="e.g. Rp750.000"></div><div class="wide"><label>Quotation details (shown to client)</label><textarea data-field="quotation_note" placeholder="Scope, deliverables, revision count, payment terms…">'+esc(o.quotation_note||"")+'</textarea></div><div><label>Preview link</label><input data-field="preview_url" value="'+esc(o.preview_url||"")+'" placeholder="https://..."></div><div><label>Final delivery link</label><input data-field="delivery_url" value="'+esc(o.delivery_url||"")+'" placeholder="https://..."></div><div class="wide"><label>Production progress updates (one public update per line)</label><textarea data-field="production_updates" placeholder="Composition started&#10;Arrangement in progress&#10;Mixing and mastering">'+esc((o.production_updates||[]).map(update=>typeof update==="string"?update:update.text||"").join("\n"))+'</textarea><p class="hint">These updates appear on the client’s Track page. Keep each line short and informative.</p></div><div class="wide"><label>Private admin note (not shown to client)</label><textarea data-field="admin_note">'+esc(o.admin_note||"")+'</textarea></div></div><div class="save-row"><button class="btn" data-save-order>Save order changes</button></div></div></article>').join(""):'<div class="empty">No commission requests match this filter.</div>'}
+$("#orders").addEventListener("click",async e=>{const card=e.target.closest(".order");if(!card)return;const timelineToggle=e.target.closest("[data-timeline-toggle]");if(timelineToggle){const timelinePanel=timelineToggle.closest(".order-timeline-panel");const isCollapsed=timelinePanel.classList.toggle("is-collapsed");timelineToggle.textContent=isCollapsed?"+":"−";timelineToggle.setAttribute("aria-label",isCollapsed?"Expand timeline":"Minimize timeline");timelineToggle.title=isCollapsed?"Expand timeline":"Minimize timeline";timelineToggle.setAttribute("aria-expanded",String(!isCollapsed));return}const collapse=e.target.closest("[data-collapse]");if(collapse){const isCollapsed=card.classList.toggle("is-collapsed");if(isCollapsed)collapsedOrders.add(card.dataset.id);else collapsedOrders.delete(card.dataset.id);collapse.textContent=isCollapsed?"+":"−";collapse.setAttribute("aria-label",isCollapsed?"Expand order":"Minimize order");collapse.title=isCollapsed?"Expand":"Minimize";collapse.setAttribute("aria-expanded",String(!isCollapsed));return}const copy=e.target.closest("[data-copy-id]");if(copy){try{await navigator.clipboard.writeText(card.dataset.id);$("#globalMessage").textContent="Request ID copied."}catch{$("#globalMessage").textContent="Could not copy Request ID."}return}const archive=e.target.closest("[data-archive]");if(archive){archive.disabled=true;try{await api("/api/admin-data",{method:"PATCH",body:JSON.stringify({kind:"archive",requestId:card.dataset.id,archived:!orders.find(o=>o.request_id===card.dataset.id)?.is_archived})});$("#globalMessage").textContent="Archive setting updated.";await load();showToast("Archive changes saved.")}catch(err){$("#globalMessage").textContent=err.message}finally{archive.disabled=false}return}const b=e.target.closest("[data-save-order]");if(!b)return;const payload={kind:"order",requestId:card.dataset.id};card.querySelectorAll("[data-field]").forEach(el=>payload[el.dataset.field]=el.value);b.disabled=true;b.textContent="Saving…";try{await api("/api/admin-data",{method:"PATCH",body:JSON.stringify(payload)});$("#globalMessage").textContent="Order changes saved.";await load();showToast("Order changes saved.")}catch(err){$("#globalMessage").textContent=err.message}finally{b.disabled=false;b.textContent="Save order changes"}});
 $("#exportCsv").addEventListener("click",()=>{const q=$("#searchOrders").value.toLowerCase(),status=$("#filterStatus").value,archive=$("#filterArchive").value;const rows=orders.filter(o=>(!status||o.status===status)&&(archive==="all"||(archive==="archived"?!!o.is_archived:!o.is_archived))&&(!q||[o.request_id,o.brief?.name,o.brief?.contact,o.brief?.type,o.brief?.license,o.brief?.moodBpm,o.brief?.budget,Object.values(o.answers||{}).join(" ")].join(" ").toLowerCase().includes(q)));const cols=["request_id","name","contact","service","license","status","quoted_price","created_at","deadline","budget","preview_url","delivery_url","status_note","quotation_note","admin_note","cms_answers","terms_version"];const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const csv=[cols.join(","),...rows.map(o=>[o.request_id,o.brief?.name,o.brief?.contact,o.brief?.type,o.brief?.license,o.status,o.quoted_price,o.created_at,o.brief?.deadline,o.brief?.budget,o.preview_url,o.delivery_url,o.status_note,o.quotation_note,o.admin_note,JSON.stringify(o.answers||{}),o.submission_snapshot?.terms?("v"+o.submission_snapshot.terms.version_number+" "+o.submission_snapshot.terms.title):""].map(cell).join(","))].join("\r\n");const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="perivelle-commissions.csv";a.click();URL.revokeObjectURL(url)});$("#searchOrders").addEventListener("input",renderOrders);$("#filterStatus").addEventListener("change",renderOrders);$("#filterArchive").addEventListener("change",renderOrders);$("#refresh").addEventListener("click",load);
-const defaultServices=[{name:"Custom BGM Loop",price:""},{name:"Sound Alerts & Stinger",price:""},{name:"Lore / Cinematic Music",price:""},{name:"OG Song / Instrumental Cover",price:""},{name:"VTuber Debut Bundle",price:""}];
-function renderServices(){const a=Array.isArray(settings.service_prices)?settings.service_prices:defaultServices;$("#servicePrices").innerHTML=a.map((x,i)=>'<div class="price-row"><label>'+esc(x.name)+'</label><input data-service-price="'+i+'" value="'+esc(x.price||"")+'" placeholder="e.g. $150"></div>').join("")}
-$("#saveServices").addEventListener("click",async()=>{const a=(Array.isArray(settings.service_prices)?settings.service_prices:defaultServices).map((x,i)=>({...x,price:document.querySelector('[data-service-price="'+i+'"]').value.trim()}));try{await saveSetting("service_prices",a)}catch(e){$("#globalMessage").textContent=e.message}});
-const defaultPortfolioVideos=[{id:"bgm",name:"BGM",videos:[]},{id:"sound-alerts",name:"Sound Alerts",videos:["https://www.youtube-nocookie.com/embed/iUBVMpHvyWg"]},{id:"stinger",name:"Stinger",videos:[]},{id:"og-song",name:"OG Song",videos:[]},{id:"lore-music",name:"Lore Music",videos:[]}];
-const defaultPortfolioCategories=defaultPortfolioVideos.map(({id,name})=>({id,name,active:true}));
-const defaultProducers=[{id:"bybi",name:"bybi",role:"MUSIC PRODUCER · PERIVELLE",bio:"Creating original sounds and musical atmospheres for virtual worlds, characters, and creators.",tags:["Music Production","Original Music","Creative Audio"],photo:"",active:true},{id:"rei",name:"rei",role:"MUSIC PRODUCER · PERIVELLE",bio:"Shaping musical ideas into expressive soundscapes for characters, streams, and stories.",tags:["Music Production","Original Music","Creative Audio"],photo:"",active:true},{id:"yoz",name:"yoz",role:"MUSIC PRODUCER · PERIVELLE",bio:"Bringing fresh musical ideas to life through original compositions and thoughtful production.",tags:["Music Production","Original Music","Creative Audio"],photo:"",active:true}];
-function currentPortfolioCategories(){return Array.isArray(settings.portfolio_categories)?settings.portfolio_categories:defaultPortfolioCategories}
-function currentProducers(){return Array.isArray(settings.studio_producers)?settings.studio_producers:defaultProducers}
-function renderPortfolioCategories(){
- const items=currentPortfolioCategories();
- $("#portfolioCategoryRows").innerHTML=items.length?items.map((x,i)=>'<article class="portfolio-category-row"><div class="portfolio-category-fields"><div><label>Category name</label><input data-category-name value="'+esc(x.name)+'" maxlength="60"></div><div><label>Category ID</label><input data-category-id value="'+esc(x.id)+'" maxlength="50" '+(defaultPortfolioCategories.some(y=>y.id===x.id)?'readonly':'')+'></div></div><div class="portfolio-category-actions"><label class="visibility-switch"><input type="checkbox" data-category-active '+(x.active!==false?'checked':'')+'><span class="switch-track"></span><span class="switch-label">'+(x.active!==false?'Visible':'Hidden')+'</span></label><div class="portfolio-item-controls"><button type="button" class="btn alt icon-action" data-cat-up="'+i+'" aria-label="Move category up" title="Move up">↑</button><button type="button" class="btn alt icon-action" data-cat-down="'+i+'" aria-label="Move category down" title="Move down">↓</button><button type="button" class="btn alt" data-cat-remove="'+i+'">Remove</button></div></div></article>').join(""):'<div class="empty">No categories yet.</div>';
-}
-function portfolioVideoRow(id,url,creator,creators=currentProducers().filter(x=>x.active!==false)){
- const options=[{id:"",name:"Not assigned"},...creators.map(x=>({id:x.id,name:x.name}))].map(x=>'<option value="'+esc(x.id)+'" '+(creator===x.id?'selected':'')+'>'+esc(x.name)+'</option>').join("");
- return '<div class="portfolio-video-entry" style="display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap"><input data-portfolio-url="'+esc(id)+'" value="'+esc(url||"")+'" placeholder="https://www.youtube.com/watch?v=..." style="flex:1 1 240px;min-width:0"><select data-portfolio-owner aria-label="Producer credit" style="flex:0 0 142px;max-width:100%">'+options+'</select><button type="button" class="btn alt" data-remove-portfolio-video>Remove</button></div>';
-}
-function renderPortfolioVideos(){
- const cats=currentPortfolioCategories().filter(x=>x.active!==false),saved=Array.isArray(settings.portfolio_videos)?settings.portfolio_videos:defaultPortfolioVideos;
- $("#portfolioVideoRows").innerHTML=cats.map(base=>{const item=saved.find(x=>x.id===base.id)||{...base,videos:[]},urls=Array.isArray(item.videos)?item.videos:(item.url?[item.url]:[]),assign=Array.isArray(item.video_assignments)?item.video_assignments:[];return '<div class="panel" style="box-shadow:none;margin:10px 0"><strong>'+esc(base.name)+'</strong><label>Featured video</label><select data-featured-video="'+esc(base.id)+'"><option value="">No featured video</option>'+urls.map(url=>'<option value="'+esc(url)+'" '+(item.featured===url?'selected':'')+'>'+esc(url)+'</option>').join("")+'</select><div data-portfolio-list="'+esc(base.id)+'">'+urls.map(url=>portfolioVideoRow(base.id,url,assign.find(y=>y.url===url)?.creator||"")).join("")+'</div><button type="button" class="btn alt" data-add-portfolio-video="'+esc(base.id)+'">+ Add video preview</button></div>'}).join("");
-}
-$("#portfolioCategoryRows").addEventListener("click",e=>{
- const up=e.target.closest("[data-cat-up]"),down=e.target.closest("[data-cat-down]"),remove=e.target.closest("[data-cat-remove]");if(!up&&!down&&!remove)return;
- const rows=[...$("#portfolioCategoryRows").querySelectorAll("article")].map(row=>({id:row.querySelector("[data-category-id]").value,name:row.querySelector("[data-category-name]").value,active:row.querySelector("[data-category-active]").checked}));
- const i=Number((up||down||remove).dataset[up?"catUp":down?"catDown":"catRemove"]);
- if(remove){if(!confirm("Remove this category from the public Works page? Its saved video data will remain stored."))return;rows.splice(i,1)}else{const j=i+(up?-1:1);if(j<0||j>=rows.length)return;[rows[i],rows[j]]=[rows[j],rows[i]]}
- settings.portfolio_categories=rows;renderPortfolioCategories();renderPortfolioVideos();
-});
-$("#portfolioCategoryRows").addEventListener("change",e=>{const input=e.target.closest("[data-category-active]");if(!input)return;input.closest(".visibility-switch").querySelector(".switch-label").textContent=input.checked?"Visible":"Hidden"});$("#addPortfolioCategory").addEventListener("click",()=>{settings.portfolio_categories=[...currentPortfolioCategories(),{id:"category-"+Date.now().toString(36),name:"New category",active:true}];renderPortfolioCategories();renderPortfolioVideos()});
-$("#savePortfolioCategories").addEventListener("click",async()=>{const rows=[...$("#portfolioCategoryRows").querySelectorAll("article")].map(row=>({id:row.querySelector("[data-category-id]").value.trim(),name:row.querySelector("[data-category-name]").value.trim(),active:row.querySelector("[data-category-active]").checked})),ids=new Set();for(const x of rows){if(!/^[a-z0-9][a-z0-9_-]{1,49}$/.test(x.id)||!x.name||ids.has(x.id)){ $("#globalMessage").textContent="Each category needs a unique valid ID and name.";return}ids.add(x.id)}try{await saveSetting("portfolio_categories",rows);renderPortfolioCategories();renderPortfolioVideos()}catch(e){$("#globalMessage").textContent=e.message}});
-$("#portfolioVideoRows").addEventListener("click",e=>{const add=e.target.closest("[data-add-portfolio-video]"),remove=e.target.closest("[data-remove-portfolio-video]");if(add){const id=add.dataset.addPortfolioVideo;add.parentElement.querySelector('[data-portfolio-list="'+id+'"]').insertAdjacentHTML("beforeend",portfolioVideoRow(id,"",""));}if(remove)remove.closest(".portfolio-video-entry").remove()});
-$("#portfolioVideoRows").addEventListener("input",e=>{const input=e.target.closest("[data-portfolio-url]");if(!input)return;const id=input.dataset.portfolioUrl,select=document.querySelector('[data-featured-video="'+id+'"]'),current=select.value,urls=[...document.querySelectorAll('[data-portfolio-url="'+id+'"]')].map(x=>x.value.trim()).filter(Boolean);select.innerHTML='<option value="">No featured video</option>'+urls.map(url=>'<option value="'+esc(url)+'">'+esc(url)+'</option>').join("");if(urls.includes(current))select.value=current});
-$("#savePortfolioVideos").addEventListener("click",async()=>{const previous=Array.isArray(settings.portfolio_videos)?settings.portfolio_videos:[];const a=currentPortfolioCategories().map(base=>{const list=document.querySelector('[data-portfolio-list="'+base.id+'"]');if(!list)return previous.find(x=>x.id===base.id)||{...base,videos:[]};const rows=[...list.querySelectorAll(".portfolio-video-entry")],entries=rows.map(row=>({url:row.querySelector("[data-portfolio-url]").value.trim(),creator:row.querySelector("[data-portfolio-owner]").value})).filter(x=>x.url),videos=entries.map(x=>x.url),video_assignments=entries.filter(x=>x.creator).map(x=>({url:x.url,creator:x.creator})),featured=document.querySelector('[data-featured-video="'+base.id+'"]')?.value||"";return {...base,videos,video_assignments,featured:videos.includes(featured)?featured:""}});try{await saveSetting("portfolio_videos",a);renderPortfolioVideos()}catch(e){$("#globalMessage").textContent=e.message}});
-
-function featuredPortfolioRow(item,index){
- const x=item||{id:"featured-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,6),title:"",category:currentPortfolioCategories()[0]?.id||"bgm",description:"",image:"",video_url:"",audio_url:"",creator:"",active:true};
- const cats=currentPortfolioCategories().map(c=>'<option value="'+esc(c.id)+'" '+(x.category===c.id?'selected':'')+'>'+esc(c.name)+'</option>').join("");
- const creators=[{id:"",name:"Not assigned"},...currentProducers().map(p=>({id:p.id,name:p.name}))].map(p=>'<option value="'+esc(p.id)+'" '+(x.creator===p.id?'selected':'')+'>'+esc(p.name)+'</option>').join("");
- const preview=x.image?'<img data-featured-image-preview src="'+esc(x.image)+'" alt="Cover preview" style="display:block;width:100%;max-width:220px;aspect-ratio:16/9;object-fit:cover;border-radius:12px;border:1px solid var(--line);margin-top:8px">':'<img data-featured-image-preview alt="Cover preview" style="display:none;width:100%;max-width:220px;aspect-ratio:16/9;object-fit:cover;border-radius:12px;border:1px solid var(--line);margin-top:8px">';
- const cardPreview=x.image?'<img data-featured-card-image src="'+esc(x.image)+'" alt="Cover image">':'<div class="featured-cover-placeholder" data-featured-card-placeholder>✦</div>';
- return '<article class="featured-work-card" data-featured-row data-featured-id="'+esc(x.id)+'"><div class="featured-cover-card">'+cardPreview+'<span>WORK '+String(index+1).padStart(2,"0")+'</span></div><div class="featured-work-content"><div class="featured-work-head"><strong>'+esc(x.title||"Untitled work")+'</strong><div class="portfolio-item-controls"><button type="button" class="btn alt icon-action" data-featured-up aria-label="Move up" title="Move up">↑</button><button type="button" class="btn alt icon-action" data-featured-down aria-label="Move down" title="Move down">↓</button><button type="button" class="btn alt" data-featured-remove>Remove</button></div></div><div class="settings-grid"><div><label>Title</label><input data-featured-field="title" value="'+esc(x.title)+'" maxlength="100" placeholder="Work title"></div><div><label>Category</label><select data-featured-field="category">'+cats+'</select></div><div class="wide"><label>Description</label><textarea data-featured-field="description" maxlength="400" placeholder="Short description of this work">'+esc(x.description||"")+'</textarea></div><div class="wide"><label>Cover image URL</label><input data-featured-field="image" type="url" value="'+esc(x.image||"")+'" placeholder="Upload a cover image or paste HTTPS URL">'+preview+'</div><div class="wide"><label>Upload cover image</label><input data-featured-image type="file" accept="image/jpeg,image/png,image/webp,image/avif"><span class="hint" data-featured-upload-status>JPG, PNG, WebP, or AVIF · max 10 MB</span></div><div><label>Video preview URL (optional)</label><input data-featured-field="video_url" type="url" value="'+esc(x.video_url||"")+'" placeholder="YouTube or Vimeo URL"></div><div class="wide"><label>Audio preview URL (MP3, WAV, OGG, M4A)</label><input data-featured-field="audio_url" type="url" value="'+esc(x.audio_url||"")+'" placeholder="Direct HTTPS audio file URL"><span class="hint">Use a direct audio-file URL, not a YouTube or SoundCloud page URL.</span></div><div><label>Producer credit</label><select data-featured-field="creator">'+creators+'</select></div><div><label>Visibility</label><select data-featured-field="active"><option value="true" '+(x.active!==false?'selected':'')+'>Visible</option><option value="false" '+(x.active===false?'selected':'')+'>Hidden</option></select></div></div></div></article>';
-}
-function renderFeaturedPortfolio(){const items=Array.isArray(settings.featured_portfolio)?settings.featured_portfolio:[];$("#featuredPortfolioRows").innerHTML=items.length?items.map(featuredPortfolioRow).join(""):'<div class="empty">No featured works yet. Add your first work above.</div>'}
-$("#addFeaturedPortfolio").addEventListener("click",()=>{const box=$("#featuredPortfolioRows");if(!currentPortfolioCategories().length){$("#globalMessage").textContent="Add a portfolio category first.";return}box.insertAdjacentHTML("beforeend",featuredPortfolioRow(null,box.querySelectorAll("[data-featured-row]").length));box.lastElementChild.scrollIntoView({behavior:"smooth",block:"center"})});
-$("#featuredPortfolioRows").addEventListener("click",e=>{const remove=e.target.closest("[data-featured-remove]"),up=e.target.closest("[data-featured-up]"),down=e.target.closest("[data-featured-down]");if(remove){if(confirm("Remove this work from Featured Portfolio?"))remove.closest("[data-featured-row]").remove();return}if(!up&&!down)return;const row=(up||down).closest("[data-featured-row]"),next=up?row.previousElementSibling:row.nextElementSibling;if(!next)return;if(up)row.parentElement.insertBefore(row,next);else row.parentElement.insertBefore(next,row)});
-$("#featuredPortfolioRows").addEventListener("change",async e=>{const input=e.target.closest("[data-featured-image]");if(!input?.files?.[0])return;const row=input.closest("[data-featured-row]"),status=row.querySelector("[data-featured-upload-status]"),preview=row.querySelector("[data-featured-image-preview]");status.textContent="Uploading cover image…";try{const url=await uploadAdminImage(input.files[0],"featured-portfolio");row.querySelector('[data-featured-field="image"]').value=url;preview.src=url;preview.style.display="block";const cardImage=row.querySelector("[data-featured-card-image]");if(cardImage)cardImage.src=url;else row.querySelector("[data-featured-card-placeholder]").outerHTML='<img data-featured-card-image src="'+esc(url)+'" alt="Cover image">';status.textContent="Image uploaded. Save Featured Portfolio to publish."}catch(err){status.textContent=err.message}finally{input.value=""}});
-$("#featuredPortfolioRows").addEventListener("input",e=>{const input=e.target.closest('[data-featured-field="image"]');if(!input)return;const preview=input.closest("[data-featured-row]").querySelector("[data-featured-image-preview]");const row=input.closest("[data-featured-row]"),cardImage=row.querySelector("[data-featured-card-image]"),placeholder=row.querySelector("[data-featured-card-placeholder]");if(input.value.trim()){preview.src=input.value.trim();preview.style.display="block";if(cardImage)cardImage.src=input.value.trim();else if(placeholder)placeholder.outerHTML='<img data-featured-card-image src="'+esc(input.value.trim())+'" alt="Cover image">'}else{preview.removeAttribute("src");preview.style.display="none";if(cardImage)cardImage.remove();if(!placeholder)row.querySelector(".featured-cover-card").insertAdjacentHTML("afterbegin",'<div class="featured-cover-placeholder" data-featured-card-placeholder>✦</div>')}});
-$("#saveFeaturedPortfolio").addEventListener("click",async()=>{const rows=[...$("#featuredPortfolioRows").querySelectorAll("[data-featured-row]")].map(row=>({id:row.dataset.featuredId,title:row.querySelector('[data-featured-field="title"]').value.trim(),category:row.querySelector('[data-featured-field="category"]').value,description:row.querySelector('[data-featured-field="description"]').value.trim(),image:row.querySelector('[data-featured-field="image"]').value.trim(),video_url:row.querySelector('[data-featured-field="video_url"]').value.trim(),audio_url:row.querySelector('[data-featured-field="audio_url"]').value.trim(),creator:row.querySelector('[data-featured-field="creator"]').value,active:row.querySelector('[data-featured-field="active"]').value==="true"}));const ids=new Set();for(const x of rows){if(!x.title||!x.category||ids.has(x.id)){$("#globalMessage").textContent="Each featured work needs a title and a unique ID.";return}ids.add(x.id)}try{await saveSetting("featured_portfolio",rows);renderFeaturedPortfolio()}catch(e){$("#globalMessage").textContent=e.message}});
-
 async function uploadAdminImage(file,category){if(!file)return "";if(!/^image\/(jpeg|png|webp|avif)$/i.test(file.type))throw new Error("Use JPG, PNG, WebP, or AVIF images.");if(file.size>10*1024*1024)throw new Error("Images must not exceed 10 MB.");const signed=await api("/api/admin-upload",{method:"POST",body:JSON.stringify({assetType:"image",category,fileName:file.name,fileSize:file.size,mimeType:file.type})}),upload=await fetch(signed.uploadUrl,{method:"PUT",headers:{"Content-Type":file.type},body:file});if(!upload.ok)throw new Error("Image upload failed.");return signed.publicUrl}
-function producerRow(x,i){x=x||{id:"producer-"+Date.now().toString(36),name:"",role:"MUSIC PRODUCER · PERIVELLE",bio:"",tags:["Music Production"],photo:"",active:true};return '<article class="panel" data-producer-row style="box-shadow:none;margin:12px 0"><div class="save-row"><strong>Producer '+(i+1)+'</strong><button type="button" class="btn alt" data-producer-up>↑</button><button type="button" class="btn alt" data-producer-down>↓</button><button type="button" class="btn alt" data-producer-remove>Remove</button></div><div class="settings-grid"><div><label>Name</label><input data-producer-field="name" value="'+esc(x.name)+'" maxlength="60"></div><div><label>Producer ID</label><input data-producer-id value="'+esc(x.id)+'" maxlength="50"></div><div><label>Role / title</label><input data-producer-field="role" value="'+esc(x.role||"MUSIC PRODUCER · PERIVELLE")+'" maxlength="80"></div><div><label>Visibility</label><select data-producer-active><option value="true" '+(x.active!==false?'selected':'')+'>Active</option><option value="false" '+(x.active===false?'selected':'')+'>Inactive</option></select></div><div class="wide"><label>Biography</label><textarea data-producer-field="bio" maxlength="500">'+esc(x.bio||"")+'</textarea></div><div class="wide"><label>Tags · comma separated</label><input data-producer-tags value="'+esc((x.tags||[]).join(", "))+'"></div><div class="wide"><label>Photo URL</label><input data-producer-field="photo" type="url" value="'+esc(x.photo||"")+'" placeholder="Upload a portrait below or paste HTTPS URL"></div><div class="wide"><label>Upload profile photo</label><input data-producer-image type="file" accept="image/jpeg,image/png,image/webp,image/avif"><span class="hint" data-image-status></span></div></div></article>'}
-function renderProducers(){$("#producerRows").innerHTML=currentProducers().map(producerRow).join("")}
-$("#producerRows").addEventListener("click",e=>{const remove=e.target.closest("[data-producer-remove]"),up=e.target.closest("[data-producer-up]"),down=e.target.closest("[data-producer-down]");if(remove){remove.closest("[data-producer-row]").remove();return}if(!up&&!down)return;const row=(up||down).closest("[data-producer-row]"),next=up?row.previousElementSibling:row.nextElementSibling;if(!next)return;if(up)row.parentElement.insertBefore(row,next);else row.parentElement.insertBefore(next,row)});
-$("#producerRows").addEventListener("change",async e=>{const input=e.target.closest("[data-producer-image]");if(!input?.files?.[0])return;const row=input.closest("[data-producer-row]"),status=row.querySelector("[data-image-status]");status.textContent="Uploading portrait…";try{row.querySelector('[data-producer-field="photo"]').value=await uploadAdminImage(input.files[0],"producers");status.textContent="Uploaded. Save profiles to publish."}catch(err){status.textContent=err.message}finally{input.value=""}});
-$("#addProducer").addEventListener("click",()=>{const box=$("#producerRows");box.insertAdjacentHTML("beforeend",producerRow(null,box.children.length));box.lastElementChild.scrollIntoView({behavior:"smooth",block:"center"})});
-$("#saveProducers").addEventListener("click",async()=>{const rows=[...$("#producerRows").querySelectorAll("[data-producer-row]")].map(row=>({id:row.querySelector("[data-producer-id]").value.trim(),name:row.querySelector('[data-producer-field="name"]').value.trim(),role:row.querySelector('[data-producer-field="role"]').value.trim(),bio:row.querySelector('[data-producer-field="bio"]').value.trim(),tags:row.querySelector("[data-producer-tags]").value.split(",").map(x=>x.trim()).filter(Boolean),photo:row.querySelector('[data-producer-field="photo"]').value.trim(),active:row.querySelector("[data-producer-active]").value==="true"})),ids=new Set();for(const x of rows){if(!/^[a-z0-9][a-z0-9_-]{1,49}$/.test(x.id)||!x.name||ids.has(x.id)){ $("#globalMessage").textContent="Each producer needs a unique valid ID and display name.";return}ids.add(x.id)}try{await saveSetting("studio_producers",rows);renderProducers();renderPortfolioVideos()}catch(e){$("#globalMessage").textContent=e.message}});
 const defaultFreebies=[];
 const freebieCategories=[{id:"bgm",name:"BGM"},{id:"sound-alerts",name:"Sound Alerts"},{id:"stinger",name:"Stinger"}];
 const freebieArtists=[{id:"Perivelle Studio",name:"Perivelle Studio"},{id:"bybi",name:"bybi"},{id:"rei",name:"rei"},{id:"yoz",name:"yoz"}];
@@ -566,7 +355,6 @@ $("#freebieRows").addEventListener("click",async event=>{
   entry.remove();
  }
 });
-
 function setFreebieUploadState(row,message,state="idle",progress=null){
  const status=row.querySelector("[data-freebie-upload-status]");
  const track=row.querySelector("[data-freebie-upload-progress]");
@@ -673,7 +461,6 @@ $("#freebieRows").addEventListener("drop",event=>{
  const file=event.dataTransfer&&event.dataTransfer.files&&event.dataTransfer.files[0];
  if(file)uploadFreebieFile(drop.closest(".freebie-entry"),file);
 });
-
 $("#saveFreebies").addEventListener("click",async()=>{
  const rows=[...document.querySelectorAll(".freebie-entry")];
  if(rows.some(row=>row.dataset.uploading==="true")){$("#globalMessage").textContent="Please wait for every MP3 upload to finish before saving.";return;}
@@ -705,7 +492,6 @@ $("#saveFreebies").addEventListener("click",async()=>{
  try{await saveSetting("freebies",items);renderFreebies()}
  catch(error){$("#globalMessage").textContent=error.message}
 });
-
 function readAudioTracks(){
  return [...document.querySelectorAll(".audio-track-row")].map(row=>({
   title:row.querySelector("[data-audio-title]").value.trim(),
@@ -784,7 +570,6 @@ $("#audioTrackRows").addEventListener("drop",event=>{const drop=event.target.clo
 $("#audioTrackRows").addEventListener("click",event=>{const button=event.target.closest("[data-remove-audio-track]");if(!button)return;const tracks=readAudioTracks();tracks.splice(Number(button.dataset.removeAudioTrack),1);settings.audio_player={enabled:$("#audioPlayerEnabled").checked,tracks};renderAudioTracks()});
 $("#addAudioTrack").addEventListener("click",()=>{const tracks=readAudioTracks();if(tracks.length>=12){$("#globalMessage").textContent="The player supports up to 12 tracks.";return}tracks.push({title:"",artist:"",src:"",cover:"",loop:true});settings.audio_player={enabled:$("#audioPlayerEnabled").checked,tracks};renderAudioTracks();const last=$("#audioTrackRows .audio-track-row:last-child [data-audio-title]");if(last)last.focus()});
 $("#saveAudioPlayer").addEventListener("click",async()=>{const rows=[...document.querySelectorAll(".audio-track-row")];if(rows.some(row=>row.dataset.uploading==="true")){$("#globalMessage").textContent="Please wait for the audio upload to finish.";return}const tracks=readAudioTracks();if(tracks.some(track=>!track.title||!track.src)){$("#globalMessage").textContent="Each track needs a title and an uploaded audio file. Remove any empty track.";return}try{await saveSetting("audio_player",{enabled:$("#audioPlayerEnabled").checked,tracks})}catch(error){$("#globalMessage").textContent=error.message}});
-
 function renderCommissionStatus(){const x=settings.commission_status||{};$("#commissionAvailability").value=x.status||"Open";$("#commissionBatch").value=x.batch||"";$("#commissionSlots").value=x.slots||""}
 $("#saveCommissionStatus").addEventListener("click",async()=>{try{await saveSetting("commission_status",{status:$("#commissionAvailability").value,batch:$("#commissionBatch").value.trim(),slots:$("#commissionSlots").value.trim()})}catch(e){$("#globalMessage").textContent=e.message}});
 function renderLinks(){const x=settings.studio_links||{};$("#discordLink").value=x.discord||"";$("#portfolioLink").value=x.portfolio||"";$("#youtubeLink").value=x.youtube||"";$("#vgenLink").value=x.vgen||"";$("#emailLink").value=x.email||"";$("#twitterLink").value=x.twitter||""}
@@ -800,6 +585,6 @@ async function saveSetting(key,value){
  $("#globalMessage").textContent=message;showToast(message);
  return result;
 }
-document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{const key=b.dataset.tab;document.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected",String(x===b)));["orders","services","portfolio","producers","cms","freebies","audio","analytics","links","commissionStatus"].forEach(k=>{const panel=document.getElementById(k+"Panel");if(panel)panel.classList.toggle("hidden",k!==key)});}));
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{const key=b.dataset.tab;document.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected",String(x===b)));["home","orders","catalogue","settings"].forEach(k=>{const panel=document.getElementById(k+"Panel");if(panel)panel.classList.toggle("hidden",k!==key)});}));
 init();
 </script><script src="/assets/js/admin-cms.js" defer></script></body></html>
