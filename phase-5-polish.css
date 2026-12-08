@@ -354,6 +354,27 @@ body{overflow-x:clip}
     margin-right:auto;
   }
 }
+/* Commission Status pill colours follow the status (2026-12-08): the
+   per-status backgrounds lived only under .hero-kicker, so the pill
+   (.pv-hero-status) always showed the green "open" background and a
+   green dot even for WAITLIST/CLOSED. These scope the same palette
+   to the pill, including the dot, in both themes. */
+.pv-hero-status.commission-status-card[data-status="open"] .commission-status-live{background:#edf7f1;color:#438467}
+.pv-hero-status.commission-status-card[data-status="open"] .commission-status-live i{background:#62ad87}
+.pv-hero-status.commission-status-card[data-status="limited slots"] .commission-status-live{background:#fff5e8;color:#a87538}
+.pv-hero-status.commission-status-card[data-status="limited slots"] .commission-status-live i{background:#d99a3d}
+.pv-hero-status.commission-status-card[data-status="waitlist"] .commission-status-live{background:#f1edff;color:#7964b5}
+.pv-hero-status.commission-status-card[data-status="waitlist"] .commission-status-live i{background:#8b6fd0}
+.pv-hero-status.commission-status-card[data-status="closed"] .commission-status-live{background:#fbeeed;color:#b56868}
+.pv-hero-status.commission-status-card[data-status="closed"] .commission-status-live i{background:#c06a6a}
+html[data-theme="dark"] .pv-hero-status.commission-status-card[data-status="open"] .commission-status-live{background:#173f35;color:#a8f0c8}
+html[data-theme="dark"] .pv-hero-status.commission-status-card[data-status="open"] .commission-status-live i{background:#5cb87a}
+html[data-theme="dark"] .pv-hero-status.commission-status-card[data-status="limited slots"] .commission-status-live{background:#49351e;color:#ffd69a}
+html[data-theme="dark"] .pv-hero-status.commission-status-card[data-status="limited slots"] .commission-status-live i{background:#e0a44f}
+html[data-theme="dark"] .pv-hero-status.commission-status-card[data-status="waitlist"] .commission-status-live{background:#3d315f;color:#d9c8ff}
+html[data-theme="dark"] .pv-hero-status.commission-status-card[data-status="waitlist"] .commission-status-live i{background:#9d84e0}
+html[data-theme="dark"] .pv-hero-status.commission-status-card[data-status="closed"] .commission-status-live{background:#4b292f;color:#ffb9c0}
+html[data-theme="dark"] .pv-hero-status.commission-status-card[data-status="closed"] .commission-status-live i{background:#d67a85}
 @media(max-width:380px){
   .pv-header .wrap{width:calc(100% - 24px)}
   .pv-header .pv-brand{font-size:1.08rem}
