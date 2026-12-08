@@ -3934,6 +3934,14 @@ setLanguage("en");
  const card=gate.querySelector(".pv-welcome-card");
  var stopWaves=null;
  window.setTimeout(function(){gate.classList.add("is-ready");if(loading)loading.hidden=true;if(card)card.classList.add("is-visible")},850);
+ /* Once each title letter finishes its entrance animation, clear the
+    animation so the CSS :hover lift can take over (an animation with
+    fill-mode:forwards would otherwise override :hover transforms). */
+ if(card)card.querySelectorAll("h1 span").forEach(function(sp){
+  sp.addEventListener("animationend",function(){
+   sp.style.animation="none";sp.style.opacity="1";sp.style.transform="none";
+  },{once:true});
+ });
  let audioContext=null;
  function playWelcomeTone(){
   try{

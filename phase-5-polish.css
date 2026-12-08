@@ -372,7 +372,10 @@ body{overflow-x:clip}
 .pv-welcome-card.is-visible{opacity:1;transform:translateY(0)}
 .pv-welcome-card h1{margin:0;font:800 clamp(3.5rem,min(12.5vw,26vh),15rem)/1 "Inter",sans-serif;letter-spacing:-.04em;color:#fff0fb;text-shadow:0 0 44px rgba(255,108,157,.28)}
 .pv-welcome-card h1 span.pv-pink{color:#ff83bc}
-.pv-welcome-card h1 span{display:inline-block;opacity:0;transform:translateY(.08em)}
+.pv-welcome-card h1 span{display:inline-block;opacity:0;transform:translateY(.08em);transition:transform .3s cubic-bezier(.2,.8,.2,1),color .3s ease,text-shadow .3s ease}
+.pv-welcome-card h1 span:hover{transform:translateY(-.12em);text-shadow:0 0 26px rgba(255,131,188,.55),0 0 64px rgba(255,108,157,.32)}
+.pv-welcome-card h1 span:not(.pv-pink):hover{color:#ff83bc}
+.pv-welcome-card h1 span.pv-pink:hover{color:#ffd9ec}
 .pv-welcome-card.is-visible h1 span{animation:pv-welcome-letter .45s cubic-bezier(.2,.8,.2,1) forwards}
 .pv-welcome-card.is-visible h1 span:nth-child(1){animation-delay:.02s}
 .pv-welcome-card.is-visible h1 span:nth-child(2){animation-delay:.06s}
@@ -401,4 +404,4 @@ body{overflow-x:clip}
 @keyframes pv-welcome-pulse{to{opacity:.45}}
 @keyframes pv-welcome-dots{to{width:1.2em}}
 @media(max-width:720px){.pv-welcome-gate{padding:18px}.pv-welcome-kicker{margin-bottom:16px;font-size:10px;letter-spacing:.18em}.pv-welcome-rule{margin:28px auto}.pv-welcome-button{width:min(100%,320px)}.pv-welcome-silent{width:auto}.pv-welcome-hint{margin-top:36px}.pv-welcome-footer{display:none}.pv-welcome-loading{bottom:24px}}
-@media(prefers-reduced-motion:reduce){.pv-welcome-card,.pv-welcome-gate{transition:none}.pv-welcome-card h1 span{opacity:1;transform:none;animation:none}.pv-welcome-loading{animation:none}}
+@media(prefers-reduced-motion:reduce){.pv-welcome-card,.pv-welcome-gate{transition:none}.pv-welcome-card h1 span{opacity:1;transform:none;animation:none}.pv-welcome-card h1 span:hover{transform:none}.pv-welcome-loading{animation:none}}
