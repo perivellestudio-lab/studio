@@ -74,7 +74,7 @@ input::placeholder,textarea::placeholder{color:#9b90aa}
 .panel-collapse-head{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0}
 .panel-collapse-head> :first-child{min-width:0;flex:1}
 .panel-collapse-head h2{margin:0}
-.panel-collapse-toggle{flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:1px solid #655276;border-radius:999px;background:#30283d;color:#eadcf5;display:grid;place-items:center}
+.panel-collapse-toggle{flex:0 0 44px!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;padding:0!important;border:1px solid #655276;border-radius:999px;background:#30283d;color:#eadcf5;display:grid!important;place-items:center!important;align-self:center!important;line-height:0}
 .panel-collapse-toggle:hover{background:#493858;border-color:var(--accent)}
 .panel-collapse-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .22s ease}
 .panel-collapse-toggle.is-open svg{transform:rotate(180deg)}
@@ -96,9 +96,9 @@ input::placeholder,textarea::placeholder{color:#9b90aa}
 .order h3{font-size:1.08rem;line-height:1.3;margin:3px 0}
 .order-body{display:block}
 .order.is-collapsed .order-body{display:none}
-.collapse-btn{white-space:nowrap;width:38px;height:38px;min-width:38px;min-height:38px;padding:0;display:inline-grid;place-items:center}
+.collapse-btn{white-space:nowrap;width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;max-width:38px!important;max-height:38px!important;padding:0!important;display:inline-grid!important;place-items:center!important;flex:0 0 38px!important;align-self:flex-start!important;line-height:0}
 .order-timeline-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.timeline-toggle{width:30px;height:30px;min-width:30px;min-height:30px;padding:0;display:inline-grid;place-items:center;flex:0 0 30px}
+.timeline-toggle{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;max-width:30px!important;max-height:30px!important;padding:0!important;display:inline-grid!important;place-items:center!important;flex:0 0 30px!important;align-self:center!important;line-height:0}
 /* Chevron collapse buttons — order card, timeline, freebie. Same treatment as .panel-collapse-toggle. */
 .btn.alt.collapse-btn,.btn.alt.timeline-toggle{color:#eadcf5}
 .btn.alt.collapse-btn:hover,.btn.alt.timeline-toggle:hover{background:#493858;border-color:var(--accent);color:#eadcf5}
@@ -146,9 +146,9 @@ input::placeholder,textarea::placeholder{color:#9b90aa}
 .freebie-entry.is-collapsed{padding:0}
 .freebie-entry.is-collapsed .freebie-entry-head{margin-bottom:0;border-bottom:0}
 .freebie-entry-controls{display:flex;align-items:center;gap:8px;flex:0 0 auto}
-.freebie-collapse{width:34px;height:34px;min-width:34px;min-height:34px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;border-radius:999px!important;background:#30283d!important;border:1px solid #655276!important;color:#eadcf5!important;transition:background .18s ease,border-color .18s ease}
+.freebie-collapse{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:999px!important;background:#30283d!important;border:1px solid #655276!important;color:#eadcf5!important;transition:background .18s ease,border-color .18s ease;flex:0 0 34px!important;align-self:center!important;line-height:0}
 .freebie-collapse:hover{background:#493858!important;border-color:var(--accent)!important}
-.freebie-entry-controls [data-remove-freebie]{width:34px;height:34px;min-width:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;font-size:1.15rem;line-height:1}
+.freebie-entry-controls [data-remove-freebie]{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:10px;font-size:1.15rem;line-height:1;flex:0 0 34px!important;align-self:center!important}
 .freebie-admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .freebie-entry:not(.is-collapsed) .freebie-admin-grid{padding:16px}
 .freebie-entry:not(.is-collapsed) .freebie-admin-grid>label:nth-child(1)::before{content:"01 · RELEASE DETAILS";display:block;grid-column:1/-1;color:var(--accent);font:700 .59rem Inter,sans-serif;letter-spacing:.13em;margin-bottom:0}
