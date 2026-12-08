@@ -370,7 +370,7 @@ body{overflow-x:clip}
 .pv-welcome-kicker{margin:0 0 22px;color:#ff83bc;font:500 11px/1.6 ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;letter-spacing:.28em;white-space:nowrap}
 .pv-welcome-card{position:relative;z-index:1;width:min(100%,1200px);text-align:center;opacity:0;transform:translateY(18px);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.8,.2,1)}
 .pv-welcome-card.is-visible{opacity:1;transform:translateY(0)}
-.pv-welcome-card h1{margin:0;font:800 clamp(3.5rem,min(12.5vw,26vh),15rem)/1 "Inter",sans-serif;letter-spacing:-.04em;color:#fff0fb;text-shadow:0 0 44px rgba(255,108,157,.28)}
+.pv-welcome-card h1{margin:0;font:800 clamp(3.5rem,min(12.5vw,26vh),15rem)/1 "Inter",sans-serif;letter-spacing:-.04em;color:#fff0fb;text-shadow:0 0 44px rgba(255,108,157,.28);cursor:default}
 .pv-welcome-card h1 span.pv-pink{color:#ff83bc}
 .pv-welcome-card h1 span{display:inline-block;opacity:0;transform:translateY(.08em);transition:transform .3s cubic-bezier(.2,.8,.2,1),color .3s ease,text-shadow .3s ease}
 .pv-welcome-card h1 span:hover{transform:translateY(-.12em);text-shadow:0 0 26px rgba(255,131,188,.55),0 0 64px rgba(255,108,157,.32)}
