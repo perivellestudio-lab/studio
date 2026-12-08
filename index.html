@@ -1162,15 +1162,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .pv-hero-lead{max-width:475px;margin:0 0 27px;color:#65556f;font-size:1rem;line-height:1.7}
 .pv-actions{display:flex;flex-wrap:wrap;gap:12px}
 .pv-play-icon{font-size:.78rem}
-.pv-hero-status.commission-status-card{position:relative;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 12px;width:min(100%,560px);min-width:min(100%,520px);margin-top:32px;padding:16px 20px 15px;border:1px solid #e6d7eb;border-radius:16px;background:rgba(255,255,255,.66);box-shadow:0 10px 28px rgba(83,50,106,.06)}.pv-hero-status .commission-status-top{display:contents}.pv-hero-status .commission-status-left{flex:0 0 auto;display:flex;align-items:center;gap:8px;min-width:0}.pv-hero-status .commission-status-batch{flex:1 0 auto;text-align:left;font-size:.78rem;font-weight:500;color:#6b5a7d;white-space:nowrap}.pv-hero-status .commission-status-right{flex:1 1 100%;display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}.pv-hero-status .commission-status-slots{font-size:.8rem;font-weight:700;color:#3a2f52;white-space:nowrap}.pv-hero-status .commission-status-live{margin-left:0;order:0}.pv-hero-status .commission-status-main,.pv-hero-status .commission-status-bottom{display:none !important}html[data-theme="dark"] .pv-hero-status .commission-status-batch{color:#b7a8cc}html[data-theme="dark"] .pv-hero-status .commission-status-slots{color:#f1edff}
-.pv-hero-status .commission-status-icon{color:var(--pv-pink);width:22px;height:22px;border-radius:7px;font-size:.75rem}
-.pv-hero-status .commission-status-label{font-size:.62rem;font-weight:800;letter-spacing:.13em;color:#856991}
-.pv-hero-status .commission-status-live{margin-left:0;font-size:.8rem;font-weight:700;color:#7c6b83}
-.pv-hero-status .commission-status-live i{display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:#71c58b}
-.pv-hero-status .commission-status-main{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
-.pv-hero-status .commission-status-main strong{font:750 1rem Sora,sans-serif;color:var(--pv-plum)}
-.pv-hero-status .commission-status-main span,.pv-hero-status .commission-status-bottom{font-size:.75rem;color:#796b80}
-.pv-hero-status .commission-status-bottom{display:none}
+.pv-hero-status.commission-status-line{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:20px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;font-size:.85rem;font-weight:400;color:#6b5a7d;text-align:center}.pv-hero-status .commission-status-dot{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:#9ca3af}.pv-hero-status .commission-status-availability,.pv-hero-status .commission-status-batch,.pv-hero-status .commission-status-slots{font-size:.85rem;font-weight:400;color:#6b5a7d;white-space:nowrap}.pv-hero-status .commission-status-sep{color:#9a8ba8}html[data-theme="dark"] .pv-hero-status.commission-status-line{color:#b7a8cc;background:transparent;border:0;box-shadow:none}html[data-theme="dark"] .pv-hero-status .commission-status-availability,html[data-theme="dark"] .pv-hero-status .commission-status-batch,html[data-theme="dark"] .pv-hero-status .commission-status-slots{color:#b7a8cc}html[data-theme="dark"] .pv-hero-status .commission-status-sep{color:#8a7a9e}
+
+
+
+
+
+
+
+
 .pv-hero-art{position:relative;display:grid;place-items:center;min-height:510px;isolation:isolate}
 .pv-hero-art:before{content:"";position:absolute;z-index:-2;width:min(90%,510px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 40%,#fff 0,#f4ddff 42%,#d6c5f4 68%,rgba(214,197,244,0) 72%);filter:blur(2px)}
 .pv-hero-art:after{content:"";position:absolute;z-index:-1;bottom:8%;left:10%;right:8%;height:58px;border-radius:50%;background:#a17ac455;filter:blur(20px)}
@@ -1422,9 +1422,9 @@ html[data-theme="dark"] .pv-hero .pv-eyebrow{background:linear-gradient(100deg,#
 html[data-theme="dark"] .pv-hero h1,html[data-theme="dark"] .pv-section-head h2,html[data-theme="dark"] .pv-about-copy h2,html[data-theme="dark"] .pv-team-heading h2,html[data-theme="dark"] .pv-faq-copy h2,html[data-theme="dark"] .pv-bottom-cta h2{color:#f8f1ff}
 html[data-theme="dark"] .pv-hero h1 em,html[data-theme="dark"] .pv-section-head h2 em,html[data-theme="dark"] .pv-about-copy h2 em,html[data-theme="dark"] .pv-team-heading h2 em,html[data-theme="dark"] .pv-faq-copy h2 em,html[data-theme="dark"] .pv-bottom-cta h2 em{color:#ff82b9}
 html[data-theme="dark"] .pv-hero-lead,html[data-theme="dark"] .pv-section-head p:not(.pv-eyebrow),html[data-theme="dark"] .pv-about-copy>p:not(.pv-eyebrow),html[data-theme="dark"] .pv-team-heading>p:last-child,html[data-theme="dark"] .pv-faq-copy>p:not(.pv-eyebrow),html[data-theme="dark"] .pv-bottom-cta p:last-child{color:#d0c1db}
-html[data-theme="dark"] .pv-hero-status{background:#2b2036;border-color:#574265;box-shadow:0 10px 28px #09060f55}
-html[data-theme="dark"] .pv-hero-status .commission-status-label,html[data-theme="dark"] .pv-hero-status .commission-status-main span,html[data-theme="dark"] .pv-hero-status .commission-status-bottom{color:#c9b8d5}
-html[data-theme="dark"] .pv-hero-status .commission-status-main strong{color:#fff}
+
+
+
 html[data-theme="dark"] .pv-hero-art:before{background:radial-gradient(circle at 50% 40%,#4d3d65 0,#443253 42%,#392941 68%,transparent 72%)}
 html[data-theme="dark"] .pv-orbit{border-color:#9670b65e}
 html[data-theme="dark"] .pv-trusted{background:linear-gradient(90deg,#1c1726,#24182b,#1c1726);border-color:#46334e}
@@ -2469,10 +2469,8 @@ html[data-theme="dark"] .pv-audio-empty{color:#c0b1cf}
           <a class="btn pv-primary" href="#custom">Commission Now <span aria-hidden="true">↗</span></a>
           <a class="btn pv-secondary" href="#portfolio"><span class="pv-play-icon" aria-hidden="true">▶</span> Our Showreel</a>
         </div>
-        <div class="pv-hero-status commission-status-card" id="publicCommissionStatus" aria-label="Commission availability">
-          <div class="commission-status-top"><span class="commission-status-left"><span class="commission-status-icon" aria-hidden="true">✦</span></span><span id="publicCommissionBatch" class="commission-status-batch">New projects and custom requests welcome</span><span class="commission-status-right"><span class="commission-status-live"><i></i> LIVE</span><span id="publicCommissionSlots" class="commission-status-slots">Check availability</span></span></div>
-          <div class="commission-status-main"><strong id="publicCommissionAvailability">Status update soon</strong></div>
-          <div class="commission-status-bottom"></div>
+        <div class="pv-hero-status commission-status-line" id="publicCommissionStatus" aria-label="Commission availability">
+          <span class="commission-status-dot" aria-hidden="true"></span><span id="publicCommissionAvailability" class="commission-status-availability">Waitlist</span><span class="commission-status-sep" aria-hidden="true">·</span><span id="publicCommissionBatch" class="commission-status-batch">November Batch</span><span class="commission-status-sep" aria-hidden="true">·</span><span id="publicCommissionSlots" class="commission-status-slots">2 Slot Available</span>
         </div>
       </div>
       <div class="pv-hero-art" aria-label="Perivelle Studio mascot">
