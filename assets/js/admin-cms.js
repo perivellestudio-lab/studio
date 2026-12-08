@@ -49,7 +49,7 @@
         { key: "description", label: "Description", type: "textarea", wide: true },
         { key: "cover_image_url", label: "Cover image URL", type: "upload", uploadCategory: "portfolio" },
         { key: "video_url", label: "Video URL", type: "url" },
-        { key: "audio_url", label: "Audio / MP3 URL", type: "url" },
+        { key: "audio_url", label: "Audio / MP3 URL", type: "audio" },
         { key: "visibility", label: "Visibility", type: "select", options: [["draft","Draft"],["published","Published"],["archived","Archived"]], default: "draft" },
         { key: "is_featured", label: "Featured work", type: "boolean", default: false },
         { key: "display_order", label: "Display order", type: "number", integer: true, default: 0 },
@@ -375,6 +375,12 @@
         <input id="${id}" type="url" data-cms-field="${field.key}" value="${escapeHtml(val)}" placeholder="https://…">
         <label class="cms-upload-trigger">Upload image <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" data-cms-upload="${field.key}" data-upload-category="${field.uploadCategory}"></label>
         <small class="cms-field-hint" data-upload-status="${field.key}">JPG, PNG, WebP or AVIF · max 10 MB</small>${hint}</div>`;
+    }
+    if (field.type === "audio") {
+      return `<div class="cms-field cms-upload-field${wide}"><label for="${id}">${escapeHtml(field.label)}</label>
+        <input id="${id}" type="url" data-cms-field="${field.key}" value="${escapeHtml(val)}" placeholder="https://…">
+        <label class="cms-upload-trigger">Upload MP3 <input type="file" accept=".mp3,audio/mpeg" data-cms-upload="${field.key}" data-upload-kind="audio"></label>
+        <small class="cms-field-hint" data-upload-status="${field.key}">MP3 only · max 50 MB</small>${hint}</div>`;
     }
     const inputType = field.type === "number" ? "number" : field.type === "url" ? "url" : "text";
     const extras = field.type === "number" ? `step="${field.integer ? "1" : "0.01"}" min="0"` : "";
@@ -761,15 +767,22 @@
       const file = input?.files?.[0];
       if (!file) return;
       const key = input.dataset.cmsUpload;
+      const isAudio = input.dataset.uploadKind === "audio";
       const status = $("[data-upload-status='" + key + "']", $("#cmsEditorFields"));
       const field = $("[data-cms-field='" + key + "']", $("#cmsEditorFields"));
       input.disabled = true;
-      if (status) status.textContent = "Uploading image…";
+      if (status) status.textContent = isAudio ? "Uploading MP3…" : "Uploading image…";
       try {
-        if (typeof window.uploadAdminImage !== "function") throw new Error("Image upload is unavailable. Reload the admin dashboard.");
-        const url = await window.uploadAdminImage(file, input.dataset.uploadCategory);
+        let url;
+        if (isAudio) {
+          if (typeof window.uploadAdminAudio !== "function") throw new Error("Audio upload is unavailable. Reload the admin dashboard.");
+          url = await window.uploadAdminAudio(file);
+        } else {
+          if (typeof window.uploadAdminImage !== "function") throw new Error("Image upload is unavailable. Reload the admin dashboard.");
+          url = await window.uploadAdminImage(file, input.dataset.uploadCategory);
+        }
         if (field) field.value = url;
-        if (status) status.textContent = "Image uploaded. Save the record to keep this URL.";
+        if (status) status.textContent = isAudio ? "MP3 uploaded. Save the record to keep this URL." : "Image uploaded. Save the record to keep this URL.";
       } catch (error) {
         if (status) status.textContent = error.message;
         setNotice(error.message, "error");
