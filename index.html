@@ -4013,7 +4013,7 @@ setLanguage("en");
    y-=bump*Math.sin(now*.004);
    for(var i=0;i<pulses.length;i++){
     var pu=pulses[i], age=(now-pu.start)/1000;
-    if(age>2.2)continue;
+    if(age<0||age>2.2)continue;
     var ddx=x-pu.x;
     var swell=60*(1-age/2.2)*Math.exp(-(ddx*ddx)/(2*170*170));
     y-=swell*Math.sin(age*10);
@@ -4035,6 +4035,7 @@ setLanguage("en");
    for(var j=pulses.length-1;j>=0;j--){
     var p2=pulses[j], age2=(now-p2.start)/1000;
     if(age2>1.6){pulses.splice(j,1);continue;}
+    if(age2<0)continue;
     var maxR=Math.sqrt(W*W+H*H);
     var rad=age2*maxR/1.4;
     ctx.beginPath();
