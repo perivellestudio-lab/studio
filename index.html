@@ -2417,18 +2417,24 @@ html[data-theme="dark"] .pv-audio-empty{color:#c0b1cf}
 <canvas id="pvBeatWaveOverlay" class="pv-beat-wave-overlay" width="1600" height="520" aria-hidden="true"></canvas>
 
 <div class="pv-welcome-gate" id="pvWelcomeGate" role="dialog" aria-modal="true" aria-labelledby="pvWelcomeTitle">
+  <canvas class="pv-welcome-canvas" aria-hidden="true"></canvas>
+  <header class="pv-welcome-head">
+    <span class="pv-welcome-badge"><img class="pv-welcome-mascot" src="assets/brand/pfp.webp" alt="Perivelle" width="48" height="48"></span>
+    <span class="pv-welcome-wordmark">Perivelle</span>
+  </header>
+  <p class="pv-welcome-kicker">A LITTLE PLACE FOR BIG SOUNDS</p>
   <div class="pv-welcome-card">
-    <div class="pv-welcome-orbit" aria-hidden="true"><span>✦</span><i></i><i></i></div>
-    <img class="pv-welcome-mascot" src="assets/brand/pfp.webp" alt="" width="84" height="84">
-    <p class="pv-welcome-kicker">A LITTLE PLACE FOR BIG SOUNDS</p>
-    <h1 id="pvWelcomeTitle">Welcome to <span>Perivelle.</span></h1>
+    <h1 id="pvWelcomeTitle" aria-label="Perivelle"><span>P</span><span>e</span><span>r</span><span>i</span><span class="pv-pink">v</span><span class="pv-pink">e</span><span class="pv-pink">l</span><span class="pv-pink">l</span><span class="pv-pink">e</span></h1>
+    <div class="pv-welcome-rule" aria-hidden="true"></div>
     <p class="pv-welcome-copy">A cozy corner for music, sound design, and little moments that bring your world to life.</p>
     <div class="pv-welcome-actions">
-      <button type="button" class="pv-welcome-button pv-welcome-audio" data-welcome-audio="on">Enter with audio <span>♪</span></button>
+      <button type="button" class="pv-welcome-button pv-welcome-audio" data-welcome-audio="on">Enter with audio</button>
       <button type="button" class="pv-welcome-button pv-welcome-silent" data-welcome-audio="off">Enter without audio</button>
     </div>
+    <p class="pv-welcome-hint">MOVE TO MAKE WAVES · CLICK FOR A PULSE</p>
     <p class="pv-welcome-footnote">You can change your sound preference anytime.</p>
   </div>
+  <p class="pv-welcome-footer">© 2026 PERIVELLE STUDIO</p>
   <p class="pv-welcome-loading" aria-live="polite">Tuning the little sounds<span>...</span></p>
 </div>
 <header class="pv-header">
@@ -3930,6 +3936,7 @@ setLanguage("en");
  if(preference==="on"||preference==="off"){gate.remove();document.documentElement.classList.add("pv-welcome-complete");return}
  const loading=gate.querySelector(".pv-welcome-loading");
  const card=gate.querySelector(".pv-welcome-card");
+ var stopWaves=null;
  window.setTimeout(function(){gate.classList.add("is-ready");if(loading)loading.hidden=true;if(card)card.classList.add("is-visible")},850);
  let audioContext=null;
  function playWelcomeTone(){
@@ -3954,6 +3961,7 @@ setLanguage("en");
   try{sessionStorage.setItem("pv_audio_preference",mode)}catch(e){}
   document.documentElement.dataset.audio=mode;
   gate.classList.add("is-leaving");
+  if(stopWaves){stopWaves();stopWaves=null;}
   if(mode==="on"){
    playWelcomeTone();
    if(typeof window.perivelleOpenAudioPlayer==="function")window.perivelleOpenAudioPlayer();
@@ -3966,7 +3974,114 @@ setLanguage("en");
  gate.querySelectorAll("[data-welcome-audio]").forEach(function(button){
   button.addEventListener("click",function(){finish(button.dataset.welcomeAudio)});
  });
-  /* Categorized futuristic click feedback is handled by site-enhancements.js. */
+ /* Interactive sound-wave background: waves flow, swell near the mouse, click sends a pulse. */
+ var canvas=gate.querySelector(".pv-welcome-canvas");
+ if(canvas)stopWaves=initWelcomeWaves(canvas);
+ function initWelcomeWaves(canvas){
+  var reduce=false;
+  try{reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}
+  var ctx=canvas.getContext("2d");
+  if(!ctx)return null;
+  var W=0, H=0;
+  var waves=[
+   {y:.30,a:26,c:"rgba(255,131,188,.32)",k:.006,p:0,s:.0009},
+   {y:.52,a:34,c:"rgba(185,167,230,.26)",k:.004,p:2,s:.0007},
+   {y:.74,a:22,c:"rgba(143,208,255,.20)",k:.008,p:4,s:.0011}
+  ];
+  var pulses=[];
+  var mx=-9999, my=-9999, tx=-9999, ty=-9999;
+  var raf=0, ticking=false;
+  function resize(){
+   var dpr=window.devicePixelRatio||1;
+   W=canvas.clientWidth||window.innerWidth;
+   H=canvas.clientHeight||window.innerHeight;
+   canvas.width=Math.round(W*dpr);
+   canvas.height=Math.round(H*dpr);
+   ctx.setTransform(dpr,0,0,dpr,0,0);
+   draw(performance.now());
+  }
+  function waveY(wv,x,now){
+   var y=wv.y*H
+    +wv.a*Math.sin(wv.k*x+now*wv.s+wv.p)
+    +wv.a*.5*Math.sin(wv.k*2.3*x-now*wv.s*1.7+wv.p*2);
+   var dx=x-mx;
+   var bump=48*Math.exp(-(dx*dx)/(2*130*130))*Math.exp(-Math.pow((wv.y*H-my)/240,2));
+   y-=bump*Math.sin(now*.004);
+   for(var i=0;i<pulses.length;i++){
+    var pu=pulses[i], age=(now-pu.start)/1000;
+    if(age>2.2)continue;
+    var ddx=x-pu.x;
+    var swell=60*(1-age/2.2)*Math.exp(-(ddx*ddx)/(2*170*170));
+    y-=swell*Math.sin(age*10);
+   }
+   return y;
+  }
+  function draw(now){
+   ctx.clearRect(0,0,W,H);
+   mx+=(tx-mx)*.12; my+=(ty-my)*.12;
+   for(var w=0;w<waves.length;w++){
+    var wv=waves[w];
+    ctx.beginPath();
+    for(var x=0;x<=W;x+=6){
+     var y=waveY(wv,x,now);
+     if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle=wv.c; ctx.lineWidth=1.6; ctx.stroke();
+   }
+   for(var j=pulses.length-1;j>=0;j--){
+    var p2=pulses[j], age2=(now-p2.start)/1000;
+    if(age2>1.6){pulses.splice(j,1);continue;}
+    var maxR=Math.sqrt(W*W+H*H);
+    var rad=age2*maxR/1.4;
+    ctx.beginPath();
+    ctx.arc(p2.x,p2.y,rad,0,Math.PI*2);
+    ctx.strokeStyle="rgba(255,131,188,"+(0.35*(1-age2/1.6))+")";
+    ctx.lineWidth=2;
+    ctx.stroke();
+   }
+  }
+  function tick(now){
+   ticking=false;
+   draw(now||performance.now());
+   if(!reduce){raf=requestAnimationFrame(tick);ticking=true;}
+  }
+  function onMove(e){
+   var rect=canvas.getBoundingClientRect();
+   tx=e.clientX-rect.left; ty=e.clientY-rect.top;
+  }
+  function onTouch(e){
+   var t=e.touches&&e.touches[0];
+   if(!t)return;
+   var rect=canvas.getBoundingClientRect();
+   tx=t.clientX-rect.left; ty=t.clientY-rect.top;
+  }
+  function onClick(e){
+   var rect=canvas.getBoundingClientRect();
+   var x=e.clientX-rect.left, y=e.clientY-rect.top;
+   pulses.push({x:x,y:y,start:performance.now()});
+  }
+  function onLeave(){tx=-9999;ty=-9999;}
+  function onResize(){resize();}
+  resize();
+  if(!reduce){
+   gate.addEventListener("mousemove",onMove);
+   gate.addEventListener("mouseleave",onLeave);
+   gate.addEventListener("touchmove",onTouch,{passive:true});
+   gate.addEventListener("click",onClick);
+   window.addEventListener("resize",onResize);
+   raf=requestAnimationFrame(tick);ticking=true;
+  }
+  return function(){
+   if(ticking)cancelAnimationFrame(raf);
+   ticking=false;
+   gate.removeEventListener("mousemove",onMove);
+   gate.removeEventListener("mouseleave",onLeave);
+   gate.removeEventListener("touchmove",onTouch);
+   gate.removeEventListener("click",onClick);
+   window.removeEventListener("resize",onResize);
+  };
+ }
+ /* Categorized futuristic click feedback is handled by site-enhancements.js. */
 })();
 </script>
 <script src="site-enhancements.js" defer></script>

@@ -363,31 +363,46 @@ body{overflow-x:clip}
   .pv-menu-toggle span{transition:none}
 }
 
-/* Welcome gate — friendly animated intro and explicit audio choice. */
-.pv-welcome-gate{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;padding:24px;background:radial-gradient(circle at 15% 20%,rgba(255,108,157,.22),transparent 34%),radial-gradient(circle at 85% 80%,rgba(173,139,224,.22),transparent 36%),#171321;color:#fff0fb;opacity:1;transition:opacity .35s ease,visibility .35s ease}
-.pv-welcome-gate:before,.pv-welcome-gate:after{content:"";position:absolute;width:min(70vw,560px);aspect-ratio:1;border:1px solid rgba(229,178,237,.18);border-radius:50%;pointer-events:none;animation:pv-welcome-orbit 18s linear infinite}
-.pv-welcome-gate:after{width:min(88vw,700px);animation-direction:reverse;border-style:dashed;opacity:.55}
+/* Welcome gate — Perivelle's own entry screen (dark, sound waves, pink accents). */
+.pv-welcome-gate{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;padding:24px;background:radial-gradient(circle at 20% 15%,rgba(255,108,157,.14),transparent 40%),radial-gradient(circle at 80% 85%,rgba(173,139,224,.16),transparent 42%),#171321;color:#fff0fb;opacity:1;transition:opacity .35s ease,visibility .35s ease}
+.pv-welcome-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .pv-welcome-gate.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
-.pv-welcome-card{position:relative;z-index:1;width:min(100%,490px);padding:clamp(28px,6vw,48px);text-align:center;border:1px solid rgba(220,185,239,.25);border-radius:30px;background:linear-gradient(145deg,rgba(55,40,73,.94),rgba(34,25,48,.96));box-shadow:0 28px 100px rgba(8,4,20,.45);opacity:0;transform:translateY(18px) scale(.98);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.8,.2,1)}
-.pv-welcome-card.is-visible{opacity:1;transform:translateY(0) scale(1)}
-.pv-welcome-mascot{display:block;width:84px;height:84px;margin:0 auto 18px;border:1px solid rgba(255,191,224,.5);border-radius:26px;object-fit:cover;box-shadow:0 0 35px rgba(255,108,157,.22);animation:pv-welcome-float 3s ease-in-out infinite}
-.pv-welcome-kicker{margin:0 0 10px;color:#d5b5e8;font-size:.68rem;font-weight:800;letter-spacing:.2em}
-.pv-welcome-card h1{margin:0;font:800 clamp(2rem,7vw,3rem)/1.08 "Sora",sans-serif;letter-spacing:-.06em}
-.pv-welcome-card h1 span{color:#ff83bc}
-.pv-welcome-copy{max-width:36ch;margin:16px auto 26px;color:#d7c9df;line-height:1.7}
-.pv-welcome-actions{display:grid;gap:10px}
-.pv-welcome-button{min-height:52px;padding:13px 18px;border:1px solid rgba(224,190,238,.38);border-radius:16px;font-weight:750;cursor:pointer;transition:transform .2s ease,filter .2s ease}
-.pv-welcome-button:hover{transform:translateY(-2px);filter:brightness(1.08)}
-.pv-welcome-audio{background:linear-gradient(100deg,#ed4598,#bd5ac2);color:white;border-color:transparent}
-.pv-welcome-audio span{margin-left:8px;font-size:1.15rem}
-.pv-welcome-silent{background:rgba(255,255,255,.055);color:#f5eafa}
-.pv-welcome-footnote{margin:17px 0 0;color:#a997b5;font-size:.76rem}
-.pv-welcome-loading{position:absolute;z-index:2;bottom:9vh;margin:0;color:#e5c9ef;font-size:.82rem;letter-spacing:.08em;animation:pv-welcome-pulse 1s ease-in-out infinite alternate}
+.pv-welcome-head{position:absolute;z-index:2;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;padding:40px 50px}
+.pv-welcome-badge{display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;border:1px solid rgba(255,191,224,.5);border-radius:50%;background:#241a30;overflow:hidden}
+.pv-welcome-mascot{display:block;width:48px;height:48px;object-fit:cover}
+.pv-welcome-wordmark{font:700 20px/1 "Inter",sans-serif;letter-spacing:-.02em;color:#fff0fb}
+.pv-welcome-kicker{position:absolute;z-index:2;top:40px;left:50%;transform:translateX(-50%);margin:0;color:#ff83bc;font:500 11px/1 ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;letter-spacing:.28em;white-space:nowrap}
+.pv-welcome-card{position:relative;z-index:1;width:min(100%,1200px);text-align:center;opacity:0;transform:translateY(18px);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.8,.2,1)}
+.pv-welcome-card.is-visible{opacity:1;transform:translateY(0)}
+.pv-welcome-card h1{margin:0;font:800 clamp(3.5rem,12.5vw,15rem)/1 "Inter",sans-serif;letter-spacing:-.04em;color:#fff0fb;text-shadow:0 0 44px rgba(255,108,157,.28)}
+.pv-welcome-card h1 span.pv-pink{color:#ff83bc}
+.pv-welcome-card h1 span{display:inline-block;opacity:0;transform:translateY(.08em)}
+.pv-welcome-card.is-visible h1 span{animation:pv-welcome-letter .45s cubic-bezier(.2,.8,.2,1) forwards}
+.pv-welcome-card.is-visible h1 span:nth-child(1){animation-delay:.02s}
+.pv-welcome-card.is-visible h1 span:nth-child(2){animation-delay:.06s}
+.pv-welcome-card.is-visible h1 span:nth-child(3){animation-delay:.1s}
+.pv-welcome-card.is-visible h1 span:nth-child(4){animation-delay:.14s}
+.pv-welcome-card.is-visible h1 span:nth-child(5){animation-delay:.18s}
+.pv-welcome-card.is-visible h1 span:nth-child(6){animation-delay:.22s}
+.pv-welcome-card.is-visible h1 span:nth-child(7){animation-delay:.26s}
+.pv-welcome-card.is-visible h1 span:nth-child(8){animation-delay:.3s}
+.pv-welcome-card.is-visible h1 span:nth-child(9){animation-delay:.34s}
+.pv-welcome-rule{width:160px;height:2px;margin:36px auto 26px;border:0;background:linear-gradient(90deg,transparent,#ff83bc,transparent)}
+.pv-welcome-copy{max-width:44ch;margin:0 auto 30px;color:#d7c9df;line-height:1.7}
+.pv-welcome-actions{display:flex;flex-direction:column;align-items:center;gap:12px}
+.pv-welcome-button{display:inline-flex;align-items:center;justify-content:center;gap:16px;width:280px;min-height:56px;padding:10px 28px;border:1px solid transparent;border-radius:999px;background:linear-gradient(100deg,#ed4598,#bd5ac2);color:#fff;font:600 15px/1 "Inter",sans-serif;cursor:pointer;box-shadow:0 8px 28px rgba(237,69,152,.35);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.pv-welcome-button:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(237,69,152,.45)}
+.pv-welcome-button:focus-visible{outline:2px solid #ff83bc;outline-offset:3px}
+.pv-welcome-silent{width:auto;min-height:0;padding:8px 10px;border:0;border-radius:0;background:transparent;color:#d7c9df;font-size:.85rem;font-weight:500;box-shadow:none}
+.pv-welcome-silent:hover{transform:none;color:#fff;box-shadow:none;text-decoration:underline}
+.pv-welcome-hint{margin:44px 0 0;color:#a997b5;font:500 11px/1.6 ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;letter-spacing:.22em}
+.pv-welcome-footnote{margin:10px 0 0;color:#a997b5;font-size:.78rem}
+.pv-welcome-footer{position:absolute;z-index:2;left:50px;bottom:35px;margin:0;color:#a997b5;font:500 11px/1 ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;letter-spacing:.22em}
+.pv-welcome-loading{position:absolute;z-index:2;left:50%;bottom:35px;transform:translateX(-50%);margin:0;color:#e5c9ef;font:500 11px/1.6 ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;letter-spacing:.14em;white-space:nowrap;animation:pv-welcome-pulse 1s ease-in-out infinite alternate}
 .pv-welcome-loading[hidden]{display:none}
 .pv-welcome-loading span{display:inline-block;overflow:hidden;vertical-align:bottom;width:0;animation:pv-welcome-dots 1s steps(4,end) infinite}
-@keyframes pv-welcome-float{50%{transform:translateY(-7px) rotate(2deg)}}
+@keyframes pv-welcome-letter{to{opacity:1;transform:translateY(0)}}
 @keyframes pv-welcome-pulse{to{opacity:.45}}
 @keyframes pv-welcome-dots{to{width:1.2em}}
-@keyframes pv-welcome-orbit{to{transform:rotate(360deg)}}
-@media(max-width:480px){.pv-welcome-gate{padding:18px}.pv-welcome-card{padding:30px 22px;border-radius:24px}.pv-welcome-loading{bottom:5vh}}
-@media(prefers-reduced-motion:reduce){.pv-welcome-gate:before,.pv-welcome-gate:after,.pv-welcome-mascot,.pv-welcome-loading{animation:none}.pv-welcome-card,.pv-welcome-gate{transition:none}}
+@media(max-width:720px){.pv-welcome-gate{padding:18px}.pv-welcome-head{padding:20px}.pv-welcome-badge{width:40px;height:40px;flex-basis:40px}.pv-welcome-mascot{width:40px;height:40px}.pv-welcome-wordmark{font-size:17px}.pv-welcome-kicker{top:84px;padding:10px 16px;font-size:10px;letter-spacing:.18em}.pv-welcome-rule{margin:28px auto}.pv-welcome-button{width:min(100%,320px)}.pv-welcome-silent{width:auto}.pv-welcome-hint{margin-top:36px}.pv-welcome-footer{display:none}.pv-welcome-loading{bottom:24px}}
+@media(prefers-reduced-motion:reduce){.pv-welcome-card,.pv-welcome-gate{transition:none}.pv-welcome-card h1 span{opacity:1;transform:none;animation:none}.pv-welcome-loading{animation:none}}
