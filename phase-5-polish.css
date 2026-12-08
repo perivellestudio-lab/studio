@@ -310,15 +310,17 @@ body{overflow-x:clip}
     height:126px;
   }
 }
-/* Commission Status bar on narrow screens (2026-11-29): the batch text
-   ("November Batch") is absolutely centred on the card, which fits on
-   desktop (480-560px) but collides with the label and the LIVE pill
-   below ~490px, while the nowrap slots text spills past the right edge.
-   The old index.html mobile rules only wrapped the flex container and
-   never un-absoluted the batch, so the overlap survived. Below 600px
-   the batch becomes a normal full-width second row and the card is
-   allowed to wrap; the one-row desktop layout is untouched. */
-@media(max-width:600px){
+/* Commission Status bar on narrow screens (2026-11-29, breakpoint raised
+   2026-12-08): the single-row layout only fits when the card is ~500px
+   wide, but the hero stays two-column up to ~1024px viewport, so the
+   text column (and the card) is narrower than that through the whole
+   600-1024px tablet range — the old 600px breakpoint left that range
+   overlapping. The batch is now an in-flow flex item (not absolutely
+   centred) in the base rule, so it can no longer sit on top of the
+   label or the slots. Below 1024px the batch becomes a normal
+   second row and the card is allowed to wrap; the one-row desktop
+   layout above 1024px is untouched. */
+@media(max-width:1024px){
   .pv-hero-status.commission-status-card{
     flex-wrap:wrap;
     gap:8px 12px;
