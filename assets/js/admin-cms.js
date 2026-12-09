@@ -15,13 +15,13 @@
         { key: "biography", label: "Biography", type: "textarea", wide: true },
         { key: "avatar_url", label: "Profile image URL", type: "upload", uploadCategory: "producers" },
         { key: "banner_url", label: "Banner image URL", type: "upload", uploadCategory: "producers" },
-        { key: "social_links", label: "Social links (JSON object)", type: "json", default: "{}", wide: true, hint: 'Example: {"twitter":"https://x.com/...","soundcloud":"https://soundcloud.com/..."}' },
+        { key: "social_links", label: "Social links", type: "json", default: "{}", wide: true, hint: 'Example: {"twitter":"https://x.com/...","soundcloud":"https://soundcloud.com/..."}' },
         { key: "specializations", label: "Specializations (one per line)", type: "tags", wide: true },
         { key: "genres", label: "Genres (one per line)", type: "tags" },
-        { key: "equipment", label: "Equipment (JSON object)", type: "json", default: "{}", wide: true },
-        { key: "credits", label: "Additional credits (JSON array)", type: "json", default: "[]", wide: true },
+        { key: "equipment", label: "Equipment", type: "json", default: "{}", wide: true },
+        { key: "credits", label: "Additional credits (one per line)", type: "tags", wide: true },
         { key: "commission_status", label: "Commission status", type: "select", options: [["not_listed","Not listed"],["open","Open"],["limited_slots","Limited slots"],["waitlist","Waitlist"],["closed","Closed"]], default: "not_listed" },
-        { key: "appearance", label: "Appearance settings (JSON object)", type: "json", default: "{}", wide: true },
+        { key: "appearance", label: "Appearance settings", type: "json", default: "{}", wide: true },
         { key: "is_visible", label: "Visible on the future public CMS", type: "boolean", default: true },
         { key: "display_order", label: "Display order", type: "number", integer: true, default: 0 }
       ]
@@ -53,7 +53,7 @@
         { key: "visibility", label: "Visibility", type: "select", options: [["draft","Draft"],["published","Published"],["archived","Archived"]], default: "draft" },
         { key: "is_featured", label: "Featured work", type: "boolean", default: false },
         { key: "display_order", label: "Display order", type: "number", integer: true, default: 0 },
-        { key: "metadata", label: "Additional metadata (JSON object)", type: "json", default: "{}", wide: true }
+        { key: "metadata", label: "Additional metadata", type: "json", default: "{}", wide: true }
       ]
     },
     {
@@ -76,7 +76,7 @@
         { key: "deliverables", label: "Deliverables (one per line)", type: "tags", wide: true },
         { key: "client_requirements", label: "Client requirements (one per line)", type: "tags", wide: true },
         { key: "terms_markdown", label: "Service terms (Markdown)", type: "textarea", wide: true },
-        { key: "faq", label: "FAQ (JSON array)", type: "json", default: "[]", wide: true, hint: 'Example: [{"question":"How long?","answer":"Usually 2 weeks."}]' },
+        { key: "faq", label: "FAQ", type: "json", default: "[]", wide: true, hint: 'Example: [{"question":"How long?","answer":"Usually 2 weeks."}]' },
         { key: "status", label: "Publication status", type: "select", options: [["draft","Draft"],["published","Published"],["archived","Archived"]], default: "draft" },
         { key: "display_order", label: "Display order", type: "number", integer: true, default: 0 }
       ]
@@ -96,7 +96,7 @@
         { key: "currency", label: "Currency", type: "text", default: "USD" },
         { key: "estimated_delivery_days", label: "Estimated delivery (days)", type: "number", integer: true, nullable: true },
         { key: "included_revisions", label: "Included revisions", type: "number", integer: true, nullable: true },
-        { key: "deliverables", label: "Deliverables (JSON array)", type: "json", default: "[]", wide: true },
+        { key: "deliverables", label: "Deliverables (one per line)", type: "tags", wide: true },
         { key: "is_active", label: "Active", type: "boolean", default: true },
         { key: "display_order", label: "Display order", type: "number", integer: true, default: 0 }
       ]
@@ -168,7 +168,7 @@
         { key: "form_id", label: "Commission form", type: "relation", relation: "commission_forms", relationKey: "form_id", relationLabel: r => r.name, relationFilter: r => r.is_active === true, required: true },
         { key: "version_number", label: "Version number", type: "number", integer: true, required: true, default: 1 },
         { key: "status", label: "Status", type: "select", options: [["draft","Draft"],["published","Published"],["archived","Archived"]], default: "draft" },
-        { key: "schema", label: "Form fields (JSON schema)", type: "json", wide: true, default: JSON.stringify({ fields: [
+        { key: "schema", label: "Form fields", type: "json", wide: true, default: JSON.stringify({ fields: [
           { id: "name", label: "Name / stage name", type: "text", required: true, system: "name", maxLength: 80 },
           { id: "contact", label: "Discord username", type: "text", required: true, system: "contact", maxLength: 120 },
           { id: "license", label: "Usage / license preference", type: "select", required: true, system: "license", options: ["Non-Exclusive", "Exclusive / Full Buyout", "Not sure — please advise"] },
@@ -546,6 +546,226 @@
     render();
   }
 
+  function initKeyValueBuilder(fieldKey, config) {
+    const rawNode = $('[data-cms-field="' + fieldKey + '"]', $("#cmsEditorFields"));
+    if (!rawNode) return;
+    const rawField = rawNode.closest(".cms-field");
+    let rows = [];
+    try {
+      const parsed = JSON.parse(rawNode.value || "{}");
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        rows = Object.entries(parsed).map(([key, value]) => ({ key: String(key), value: value == null ? "" : String(value) }));
+      }
+    } catch {}
+    const host = document.createElement("section");
+    host.className = "cms-form-builder";
+    const head = document.createElement("div");
+    head.className = "cms-form-builder-head";
+    const copy = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = config.title;
+    const hint = document.createElement("p");
+    hint.textContent = config.hint;
+    copy.append(title, hint);
+    head.appendChild(copy);
+    const list = document.createElement("div");
+    list.className = "cms-form-builder-list";
+    const add = document.createElement("button");
+    add.type = "button";
+    add.className = "btn alt cms-form-builder-add";
+    add.textContent = config.addLabel || "+ Add row";
+    const advanced = document.createElement("details");
+    advanced.className = "cms-form-builder-advanced";
+    const summary = document.createElement("summary");
+    summary.textContent = "Advanced JSON editor";
+    host.append(head, list, add, advanced);
+    rawField.before(host);
+    advanced.append(summary, rawField);
+    const reloadBuilder = document.createElement("button");
+    reloadBuilder.type = "button";
+    reloadBuilder.className = "btn alt cms-form-builder-reload";
+    reloadBuilder.textContent = "Load JSON into builder";
+    reloadBuilder.addEventListener("click", () => {
+      try {
+        const parsed = JSON.parse(rawNode.value || "{}");
+        rows = parsed && typeof parsed === "object" && !Array.isArray(parsed)
+          ? Object.entries(parsed).map(([key, value]) => ({ key: String(key), value: value == null ? "" : String(value) }))
+          : [];
+        render();
+        setNotice("Visual builder reloaded from the advanced JSON.", "success");
+      } catch { setNotice("The advanced form JSON is invalid. Fix it before reloading.", "error"); }
+    });
+    advanced.appendChild(reloadBuilder);
+
+    function sync() {
+      const obj = {};
+      rows.forEach(row => {
+        const key = String(row.key || "").trim();
+        if (key) obj[key] = row.value == null ? "" : String(row.value);
+      });
+      rawNode.value = JSON.stringify(obj, null, 2);
+    }
+    function control(labelText, value, type, onChange) {
+      const wrap = document.createElement("label");
+      wrap.className = "cms-form-builder-control";
+      const label = document.createElement("span");
+      label.textContent = labelText;
+      const input = document.createElement("input");
+      input.type = type || "text";
+      input.value = value == null ? "" : String(value);
+      input.addEventListener("input", () => onChange(input.value));
+      wrap.append(label, input);
+      return wrap;
+    }
+    function render() {
+      list.replaceChildren();
+      rows.forEach((row, index) => {
+        const item = document.createElement("article");
+        item.className = "cms-form-builder-item";
+        const top = document.createElement("div");
+        top.className = "cms-form-builder-item-head";
+        const itemTitle = document.createElement("strong");
+        itemTitle.textContent = config.itemLabel + " " + String(index + 1).padStart(2, "0");
+        const actions = document.createElement("div");
+        actions.className = "cms-form-builder-item-actions";
+        [["↑", index > 0, () => { [rows[index - 1], rows[index]] = [rows[index], rows[index - 1]]; render(); }],
+         ["↓", index < rows.length - 1, () => { [rows[index + 1], rows[index]] = [rows[index], rows[index + 1]]; render(); }],
+         ["Remove", true, () => { rows.splice(index, 1); render(); }]].forEach(([label, enabled, action]) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = label;
+          button.disabled = !enabled;
+          button.addEventListener("click", action);
+          actions.appendChild(button);
+        });
+        top.append(itemTitle, actions);
+        const grid = document.createElement("div");
+        grid.className = "cms-form-builder-grid";
+        grid.append(
+          control(config.keyLabel, row.key, "text", value => { row.key = value; sync(); }),
+          control(config.valueLabel, row.value, config.valueType || "text", value => { row.value = value; sync(); })
+        );
+        item.append(top, grid);
+        list.appendChild(item);
+      });
+      sync();
+    }
+    add.addEventListener("click", () => {
+      rows.push({ key: "", value: "" });
+      render();
+      const inputs = list.querySelectorAll("input");
+      const last = inputs[inputs.length - 2];
+      if (last) last.focus();
+    });
+    render();
+  }
+
+  function initQaBuilder() {
+    const rawNode = $('[data-cms-field="faq"]', $("#cmsEditorFields"));
+    if (!rawNode) return;
+    const rawField = rawNode.closest(".cms-field");
+    let rows = [];
+    try {
+      const parsed = JSON.parse(rawNode.value || "[]");
+      if (Array.isArray(parsed)) rows = parsed.filter(item => item && typeof item === "object").map(item => ({ question: String(item.question || ""), answer: String(item.answer || "") }));
+    } catch {}
+    const host = document.createElement("section");
+    host.className = "cms-form-builder";
+    const head = document.createElement("div");
+    head.className = "cms-form-builder-head";
+    const copy = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = "Frequently asked questions";
+    const hint = document.createElement("p");
+    hint.textContent = "Add the questions clients ask about this service, with the answer shown in the service details.";
+    copy.append(title, hint);
+    head.appendChild(copy);
+    const list = document.createElement("div");
+    list.className = "cms-form-builder-list";
+    const add = document.createElement("button");
+    add.type = "button";
+    add.className = "btn alt cms-form-builder-add";
+    add.textContent = "+ Add question";
+    const advanced = document.createElement("details");
+    advanced.className = "cms-form-builder-advanced";
+    const summary = document.createElement("summary");
+    summary.textContent = "Advanced JSON editor";
+    host.append(head, list, add, advanced);
+    rawField.before(host);
+    advanced.append(summary, rawField);
+    const reloadBuilder = document.createElement("button");
+    reloadBuilder.type = "button";
+    reloadBuilder.className = "btn alt cms-form-builder-reload";
+    reloadBuilder.textContent = "Load JSON into builder";
+    reloadBuilder.addEventListener("click", () => {
+      try {
+        const parsed = JSON.parse(rawNode.value || "[]");
+        rows = Array.isArray(parsed) ? parsed.filter(item => item && typeof item === "object").map(item => ({ question: String(item.question || ""), answer: String(item.answer || "") })) : [];
+        render();
+        setNotice("Visual builder reloaded from the advanced JSON.", "success");
+      } catch { setNotice("The advanced form JSON is invalid. Fix it before reloading.", "error"); }
+    });
+    advanced.appendChild(reloadBuilder);
+
+    function sync() {
+      const cleaned = rows.filter(row => String(row.question || "").trim() || String(row.answer || "").trim());
+      rawNode.value = JSON.stringify(cleaned, null, 2);
+    }
+    function control(labelText, value, type, onChange) {
+      const wrap = document.createElement("label");
+      wrap.className = "cms-form-builder-control cms-form-builder-wide";
+      const label = document.createElement("span");
+      label.textContent = labelText;
+      const input = document.createElement(type === "textarea" ? "textarea" : "input");
+      if (type !== "textarea") input.type = type || "text";
+      input.value = value == null ? "" : String(value);
+      input.addEventListener("input", () => onChange(input.value));
+      wrap.append(label, input);
+      return wrap;
+    }
+    function render() {
+      list.replaceChildren();
+      rows.forEach((row, index) => {
+        const item = document.createElement("article");
+        item.className = "cms-form-builder-item";
+        const top = document.createElement("div");
+        top.className = "cms-form-builder-item-head";
+        const itemTitle = document.createElement("strong");
+        itemTitle.textContent = "QUESTION " + String(index + 1).padStart(2, "0");
+        const actions = document.createElement("div");
+        actions.className = "cms-form-builder-item-actions";
+        [["↑", index > 0, () => { [rows[index - 1], rows[index]] = [rows[index], rows[index - 1]]; render(); }],
+         ["↓", index < rows.length - 1, () => { [rows[index + 1], rows[index]] = [rows[index], rows[index + 1]]; render(); }],
+         ["Remove", true, () => { rows.splice(index, 1); render(); }]].forEach(([label, enabled, action]) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = label;
+          button.disabled = !enabled;
+          button.addEventListener("click", action);
+          actions.appendChild(button);
+        });
+        top.append(itemTitle, actions);
+        const grid = document.createElement("div");
+        grid.className = "cms-form-builder-grid";
+        grid.append(
+          control("Question", row.question, "text", value => { row.question = value; sync(); }),
+          control("Answer", row.answer, "textarea", value => { row.answer = value; sync(); })
+        );
+        item.append(top, grid);
+        list.appendChild(item);
+      });
+      sync();
+    }
+    add.addEventListener("click", () => {
+      rows.push({ question: "", answer: "" });
+      render();
+      const inputs = list.querySelectorAll("input, textarea");
+      const last = inputs[inputs.length - 2];
+      if (last) last.focus();
+    });
+    render();
+  }
+
   function openEditor(record = null) {
     const def = activeDefinition();
     state.editing = record ? { ...record } : null;
@@ -553,6 +773,13 @@
     $("#cmsEditorTitle").textContent = record ? "Edit " + def.noun : "Add " + def.noun;
     $("#cmsEditorFields").innerHTML = def.fields.map(field => renderField(field, record?.[field.key], Boolean(record))).join("");
     if (state.resource === "commission_form_versions") initCommissionFormBuilder();
+    if (state.resource === "producers") {
+      initKeyValueBuilder("social_links", { title: "Social links", hint: "Add each platform with its profile link.", itemLabel: "LINK", keyLabel: "Platform", valueLabel: "Profile link", valueType: "url", addLabel: "+ Add link" });
+      initKeyValueBuilder("equipment", { title: "Equipment", hint: "Add each item with its detail, for example DAW → FL Studio.", itemLabel: "ITEM", keyLabel: "Item", valueLabel: "Detail", addLabel: "+ Add item" });
+      initKeyValueBuilder("appearance", { title: "Appearance settings", hint: "Optional display settings for this producer. Leave empty unless you need a specific override.", itemLabel: "SETTING", keyLabel: "Setting", valueLabel: "Value", addLabel: "+ Add setting" });
+    }
+    if (state.resource === "works") initKeyValueBuilder("metadata", { title: "Additional metadata", hint: "Optional extra data for this work. Leave empty unless you need it.", itemLabel: "ENTRY", keyLabel: "Key", valueLabel: "Value", addLabel: "+ Add entry" });
+    if (state.resource === "services") initQaBuilder();
     if (record && ["service_packages","service_addons"].includes(state.resource)) {
       $("#cmsEditorMeta").textContent = "Record ID: " + record[def.keys[0]];
     } else {
