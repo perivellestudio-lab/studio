@@ -2187,20 +2187,21 @@ html:not([data-theme="dark"]) #contactWidget .contact-trigger[aria-expanded="tru
 }
 
 /* Homepage sections use the same vertical rhythm as the other studio pages */
+.page-view[data-page="home"]{ --pv-home-section-y:36px; }
 .page-view[data-page="home"] .pv-section,
 .page-view[data-page="home"] .pv-services-preview,
 .page-view[data-page="home"] .pv-about-preview,
 .page-view[data-page="home"] .pv-team-preview,
 .page-view[data-page="home"] .pv-faq-preview{
- padding-top:var(--pv-page-section-y)!important;
- padding-bottom:var(--pv-page-section-y)!important;
+ padding-top:var(--pv-home-section-y)!important;
+ padding-bottom:var(--pv-home-section-y)!important;
 }
 .page-view[data-page="home"] .pv-section-head{
  margin-bottom:var(--pv-page-heading-gap);
 }
 .page-view[data-page="home"] .pv-bottom-cta{
  padding-top:0;
- padding-bottom:var(--pv-page-section-y);
+ padding-bottom:var(--pv-home-section-y);
 }
 
 /* Tablet: preserve shared banner and page spacing without crowding */
@@ -2211,6 +2212,7 @@ html:not([data-theme="dark"]) #contactWidget .contact-trigger[aria-expanded="tru
   --pv-page-heading-gap:22px;
   --pv-banner-padding:28px;
  }
+ .page-view[data-page="home"]{ --pv-home-section-y:30px; }
  #main-content .page-view:not([data-page="home"]) .wrap{
   width:min(calc(100% - 36px),640px);
  }
@@ -2235,6 +2237,7 @@ html:not([data-theme="dark"]) #contactWidget .contact-trigger[aria-expanded="tru
   --pv-banner-padding:24px 22px;
   --pv-banner-radius:24px;
  }
+ .page-view[data-page="home"]{ --pv-home-section-y:28px; }
  #main-content .page-view:not([data-page="home"]) .wrap{
   width:calc(100% - 30px);
  }
@@ -2274,8 +2277,8 @@ html:not([data-theme="dark"]) #contactWidget .contact-trigger[aria-expanded="tru
  .page-view[data-page="home"] .pv-about-preview,
  .page-view[data-page="home"] .pv-team-preview,
  .page-view[data-page="home"] .pv-faq-preview{
-  padding-top:42px!important;
-  padding-bottom:42px!important;
+  padding-top:var(--pv-home-section-y)!important;
+  padding-bottom:var(--pv-home-section-y)!important;
  }
 }
 
