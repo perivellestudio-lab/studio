@@ -1203,6 +1203,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .pv-work-card{position:relative;display:flex;flex-direction:column;min-height:320px;overflow:hidden;border:1px solid #e8dced;border-radius:22px;background:white;text-decoration:none;box-shadow:0 12px 34px rgba(74,49,89,.06);transition:transform .25s,box-shadow .25s}
 .pv-work-card:hover{transform:translateY(-5px);box-shadow:0 20px 40px rgba(74,49,89,.12)}
 .pv-work-card>img{width:100%;height:230px;object-fit:cover;display:block;background:#eadcf5;transition:transform .45s}
+.pv-work-cover-fallback{display:grid;place-items:center;width:100%;aspect-ratio:16/10;background:#eadcf5;color:#8b4bb3;font-size:2rem}
 .pv-work-card:hover>img{transform:scale(1.035)}
 .pv-work-featured>img{height:230px}
 .pv-work-tag{position:absolute;top:13px;left:13px;padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.88);color:#8b4bb3;font-size:.6rem;font-weight:850;letter-spacing:.09em}
@@ -2497,13 +2498,13 @@ html[data-theme="dark"] .pv-audio-empty{color:#c0b1cf}
     </div>
   </section>
 
-  <section class="pv-section pv-works-preview">
+  <section class="pv-section pv-works-preview" id="homeSelectedWorks">
     <div class="wrap">
       <div class="pv-section-head">
         <div><p class="pv-eyebrow"><span></span> A GLIMPSE OF OUR WORLD</p><h2>Selected <em>Works</em></h2><p>A glimpse of what we’ve been crafting.</p></div>
         <a class="pv-text-link" href="#portfolio">View All Works <span aria-hidden="true">↗</span></a>
       </div>
-      <div class="pv-work-grid">
+      <div class="pv-work-grid" id="homeSelectedWorksGrid">
         <a class="pv-work-card pv-work-featured" href="#portfolio">
           <img src="assets/illustrations/portfolio-origin-starlight.svg" alt="Celestial fantasy artwork for an original music concept" loading="lazy">
           <span class="pv-work-tag">ORIGINAL BGM</span>
@@ -3472,6 +3473,32 @@ $("#search").addEventListener("input",renderProducts);$("#mood").addEventListene
      if(featuredCount){featuredSection.dataset.hasFeatured="true";featuredSection.hidden=false;}
      else{[{id:"bgm",name:"BGM"},{id:"og-song",name:"Original Song"},{id:"lore-music",name:"Lore Music"}].forEach(function(base,index){featuredGrid.appendChild(makeFeaturedPlaceholder(base,index+1))});featuredSection.dataset.hasFeatured="placeholder";featuredSection.hidden=false;}
     }
+    (function renderHomeSelectedWorks(){
+     var section=document.getElementById("homeSelectedWorks");
+     var grid=document.getElementById("homeSelectedWorksGrid");
+     if(!section||!grid)return;
+     if(!Array.isArray(settings.featured_portfolio))return;
+     var featured=settings.featured_portfolio.filter(function(entry){return entry&&entry.active!==false;}).slice(0,3);
+     if(!featured.length){section.hidden=true;return;}
+     grid.replaceChildren();
+     featured.forEach(function(entry,index){
+      var card=document.createElement("a");
+      card.className="pv-work-card"+(index===0?" pv-work-featured":"");
+      card.href="#portfolio";
+      var imageUrl="";try{var imageCandidate=new URL(String(entry.image||""));if(imageCandidate.protocol==="https:")imageUrl=imageCandidate.href}catch(error){}
+      if(imageUrl){var img=document.createElement("img");img.src=imageUrl;img.alt=String(entry.title||"Selected work")+" cover";img.loading="lazy";card.appendChild(img);}
+      else{var cover=document.createElement("div");cover.className="pv-work-cover-fallback";cover.setAttribute("aria-hidden","true");cover.textContent="♫";card.appendChild(cover);}
+      var category=defaults.find(function(item){return item.id===entry.category;});
+      var tag=document.createElement("span");tag.className="pv-work-tag";tag.textContent=category?String(category.name||"").toUpperCase():"SELECTED WORK";card.appendChild(tag);
+      var meta=document.createElement("span");meta.className="pv-work-meta";
+      var title=document.createElement("strong");title.textContent=String(entry.title||"Selected work");meta.appendChild(title);
+      if(entry.description){var desc=document.createElement("small");desc.textContent=String(entry.description);meta.appendChild(desc);}
+      card.appendChild(meta);
+      var arrow=document.createElement("span");arrow.className="pv-work-arrow";arrow.setAttribute("aria-hidden","true");arrow.textContent="↗";card.appendChild(arrow);
+      grid.appendChild(card);
+     });
+     section.hidden=false;
+    })();
     if(window.perivelleApplyProducerFilter)window.perivelleApplyProducerFilter();
   }
   if(Array.isArray(settings.cms_services)&&window.perivelleRenderCmsServices){
