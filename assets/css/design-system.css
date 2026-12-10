@@ -52,6 +52,17 @@ button,a,input,select,textarea,summary{-webkit-tap-highlight-color:transparent}
   padding-top:0!important;
   padding-bottom:var(--pv-ui-section)!important;
 }
+/* Home-only spacing override (v2): same selector as the winning rule
+   above, placed later in this file, so it wins by source order at equal
+   specificity. Literal values — deliberately NOT var(--pv-ui-section),
+   so no later redefinition of that variable can move home padding again. */
+#main-content .page-view[data-page="home"] :is(.pv-section,.pv-services-preview,.pv-about-preview,.pv-team-preview,.pv-faq-preview){
+  padding-block:36px!important;
+}
+#main-content .page-view[data-page="home"] .pv-bottom-cta{
+  padding-top:0!important;
+  padding-bottom:36px!important;
+}
 #main-content .page-view[data-page="home"] .pv-hero{
   padding-top:clamp(20px,2.5vw,40px);
   padding-bottom:clamp(28px,3.2vw,42px);
@@ -282,6 +293,12 @@ body.pv-legacy-store :is(button,.btn){min-height:42px;border-radius:var(--pv-ui-
   #main-content .page-view .section-head{align-items:flex-start}
   .pv-header nav{gap:4px}
   .pv-header .navlink{padding-inline:10px}
+  #main-content .page-view[data-page="home"] :is(.pv-section,.pv-services-preview,.pv-about-preview,.pv-team-preview,.pv-faq-preview){
+    padding-block:30px!important;
+  }
+  #main-content .page-view[data-page="home"] .pv-bottom-cta{
+    padding-bottom:30px!important;
+  }
 }
 @media(max-width:680px){
   :root{
@@ -329,6 +346,12 @@ body.pv-legacy-store :is(button,.btn){min-height:42px;border-radius:var(--pv-ui-
   body.pv-legacy-commission #briefForm{padding:18px}
   body.pv-legacy-store main > section.v,
   body.pv-legacy-store #v-home > section.v{padding-block:38px}
+  #main-content .page-view[data-page="home"] :is(.pv-section,.pv-services-preview,.pv-about-preview,.pv-team-preview,.pv-faq-preview){
+    padding-block:28px!important;
+  }
+  #main-content .page-view[data-page="home"] .pv-bottom-cta{
+    padding-bottom:28px!important;
+  }
 }
 @media(max-width:420px){
   :root{--pv-ui-gutter:16px;--pv-ui-grid-gap:12px}
