@@ -63,6 +63,18 @@ button,a,input,select,textarea,summary{-webkit-tap-highlight-color:transparent}
   padding-top:0!important;
   padding-bottom:36px!important;
 }
+/* All-tabs spacing (v3): same selector as the winning non-home rule
+   above (lines 41-47), placed later, so it wins by source order at
+   equal specificity. Literal values — deliberately NOT
+   var(--pv-ui-section), so no later redefinition of that variable
+   can move non-home padding again. */
+#main-content .page-view:not([data-page="home"]) section.section:not(#faq){
+  padding-block:36px!important;
+}
+#main-content .page-view:not([data-page="home"]) #faq{
+  padding-top:0!important;
+  padding-bottom:36px!important;
+}
 #main-content .page-view[data-page="home"] .pv-hero{
   padding-top:clamp(20px,2.5vw,40px);
   padding-bottom:clamp(28px,3.2vw,42px);
@@ -299,6 +311,13 @@ body.pv-legacy-store :is(button,.btn){min-height:42px;border-radius:var(--pv-ui-
   #main-content .page-view[data-page="home"] .pv-bottom-cta{
     padding-bottom:30px!important;
   }
+  #main-content .page-view:not([data-page="home"]) section.section:not(#faq){
+    padding-block:30px!important;
+  }
+  #main-content .page-view:not([data-page="home"]) #faq{
+    padding-top:0!important;
+    padding-bottom:30px!important;
+  }
 }
 @media(max-width:680px){
   :root{
@@ -350,6 +369,13 @@ body.pv-legacy-store :is(button,.btn){min-height:42px;border-radius:var(--pv-ui-
     padding-block:28px!important;
   }
   #main-content .page-view[data-page="home"] .pv-bottom-cta{
+    padding-bottom:28px!important;
+  }
+  #main-content .page-view:not([data-page="home"]) section.section:not(#faq){
+    padding-block:28px!important;
+  }
+  #main-content .page-view:not([data-page="home"]) #faq{
+    padding-top:0!important;
     padding-bottom:28px!important;
   }
 }
