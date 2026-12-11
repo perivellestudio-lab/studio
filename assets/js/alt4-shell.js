@@ -1,0 +1,762 @@
+/* Perivelle Alt 4 shell — tabbed views + live feature wiring.
+   Data layer reused as-is: /api/site-config, /api/public-cms?resource=all,
+   POST /api/commission, GET /api/track-commission, public-cms.js,
+   commission-cms.js, producer-profile.js, site-enhancements.js.
+   Live ids/hooks preserved so those files keep working unmodified. */
+(function () {
+  "use strict";
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.from((r || document).querySelectorAll(s)); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var safeHttps = function (v) { try { var u = new URL(String(v || "")); return u.protocol === "https:" ? u.href : ""; } catch (e) { return ""; } };
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.DISCORD_URL = "https://discord.com/app";
+
+  /* ---------- theme (live key pv_theme) ---------- */
+  function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    $$("[data-theme-btn]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(theme === "dark"));
+      b.setAttribute("aria-label", theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
+    });
+  }
+  applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
+  $$("[data-theme-btn]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      applyTheme(next);
+      try { localStorage.setItem("pv_theme", next); } catch (e) {}
+    });
+  });
+
+  /* ---------- topbar / burger / contact ---------- */
+  var topbar = $(".topbar"), burger = $("[data-burger]"), mmenu = $("[data-mmenu]");
+  addEventListener("scroll", function () { topbar.classList.toggle("scrolled", scrollY > 24); }, { passive: true });
+  function closeMenu() { mmenu.classList.remove("open"); burger.setAttribute("aria-expanded", "false"); }
+  burger.addEventListener("click", function () {
+    var open = mmenu.classList.toggle("open");
+    burger.setAttribute("aria-expanded", String(open));
+  });
+  mmenu.querySelectorAll("a").forEach(function (a) { a.addEventListener("click", closeMenu); });
+
+  var cpop = $("#contactMenu"), ctrigger = $("#contactTrigger");
+  function closeContact() { cpop.hidden = true; ctrigger.setAttribute("aria-expanded", "false"); }
+  function openContact() {
+    cpop.hidden = false; ctrigger.setAttribute("aria-expanded", "true"); closeMenu();
+  }
+  $$("[data-contact-btn]").forEach(function (b) {
+    b.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (cpop.hidden) openContact(); else closeContact();
+    });
+  });
+  document.addEventListener("click", function (e) {
+    if (!cpop.hidden && !e.target.closest("#contactMenu") && !e.target.closest("[data-contact-btn]")) closeContact();
+  });
+  /* live contact population: CMS studio_links, https/email only */
+  function setContactLink(id, url, kind) {
+    var link = document.getElementById(id); if (!link) return;
+    var target = "";
+    if (kind === "email") {
+      var email = String(url || "").trim();
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) target = "mailto:" + email;
+    } else {
+      var value = String(url || "").trim();
+      if (/^https:\/\//i.test(value)) target = value;
+    }
+    if (target) { link.href = target; link.hidden = false; }
+    else { link.removeAttribute("href"); link.hidden = true; }
+    var any = ["contactDiscord", "contactTwitter", "contactVgen", "contactEmail"].some(function (i) {
+      var el = document.getElementById(i); return el && !el.hidden;
+    });
+    var empty = $("[data-contact-empty]"); if (empty) empty.hidden = any;
+  }
+  function applyContactLinks(links) {
+    links = links || {};
+    setContactLink("contactDiscord", links.discord);
+    setContactLink("contactTwitter", links.twitter);
+    setContactLink("contactVgen", links.vgen);
+    setContactLink("contactEmail", links.email, "email");
+  }
+  window.addEventListener("perivelle:contact-ready", function (e) { applyContactLinks(e.detail || {}); });
+  window.addEventListener("perivelle:contact-links", function (e) { applyContactLinks(e.detail || {}); });
+
+  /* ---------- commission drawer ---------- */
+  var drawer = $("[data-drawer]"), backdrop = $("[data-drawer-backdrop]"), lastFocus = null;
+  function openDrawer(service) {
+    lastFocus = document.activeElement;
+    drawer.classList.add("open"); backdrop.classList.add("open");
+    drawer.removeAttribute("inert");
+    document.body.style.overflow = "hidden";
+    closeContact(); closeMenu();
+    if (service) preselectService(service);
+    var c = $("[data-drawer-close]"); if (c) c.focus();
+  }
+  function closeDrawer() {
+    if (!drawer.classList.contains("open")) return;
+    drawer.classList.remove("open"); backdrop.classList.remove("open");
+    drawer.setAttribute("inert", "");
+    document.body.style.overflow = "";
+    if (location.hash === "#commission-request") history.replaceState(null, "", "#commission");
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  function preselectService(service) {
+    var select = $("#orderType"); if (!select) return;
+    var wanted = String(service).toLowerCase();
+    var match = Array.from(select.options).find(function (o) {
+      return o.value === service || o.textContent.trim().toLowerCase() === wanted;
+    });
+    if (match) { select.value = match.value; select.dispatchEvent(new Event("change", { bubbles: true })); }
+  }
+  window.perivelleOpenCommission = openDrawer;
+  document.addEventListener("click", function (e) {
+    var opener = e.target.closest && e.target.closest("[data-drawer-open]");
+    if (opener) { e.preventDefault(); openDrawer(opener.dataset.service || ""); return; }
+    var req = e.target.closest && e.target.closest("a.service-request");
+    if (req) { e.preventDefault(); openDrawer(req.dataset.service || ""); }
+  });
+  $("[data-drawer-close]").addEventListener("click", closeDrawer);
+  backdrop.addEventListener("click", closeDrawer);
+  /* focus trap: aria-modal drawer keeps Tab/Shift+Tab inside while open */
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Tab" || !drawer.classList.contains("open")) return;
+    var focusable = $$("a[href],button:not([disabled]),input:not([disabled]):not([type='hidden']),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex='-1'])", drawer)
+      .filter(function (el) { return el.getClientRects().length > 0; });
+    if (!focusable.length) { e.preventDefault(); return; }
+    var first = focusable[0], last = focusable[focusable.length - 1];
+    if (e.shiftKey && (document.activeElement === first || !drawer.contains(document.activeElement))) {
+      e.preventDefault(); last.focus();
+    } else if (!e.shiftKey && (document.activeElement === last || !drawer.contains(document.activeElement))) {
+      e.preventDefault(); first.focus();
+    }
+  });
+
+  /* ---------- tab router (live hash compatibility) ---------- */
+  var ROUTES = {
+    "": ["studio", null], home: ["studio", null], studio: ["studio", "studio"],
+    selected: ["studio", "selected"], services: ["studio", "services"],
+    workflow: ["studio", "workflow"], credits: ["studio", "credits"],
+    commission: ["studio", "commission"], custom: ["studio", "commission"],
+    works: ["portfolio", "works"], portfolio: ["portfolio", "works"],
+    team: ["team", "team"], track: ["track", "track"], freebies: ["freebies", "freebies"],
+    faq: ["faq", "faq"], license: ["license", "license"]
+  };
+  var TITLES = {
+    studio: "Perivelle Studio: Sound that brings your world to life",
+    portfolio: "Works | Perivelle", team: "Our Team | Perivelle",
+    track: "Track Commission | Perivelle", freebies: "Free Audio Downloads | Perivelle",
+    faq: "FAQ | Perivelle", license: "Licensing | Perivelle"
+  };
+  var NAV_FOR_VIEW = { studio: "studio", portfolio: "works", team: "team", track: "track", freebies: "freebies", faq: "faq", license: "faq" };
+  var currentView = null;
+  function parseHash() {
+    var raw = (location.hash || "").slice(1);
+    var q = raw.indexOf("?");
+    return { key: (q >= 0 ? raw.slice(0, q) : raw).split("/")[0].toLowerCase(), query: q >= 0 ? raw.slice(q + 1) : "" };
+  }
+  function renderView(scroll) {
+    var parsed = parseHash();
+    if (parsed.key === "commission-request") {
+      showView("studio", "commission", false);
+      openDrawer("");
+      return;
+    }
+    var route = ROUTES[parsed.key] || ROUTES[""];
+    showView(route[0], route[1], scroll);
+    if (route[0] === "portfolio" && window.perivelleApplyProducerFilter) window.perivelleApplyProducerFilter();
+  }
+  function showView(view, anchorId, scroll) {
+    var changed = view !== currentView;
+    currentView = view;
+    $$("main > .page-view").forEach(function (v) { v.hidden = v.dataset.page !== view; });
+    document.documentElement.dataset.activeView = view;
+    document.title = TITLES[view] || TITLES.studio;
+    var navKey = NAV_FOR_VIEW[view];
+    if (anchorId === "services" || anchorId === "workflow" || anchorId === "credits") navKey = "services";
+    $$(".topbar nav a").forEach(function (a) {
+      var on = a.dataset.pageLink === navKey;
+      a.classList.toggle("on", on);
+      if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    if (scroll === false) return;
+    if (anchorId && anchorId !== "studio") {
+      var el = document.getElementById(anchorId);
+      if (el) { el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }); return; }
+    }
+    if (changed || anchorId === "studio") window.scrollTo({ top: 0, left: 0, behavior: reduced ? "auto" : "smooth" });
+  }
+  document.addEventListener("click", function (e) {
+    var link = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!link || link.hasAttribute("data-open-contact") || link.hasAttribute("data-drawer-open")) return;
+    var raw = link.getAttribute("href").slice(1);
+    var key = raw.split("?")[0].split("/")[0].toLowerCase();
+    if (!(key in ROUTES) && key !== "commission-request") return;
+    e.preventDefault();
+    if (location.hash !== "#" + raw) history.pushState(null, "", "#" + raw);
+    renderView(true);
+  });
+  window.addEventListener("popstate", function () { renderView(true); });
+  window.addEventListener("hashchange", function () { renderView(true); });
+
+  /* scrollspy inside Studio tab: Services/Selected light their nav state */
+  if ("IntersectionObserver" in window) {
+    var spy = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting || currentView !== "studio") return;
+        var navKey = en.target.id === "services" ? "services" : "studio";
+        $$(".topbar nav a").forEach(function (a) { a.classList.toggle("on", a.dataset.pageLink === navKey); });
+      });
+    }, { rootMargin: "-40% 0px -55% 0px" });
+    ["studio", "selected", "services", "commission"].forEach(function (id) {
+      var el = document.getElementById(id); if (el) spy.observe(el);
+    });
+  }
+
+  /* reveal */
+  if ("IntersectionObserver" in window && !reduced) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.08 });
+    $$(".rv,.rvh").forEach(function (el) { io.observe(el); });
+  } else {
+    $$(".rv,.rvh").forEach(function (el) { el.classList.add("in"); });
+  }
+
+  /* ---------- player (live dock behaviour, Alt 4 bar) ---------- */
+  var dock = $("#pvAudioDock"), audio = $("#pvAudioElement");
+  var pTitle = $("#pvAudioTitle"), pArtist = $("#pvAudioArtist"), pCover = $("#pvAudioCover");
+  var pPlay = $("#pvAudioPlay"), pPrev = $("#pvAudioPrevious"), pNext = $("#pvAudioNext");
+  var pSeek = $("#pvAudioSeek"), pTime = $("#pvAudioTime"), pEmpty = $("#pvAudioEmpty");
+  var pCompact = $("#pvAudioCompact");
+  var tracks = [], current = 0, autoCloseTimer = 0;
+  var volumeLevel = 0.72, isMuted = false;
+  try {
+    var savedVol = JSON.parse(localStorage.getItem("pv_audio_volume") || "null");
+    if (savedVol && Number.isFinite(savedVol.volume)) volumeLevel = Math.max(0, Math.min(1, savedVol.volume));
+    if (savedVol && typeof savedVol.muted === "boolean") isMuted = savedVol.muted;
+  } catch (e) {}
+  var volSlider = $("#pvAudioVolume"), volToggle = $("#pvAudioVolumeToggle"), volValue = $("#pvAudioVolumeValue");
+  function currentTrack() { return tracks[current] || null; }
+  function fmtTime(s) {
+    if (!Number.isFinite(s) || s < 0) s = 0;
+    return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+  }
+  function syncPlayer() {
+    var t = currentTrack(), playing = !audio.paused && !audio.ended;
+    dock.classList.toggle("is-playing", playing);
+    pPlay.textContent = playing ? "❚❚" : "▶";
+    pPlay.setAttribute("aria-pressed", String(playing));
+    pPlay.setAttribute("aria-label", playing ? "Pause audio" : "Play audio");
+    pTime.textContent = fmtTime(audio.currentTime) + " / " + fmtTime(audio.duration);
+    if (Number.isFinite(audio.duration) && audio.duration > 0 && document.activeElement !== pSeek) {
+      pSeek.value = String((audio.currentTime / audio.duration) * 100);
+    }
+    $$(".gate .vu").forEach(function (v) { v.classList.toggle("live", playing); });
+    var wave = $("[data-wave]"); if (wave) wave.classList.toggle("live", playing);
+    if (!t) { pPlay.disabled = true; pPrev.disabled = true; pNext.disabled = true; pSeek.disabled = true; }
+  }
+  function syncVolume() {
+    var gain = currentTrack() && Number.isFinite(currentTrack().normalizationGain) ? currentTrack().normalizationGain : 1;
+    audio.volume = Math.min(1, volumeLevel * gain);
+    audio.muted = isMuted;
+    volSlider.value = String(volumeLevel);
+    volValue.textContent = Math.round((isMuted ? 0 : volumeLevel) * 100) + "%";
+    var eff = isMuted || volumeLevel === 0;
+    volToggle.setAttribute("aria-label", eff ? "Unmute audio" : "Mute audio");
+    volToggle.setAttribute("aria-pressed", String(eff));
+    volToggle.textContent = eff ? "✕" : "♪";
+  }
+  function saveVolume() {
+    try { localStorage.setItem("pv_audio_volume", JSON.stringify({ volume: volumeLevel, muted: isMuted })); } catch (e) {}
+  }
+  /* analyser bars on the live canvas id */
+  var analyser = null, audioCtx = null, rafId = 0;
+  function setupAnalyser() {
+    if (analyser || reduced) return;
+    try {
+      var Ctor = window.AudioContext || window.webkitAudioContext;
+      if (!Ctor) return;
+      audioCtx = audioCtx || new Ctor();
+      var source = audioCtx.createMediaElementSource(audio);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.78;
+      source.connect(analyser); analyser.connect(audioCtx.destination);
+    } catch (e) { analyser = null; }
+  }
+  function drawBars() {
+    var canvas = $("#pvBeatWaveOverlay");
+    if (!canvas) return;
+    var ctx = canvas.getContext("2d");
+    var bars = 18, w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    var data = null;
+    if (analyser && !audio.paused) {
+      data = new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteFrequencyData(data);
+    }
+    for (var i = 0; i < bars; i++) {
+      var v = data ? data[Math.floor(i * data.length / bars / 2)] / 255 : 0.12;
+      var bh = Math.max(3, v * h);
+      ctx.fillStyle = i % 3 === 0 ? "#ff5093" : "#b87bd8";
+      ctx.fillRect(i * (w / bars) + 1, h - bh, w / bars - 3, bh);
+    }
+    if (!audio.paused) rafId = requestAnimationFrame(drawBars);
+  }
+  function loadTrack(index, autoplay) {
+    if (!tracks.length) return;
+    current = ((index % tracks.length) + tracks.length) % tracks.length;
+    var t = currentTrack();
+    pTitle.textContent = t.title;
+    pArtist.textContent = (t.artist || "Perivelle Studio") + " · ORIGINAL AUDIO";
+    pCover.src = t.cover || "pfp.webp";
+    audio.loop = t.loop !== false && tracks.length === 1;
+    if (audio.getAttribute("src") !== t.src) { audio.src = t.src; }
+    pPlay.disabled = false; pSeek.disabled = false;
+    pPrev.disabled = tracks.length < 2; pNext.disabled = tracks.length < 2;
+    syncVolume(); syncPlayer();
+    if (autoplay) audio.play().catch(function () { pArtist.textContent = "Tap play to start audio"; syncPlayer(); });
+  }
+  window.perivelleSetAudioPlayer = function (config) {
+    var source = config && Array.isArray(config.tracks) ? config.tracks : [];
+    tracks = (config && config.enabled === false ? [] : source).map(function (item) {
+      return {
+        title: String(item.title || "").trim(), artist: String(item.artist || "").trim(),
+        src: safeHttps(item.src), cover: safeHttps(item.cover), loop: item.loop !== false,
+        normalizationGain: Number.isFinite(Number(item.normalizationGain)) ? Math.max(0.25, Math.min(2.5, Number(item.normalizationGain))) : 1
+      };
+    }).filter(function (item) { return item.title && item.src; });
+    current = 0;
+    if (!tracks.length) {
+      audio.pause(); audio.removeAttribute("src"); audio.load();
+      dock.dataset.empty = "true";
+      pTitle.textContent = "Your next audio release";
+      pArtist.textContent = "PERIVELLE STUDIO · ORIGINAL AUDIO";
+      pCover.src = "pfp.webp";
+      pEmpty.hidden = false;
+      syncPlayer();
+      return;
+    }
+    dock.dataset.empty = "false";
+    pEmpty.hidden = true;
+    var shouldAutoplay = window.perivelleAudioAutoplayPending === true;
+    window.perivelleAudioAutoplayPending = false;
+    loadTrack(0, shouldAutoplay);
+  };
+  /* Task B play buttons: drive this one player with a CMS work/freebie */
+  window.perivellePlayTrack = function (track) {
+    if (!track || !safeHttps(track.src)) return false;
+    var idx = tracks.findIndex(function (t) { return t.src === track.src; });
+    if (idx < 0) {
+      tracks.push({ title: String(track.title || "Perivelle audio"), artist: String(track.artist || "Perivelle Studio"), src: safeHttps(track.src), cover: safeHttps(track.cover), loop: false, normalizationGain: 1 });
+      idx = tracks.length - 1;
+      dock.dataset.empty = "false"; pEmpty.hidden = true;
+    }
+    if (idx === current && !audio.paused) { audio.pause(); return true; }
+    loadTrack(idx, true);
+    return true;
+  };
+  window.perivelleOpenAudioPlayer = function () {
+    dock.dataset.autoOpened = "true"; dock.dataset.collapsed = "false";
+    dock.classList.add("is-open"); dock.classList.remove("is-hidden");
+    pCompact.setAttribute("aria-expanded", "true");
+    return true;
+  };
+  window.perivelleScheduleAudioPlayerClose = function () {
+    var closeAfter = function () {
+      clearTimeout(autoCloseTimer);
+      autoCloseTimer = setTimeout(function () {
+        if (dock.dataset.autoOpened !== "true") return;
+        dock.dataset.autoOpened = "false";
+        dock.classList.remove("is-open");
+        if (!audio.paused) return; /* never hide while playing (live dockBusy rule) */
+        dock.classList.add("is-hidden");
+      }, 3000);
+    };
+    if (!audio.paused && !audio.ended) closeAfter();
+    else audio.addEventListener("playing", closeAfter, { once: true });
+  };
+  window.perivellePlayAudio = function () {
+    if (!currentTrack()) { window.perivelleAudioAutoplayPending = true; return false; }
+    window.perivelleAudioAutoplayPending = false;
+    audio.play().catch(function () { pArtist.textContent = "Tap play to start audio"; syncPlayer(); });
+    return true;
+  };
+  pPlay.addEventListener("click", function () {
+    if (!currentTrack()) return;
+    if (audio.paused) audio.play().catch(function () { pArtist.textContent = "Audio could not be played. Check the file URL."; });
+    else audio.pause();
+  });
+  pPrev.addEventListener("click", function () { loadTrack(current - 1, true); });
+  pNext.addEventListener("click", function () { loadTrack(current + 1, true); });
+  pSeek.addEventListener("input", function () {
+    if (Number.isFinite(audio.duration) && audio.duration > 0) audio.currentTime = audio.duration * (Number(pSeek.value) / 100);
+  });
+  volSlider.addEventListener("input", function () {
+    volumeLevel = Math.max(0, Math.min(1, Number(volSlider.value) || 0));
+    if (volumeLevel > 0) isMuted = false;
+    syncVolume(); saveVolume();
+  });
+  volToggle.addEventListener("click", function () {
+    if (isMuted || volumeLevel === 0) { if (volumeLevel === 0) volumeLevel = 0.72; isMuted = false; }
+    else isMuted = true;
+    syncVolume(); saveVolume();
+  });
+  pCompact.addEventListener("click", function () {
+    var collapsed = dock.dataset.collapsed === "true";
+    dock.dataset.collapsed = String(!collapsed);
+    dock.classList.toggle("is-open", collapsed);
+    dock.classList.remove("is-hidden");
+    pCompact.setAttribute("aria-expanded", String(collapsed));
+    pCompact.setAttribute("aria-label", collapsed ? "Collapse audio player" : "Expand audio player");
+    pCompact.textContent = collapsed ? "⌄" : "⌃";
+  });
+  audio.addEventListener("play", function () {
+    setupAnalyser();
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(function () {});
+    cancelAnimationFrame(rafId); drawBars(); syncPlayer();
+  });
+  audio.addEventListener("pause", syncPlayer);
+  audio.addEventListener("timeupdate", syncPlayer);
+  audio.addEventListener("loadedmetadata", syncPlayer);
+  audio.addEventListener("ended", function () {
+    if (tracks.length > 1 && !audio.loop) loadTrack(current + 1, true);
+    syncPlayer();
+  });
+  var corsRetried = false;
+  audio.addEventListener("error", function () {
+    if (currentTrack() && audio.crossOrigin === "anonymous" && !corsRetried) {
+      corsRetried = true;
+      var source = audio.src;
+      audio.removeAttribute("crossorigin");
+      audio.src = source; audio.load();
+      pArtist.textContent = "Audio mode · waveform unavailable for this source";
+      syncPlayer(); return;
+    }
+    if (currentTrack()) pArtist.textContent = "Audio file could not be loaded";
+    syncPlayer();
+  });
+  syncVolume(); syncPlayer(); drawBars();
+
+  /* ---------- welcome gate ---------- */
+  var gate = $("#pvWelcomeGate");
+  var preference = "";
+  try { preference = localStorage.getItem("pv_audio_preference") || ""; } catch (e) {}
+  if (preference === "on" || preference === "off") {
+    document.documentElement.dataset.audio = preference;
+    gate.remove();
+    document.documentElement.classList.add("pv-welcome-complete");
+  } else {
+    /* loading cap: gate is interactive after 850ms at the latest,
+       regardless of CMS/font load state */
+    setTimeout(function () {
+      gate.classList.add("is-ready");
+      var loading = gate.querySelector(".pv-welcome-loading");
+      if (loading) loading.hidden = true;
+    }, 850);
+    var toneCtx = null;
+    function playWelcomeTone() {
+      try {
+        var Ctor = window.AudioContext || window.webkitAudioContext;
+        if (!Ctor) return;
+        toneCtx = toneCtx || new Ctor();
+        if (toneCtx.state === "suspended") toneCtx.resume();
+        var now = toneCtx.currentTime;
+        [523.25, 659.25, 783.99].forEach(function (freq, index) {
+          var osc = toneCtx.createOscillator(), gain = toneCtx.createGain();
+          osc.type = "sine"; osc.frequency.setValueAtTime(freq, now + index * 0.09);
+          gain.gain.setValueAtTime(0.0001, now + index * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.045, now + index * 0.09 + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + index * 0.09 + 0.28);
+          osc.connect(gain); gain.connect(toneCtx.destination);
+          osc.start(now + index * 0.09); osc.stop(now + index * 0.09 + 0.3);
+        });
+      } catch (e) {}
+    }
+    var gateDone = false;
+    function finishGate(mode) {
+      if (gateDone) return;
+      gateDone = true;
+      try { localStorage.setItem("pv_audio_preference", mode); } catch (e) {}
+      document.documentElement.dataset.audio = mode;
+      gate.classList.add("is-leaving");
+      if (mode === "on") {
+        playWelcomeTone();
+        window.perivelleOpenAudioPlayer();
+        window.perivelleAudioAutoplayPending = true;
+        window.perivelleScheduleAudioPlayerClose();
+        window.perivellePlayAudio();
+      }
+      setTimeout(function () {
+        gate.remove();
+        document.documentElement.classList.add("pv-welcome-complete");
+      }, reduced ? 0 : 360);
+    }
+    gate.querySelectorAll("[data-welcome-audio]").forEach(function (button) {
+      button.addEventListener("click", function () { finishGate(button.dataset.welcomeAudio); });
+    });
+    document.addEventListener("keydown", function gateEsc(e) {
+      if (e.key === "Escape" && document.body.contains(gate)) {
+        finishGate("off");
+        document.removeEventListener("keydown", gateEsc);
+      }
+    });
+  }
+
+  /* Esc closes drawer/contact (gate Esc handled above) */
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (drawer.classList.contains("open")) closeDrawer();
+    else if (!cpop.hidden) { closeContact(); ctrigger.focus(); }
+    else closeMenu();
+  });
+
+  /* ---------- commission submit (exact live wiring) ---------- */
+  var form = $("#customForm");
+  form.addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var f = e.currentTarget;
+    if (!f.reportValidity()) return;
+    var button = $("#submitCommission"), status = $("#customStatus");
+    var data = Object.fromEntries(new FormData(f).entries());
+    button.disabled = true;
+    button.textContent = "Sending request…";
+    status.textContent = "Sending your commission request securely to Perivelle…";
+    try {
+      var response = await fetch("/api/commission", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+      var result = await response.json().catch(function () { return {}; });
+      if (!response.ok || !result.ok) throw new Error(result.message || "Your request could not be sent. Please try again.");
+      var requestId = result.requestId || "confirmed", requestStatus = result.status || "Awaiting Review";
+      status.textContent = "";
+      document.getElementById("successRequestId").textContent = requestId;
+      document.getElementById("successRequestStatus").textContent = requestStatus;
+      var successCopy = document.querySelector("#commissionSuccessDialog .success-copy");
+      if (successCopy) successCopy.textContent = result.notificationPending
+        ? "Your brief has been saved successfully. Our team’s notification is delayed, but your Request ID is ready for tracking."
+        : "Thank you for choosing Perivelle. We’ve received your brief and will contact you on Discord after reviewing it.";
+      f.reset();
+      closeDrawer();
+      var successDialog = document.getElementById("commissionSuccessDialog");
+      if (successDialog && typeof successDialog.showModal === "function") successDialog.showModal();
+      else status.textContent = "✦ Request sent successfully! Your Request ID is " + requestId + " · Status: " + requestStatus + ". Keep this ID for any follow-up. The Perivelle team will contact you on Discord.";
+    } catch (error) {
+      status.textContent = error.message || "Something went wrong. Please try again later.";
+    } finally {
+      button.disabled = false;
+      button.textContent = "Send commission request ↗";
+    }
+  });
+  $("#copySuccessRequestId").addEventListener("click", async function () {
+    var id = $("#successRequestId").textContent;
+    try { await navigator.clipboard.writeText(id); this.textContent = "Copied ✓"; }
+    catch (error) {
+      this.textContent = "Select ID to copy";
+      var range = document.createRange();
+      range.selectNodeContents($("#successRequestId"));
+      var selection = window.getSelection();
+      selection.removeAllRanges(); selection.addRange(range);
+    }
+  });
+  document.addEventListener("click", function (e) {
+    var closer = e.target.closest && e.target.closest("[data-close]");
+    if (closer) { var d = document.getElementById(closer.dataset.close); if (d && d.open) d.close(); }
+  });
+
+  /* ---------- track order (live endpoint + fields) ---------- */
+  (function () {
+    var tform = $("#trackForm"); if (!tform) return;
+    var input = $("#trackRequestId"), button = $("#trackSubmit");
+    var result = $("#trackResult"), message = $("#trackMessage");
+    var order = ["Awaiting Review", "Quotation Sent", "Awaiting Payment", "In Production", "Revision", "Completed"];
+    var labels = {
+      "Awaiting Review": "Our team is reviewing your brief.",
+      "Quotation Sent": "Your quotation has been prepared and sent.",
+      "Awaiting Payment": "Your order is waiting for payment confirmation.",
+      "In Production": "Your commission is currently being produced.",
+      "Revision": "Your commission is in the agreed revision stage.",
+      "Completed": "Your commission has been completed.",
+      "Waiting for client response": "Waiting for client response",
+      "Demo ready: Awaiting feedback": "Demo ready: Awaiting feedback",
+      "Preparing final delivery": "Preparing final delivery"
+    };
+    function dateLabel(value) {
+      if (!value) return "–";
+      var date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "–";
+      return date.toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+    function render(data) {
+      $("#trackResultId").textContent = data.requestId;
+      $("#trackStatus").textContent = data.status;
+      $("#trackStatusNote").textContent = data.statusNote || labels[data.status] || "Please contact Perivelle if you need more information.";
+      var quote = $("#trackQuote");
+      quote.hidden = !data.quotedPrice;
+      $("#trackQuotedPrice").textContent = data.quotedPrice || "";
+      var quotation = $("#trackQuotation");
+      quotation.hidden = !data.quotationNote;
+      quotation.textContent = data.quotationNote || "";
+      var links = $("#trackLinks");
+      links.replaceChildren();
+      [["Preview", data.previewUrl], ["Final delivery", data.deliveryUrl]].forEach(function (item) {
+        if (!item[1]) return;
+        try {
+          var url = new URL(item[1]);
+          if (url.protocol !== "https:" && url.protocol !== "http:") return;
+          var a = document.createElement("a");
+          a.href = url.href; a.target = "_blank"; a.rel = "noopener noreferrer";
+          a.className = "track-resource-link"; a.textContent = item[0] + " ↗";
+          links.appendChild(a);
+        } catch (e) {}
+      });
+      links.hidden = !links.childNodes.length;
+      $("#trackCreated").textContent = dateLabel(data.createdAt);
+      $("#trackUpdated").textContent = dateLabel(data.updatedAt);
+      var steps = $("#trackSteps");
+      var currentIdx = order.indexOf(data.status);
+      var timeline = Array.isArray(data.timeline) ? data.timeline : [];
+      steps.innerHTML = order.map(function (status, index) {
+        var event = timeline.slice().reverse().find(function (item) { return item.status === status; });
+        var done = currentIdx >= 0 ? index < currentIdx : false;
+        var active = index === currentIdx;
+        var date = event ? dateLabel(event.at) : index === 0 ? dateLabel(data.createdAt) : done ? "Passed" : "Pending";
+        return '<div class="track-step ' + (done ? "is-done " : "") + (active ? "is-current" : "") + '"><i>' + (done ? "✓" : String(index + 1).padStart(2, "0")) + "</i><b>" + esc(status) + "</b><small>" + esc(date) + "</small></div>";
+      }).join("");
+      if (["Waiting for client response", "Demo ready: Awaiting feedback", "Preparing final delivery"].includes(data.status)) {
+        steps.insertAdjacentHTML("beforeend", '<div class="track-step is-current"><i>!</i><b>' + esc(data.status) + "</b><small>" + esc(dateLabel(data.updatedAt)) + "</small></div>");
+      }
+      if (data.status === "On Hold" || data.status === "Cancelled") {
+        steps.insertAdjacentHTML("beforeend", '<div class="track-step is-current"><i>!</i><b>' + esc(data.status) + "</b><small>Contact Perivelle for details</small></div>");
+      }
+      var updates = Array.isArray(data.productionUpdates) ? data.productionUpdates : [];
+      var updateSection = $("#trackProductionUpdates"), updateList = $("#trackProductionUpdateList");
+      updateList.replaceChildren();
+      updates.forEach(function (item) {
+        var text = typeof item === "string" ? item : item.text || "";
+        if (!text) return;
+        var row = document.createElement("article");
+        row.className = "track-production-update";
+        var content = document.createElement("strong"); content.textContent = text;
+        row.appendChild(content);
+        if (item.at) { var date = document.createElement("small"); date.textContent = dateLabel(item.at); row.appendChild(date); }
+        updateList.appendChild(row);
+      });
+      updateSection.hidden = !updateList.childNodes.length;
+      result.hidden = false;
+    }
+    tform.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      var id = input.value.trim();
+      if (!id) { input.focus(); return; }
+      button.disabled = true; button.textContent = "Checking…";
+      message.textContent = "Looking up your commission securely…";
+      result.hidden = true;
+      try {
+        var response = await fetch("/api/track-commission?id=" + encodeURIComponent(id), { cache: "no-store", headers: { "Accept": "application/json" } });
+        var data = await response.json().catch(function () { return {}; });
+        if (!response.ok || !data.ok) throw new Error(data.message || "We could not find that Request ID.");
+        render(data); message.textContent = "";
+      } catch (error) {
+        message.textContent = error.message || "Tracking is temporarily unavailable. Please try again.";
+      } finally {
+        button.disabled = false; button.textContent = "Track request ↗";
+      }
+    });
+    var initial = new URLSearchParams(location.search).get("id");
+    if (initial) { input.value = initial.trim(); tform.requestSubmit(); }
+  })();
+
+  /* catalog shop deleted per owner order 2026-12-11; clear its orphaned storage keys */
+  try { localStorage.removeItem("pv_cart"); localStorage.removeItem("pv_fav"); } catch (e) {}
+
+  /* ---------- freebies render contract ---------- */
+  /* alt4-sections.js owns window.perivelleRenderFreebies (live rule: every
+     release_date <= today downloadable, artist + dates, player-bar rows).
+     This stub only keeps the config-load call below safe if that script
+     fails to load — the static empty state then stays, never a stale
+     latest-only render. */
+  window.perivelleFreebiesData = Array.isArray(window.perivelleFreebiesData) ? window.perivelleFreebiesData : [];
+  window.perivelleRenderFreebies = function () {
+    var empty = $("#freebiesEmpty"), title = $("#freebiesEmptyTitle"), text = $("#freebiesEmptyText");
+    if (empty && title && text && !title.textContent) {
+      title.textContent = "Your first free drop is waiting.";
+      text.textContent = "Add an MP3 release in Admin → Freebies to activate the preview and download controls.";
+      empty.hidden = false;
+    }
+  };
+
+  /* ---------- commission status ---------- */
+  function applyStatus(status) {
+    if (!status) return;
+    var availability = String(status.status || "Status update soon").trim();
+    var batch = String(status.batch || "Batch details will appear here").trim();
+    var slots = String(status.slots || "Check back for available slots").trim();
+    var card = $("#publicCommissionStatus");
+    if (card) {
+      $("#publicCommissionAvailability").textContent = availability;
+      $("#publicCommissionBatch").textContent = batch;
+      $("#publicCommissionSlots").textContent = slots;
+      card.dataset.status = availability.toLowerCase();
+      card.setAttribute("aria-label", ["Commission availability", availability, batch, slots].join(", "));
+    }
+    var foot = $("[data-footer-status]");
+    if (foot) {
+      foot.dataset.status = availability.toLowerCase();
+      $("[data-footer-status-text]").textContent = availability + " · " + batch + " · " + slots;
+    }
+    var drawerStatus = $("[data-drawer-status]");
+    if (drawerStatus) drawerStatus.textContent = availability + ", " + batch + ", " + slots;
+  }
+
+  /* ---------- config load (live endpoints, parallel) ---------- */
+  (async function () {
+    try {
+      var responses = await Promise.all([
+        fetch("/api/site-config", { headers: { "Accept": "application/json" } }).catch(function () { return null; }),
+        fetch("/api/public-cms?resource=all", { headers: { "Accept": "application/json" } }).catch(function () { return null; })
+      ]);
+      var legacyResponse = responses[0], cmsResponse = responses[1];
+      var settings = {};
+      if (legacyResponse && legacyResponse.ok) {
+        var legacyPayload = await legacyResponse.json().catch(function () { return {}; });
+        settings = legacyPayload.settings || {};
+      }
+      if (cmsResponse && cmsResponse.ok && window.perivelleApplyPublicCms) {
+        var cmsPayload = await cmsResponse.json().catch(function () { return {}; });
+        if (cmsPayload.ok && cmsPayload.data) {
+          settings = window.perivelleApplyPublicCms(settings, cmsPayload.data);
+          window.perivellePublicCmsData = cmsPayload.data;
+          document.dispatchEvent(new CustomEvent("perivelle-public-cms-ready", { detail: cmsPayload.data }));
+        }
+      }
+      /* total API failure: fall through with empty settings so every
+         section renders its honest empty state instead of sticking */
+      if ((!legacyResponse || !legacyResponse.ok) && (!cmsResponse || !cmsResponse.ok)) {
+        console.warn("Public studio settings could not be loaded; showing empty states.");
+      }
+      window.perivelleSiteSettings = settings;
+      window.perivelleFreebiesData = Array.isArray(settings.freebies) ? settings.freebies : [];
+      window.perivelleRenderFreebies(window.perivelleFreebiesData);
+      window.perivelleSetAudioPlayer(settings.audio_player || {});
+      if (Array.isArray(settings.cms_services) && window.perivelleRenderCmsServices) {
+        window.perivelleRenderCmsServices(settings.cms_services, settings.cms_service_packages || [], settings.cms_service_addons || []);
+      }
+      if (Array.isArray(settings.studio_producers)) {
+        window.perivelleProducerData = settings.studio_producers.filter(function (p) { return p && p.active !== false; });
+      }
+      applyStatus(settings.commission_status);
+      var discordUrl = settings.studio_links && safeHttps(settings.studio_links.discord);
+      if (discordUrl) window.DISCORD_URL = discordUrl;
+      window.dispatchEvent(new CustomEvent("perivelle:contact-ready", { detail: settings.studio_links || {} }));
+      document.dispatchEvent(new CustomEvent("perivelle:settings-ready", { detail: settings }));
+    } catch (error) {
+      console.warn("Public studio settings could not be loaded.");
+    }
+  })();
+
+  renderView(false);
+})();
