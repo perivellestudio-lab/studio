@@ -39,9 +39,9 @@
 </div>
 
 <header class="topbar">
-  <a class="brand" href="#studio" data-page-link="studio" aria-label="Perivelle Studio home"><img src="pfp.webp" alt="Perivelle fox"><span><b>PERIVELLE</b><small>ETHEREAL SOUND EXPERIENCE</small></span></a>
+  <a class="brand" href="#home" data-page-link="home" aria-label="Perivelle Studio home"><img src="pfp.webp" alt="Perivelle fox"><span><b>PERIVELLE</b><small>ETHEREAL SOUND EXPERIENCE</small></span></a>
   <nav aria-label="Main navigation">
-    <a href="#studio" data-page-link="studio">Studio</a><a href="#works" data-page-link="works">Works</a><a href="#services" data-page-link="services">Services</a><a href="#team" data-page-link="team">Team</a><a href="#track" data-page-link="track">Track</a><a href="#freebies" data-page-link="freebies">Freebies</a><a href="#faq" data-page-link="faq">FAQ</a>
+    <a href="#home" data-page-link="home">Home</a><a href="#works" data-page-link="portfolio">Works</a><a href="#services" data-page-link="services">Services</a><a href="#studio" data-page-link="studio">Studio</a><a href="#track" data-page-link="track">Track Order</a>
   </nav>
   <div class="tb-actions">
     <span id="contactWidget"><button class="tb-btn" id="contactTrigger" type="button" data-contact-btn aria-expanded="false" aria-controls="contactMenu">CONTACT US</button></span>
@@ -53,7 +53,7 @@
   <button class="m-btn hot" type="button" data-drawer-open>COMMISSION ↗</button>
   <button class="m-btn" type="button" data-contact-btn>CONTACT US</button>
   <button class="m-btn m-theme" type="button" data-theme-btn>DARK / LIGHT</button>
-  <a href="#studio" data-page-link="studio">Studio</a><a href="#works" data-page-link="works">Works</a><a href="#services" data-page-link="services">Services</a><a href="#team" data-page-link="team">Team</a><a href="#track" data-page-link="track">Track Order</a><a href="#freebies" data-page-link="freebies">Freebies</a><a href="#commission" data-page-link="commission">Commission</a><a href="#faq" data-page-link="faq">FAQ</a>
+  <a href="#home" data-page-link="home">Home</a><a href="#works" data-page-link="portfolio">Works</a><a href="#services" data-page-link="services">Services</a><a href="#studio" data-page-link="studio">Studio</a><a href="#commission" data-page-link="commission">Commission</a><a href="#track" data-page-link="track">Track Order</a><a href="#faq" data-page-link="faq">FAQ</a><a href="#license" data-page-link="license">License</a>
 </div>
 <nav class="contact-pop" id="contactMenu" data-contact-pop aria-label="Contact options" hidden>
   <p class="cp-title">Contact details</p>
@@ -66,8 +66,8 @@
 
 <main id="main-content">
 
-<!-- ============ STUDIO TAB: hero + studio intro + Selected Works + Services + Commission flow ============ -->
-<div class="page-view" data-page="studio">
+<!-- ============ HOME: hero/status/strip -> Selected Works -> Services index -> FAQ preview -> CTA ============ -->
+<div class="page-view" data-page="home">
 <section class="hero" id="home">
   <figure class="hero-banner"><img src="hero-banner.webp" alt="PERIVELLE STUDIO — giant white letters on a textured purple background, with the sleeping white fox mascot resting across the letters" fetchpriority="high">
     <div class="hero-overlay">
@@ -87,52 +87,77 @@
   </div>
 </section>
 
-<section class="sec rv" id="studio">
-  <span class="ghost" aria-hidden="true">01</span>
-  <p class="sec-k">MOVEMENT 01 · THE STUDIO</p>
-  <h2>A small room where <em>big sounds</em> are born.</h2>
-  <div class="studio-grid">
-    <div>
-      <p class="big pv-about-copy">Perivelle is a creative audio studio for VTubers, streamers, and creators. We write the music your world deserves — <em>not stock sound, not a template</em> — and we stay small on purpose, so every commission gets the whole studio.</p>
-      <div class="avatar-strip" data-avatar-strip aria-label="Meet the producers"></div>
-      <p class="avatar-cap">SMALL TEAM. BIG SOUND. — <a href="#team">Meet the Team ↗</a></p>
-    </div>
-    <div class="facts"><b>STATUS</b> — <span data-studio-status>see status above</span><br><b>SOUND</b> — BGM · alerts · stingers · OG songs · lore<br><b>FOR</b> — VTubers · streamers · creators<br><b>CONTACT</b> — Discord</div>
-  </div>
-  <div class="wave" data-wave aria-hidden="true"></div>
-  <p class="wave-cap">THE ROOM'S AMBIENCE — THIS LINE MOVES WITH THE PLAYER. PRESS PLAY ANYWHERE AND IT WAKES UP.</p>
-  <div class="home-faq">
-    <p class="sec-k" style="margin-top:44px">QUESTIONS? GOOD. WE LIKE THE CURIOUS ONES.</p>
-    <details><summary>What kind of projects do you accept?</summary><p>We create BGM, original songs, sound alerts, stingers, jingles, audio editing, and other custom audio for VTubers, streamers, and creators.</p></details>
-    <details><summary>How does the commission process work?</summary><p>Send us your brief and references. We'll review the details, share a quotation, and begin production after confirmation.</p></details>
-    <details><summary>Can I request a custom package?</summary><p>Absolutely. Tell us what you have in mind and we'll discuss a package that fits your project.</p></details>
-    <p style="margin-top:14px"><a href="#faq" style="color:var(--pink);font-weight:700">Read All FAQs ↗</a></p>
-  </div>
-  <div class="cta-band panel">
-    <h3>Your world is waiting for its sound.</h3>
-    <p>Open for commission: music, sound design, and more.</p>
-    <button class="btn" type="button" data-drawer-open>Make a Request ↗</button>
-  </div>
-</section>
-
 <section class="sec rv" id="selected" hidden>
-  <span class="ghost" aria-hidden="true">02</span>
-  <p class="sec-k">MOVEMENT 02 · SELECTED WORKS</p>
+  <span class="ghost" aria-hidden="true">01</span>
+  <p class="sec-k">MOVEMENT 01 · SELECTED WORKS</p>
   <h2>The frames we <em>chose to show.</em></h2>
-  <p class="lede">Selected Works is a storyboard: film frames on a horizontal strip, sprocket holes showing. These are the works we chose to feature — the full catalogue lives in the Works tab. Scroll sideways through the film.</p>
+  <p class="lede">Selected Works is a storyboard: film frames on a horizontal strip, sprocket holes showing. These are the works we chose to feature — the full catalogue lives on the Works page. Scroll sideways through the film.</p>
   <div class="board-bar">
     <span class="bb-label"><b>★ FEATURED</b> — HAND-PICKED BY THE STUDIO · SCROLL SIDEWAYS →</span>
     <span class="bb-nav"><button class="bb-btn" type="button" data-board-prev aria-label="Previous frame">←</button><button class="bb-btn" type="button" data-board-next aria-label="Next frame">→</button></span>
   </div>
   <div id="homeSelectedWorks"><div class="board" id="homeSelectedWorksGrid" data-board tabindex="0" aria-label="Selected works storyboard"></div></div>
   <div class="board-progress" aria-hidden="true"><i data-board-progress></i></div>
+  <p style="margin-top:16px"><a href="#works" style="color:var(--pink);font-weight:700">Full catalogue in Works →</a></p>
 </section>
 
-<!-- nested page-view keeps public-cms.js selector .page-view[data-page='services'] .service-grid working -->
-<div class="page-view" data-page="services">
-<section class="sec rv" id="services">
+<section class="sec rv" id="services-glance">
+  <span class="ghost" aria-hidden="true">02</span>
+  <p class="sec-k">MOVEMENT 02 · SERVICES AT A GLANCE</p>
+  <h2>The offer, <em>at a glance.</em></h2>
+  <p class="lede">A compact index of what we make. The full stack — deliverables, prices, and the way in — lives on the Services page.</p>
+  <div class="glance-list" data-services-glance>
+    <a class="glance-row" href="#services"><span>Background Music</span><small>CONTACT FOR A QUOTE</small><span aria-hidden="true">→</span></a>
+    <a class="glance-row" href="#services"><span>Sound Alerts</span><small>CONTACT FOR A QUOTE</small><span aria-hidden="true">→</span></a>
+    <a class="glance-row" href="#services"><span>Stinger</span><small>CONTACT FOR A QUOTE</small><span aria-hidden="true">→</span></a>
+    <a class="glance-row" href="#services"><span>Original Songs</span><small>CONTACT FOR A QUOTE</small><span aria-hidden="true">→</span></a>
+    <a class="glance-row" href="#services"><span>Instrumental Covers</span><small>CONTACT FOR A QUOTE</small><span aria-hidden="true">→</span></a>
+    <a class="glance-row" href="#services"><span>Lore Music</span><small>CONTACT FOR A QUOTE</small><span aria-hidden="true">→</span></a>
+    <a class="glance-row" href="#services"><span>VTuber Streaming Audio</span><small>CONTACT FOR A QUOTE</small><span aria-hidden="true">→</span></a>
+    <a class="glance-row" href="#services"><span>VTuber Debut Bundle</span><small>CONTACT FOR A QUOTE</small><span aria-hidden="true">→</span></a>
+  </div>
+  <p style="margin-top:16px"><a href="#services" style="color:var(--pink);font-weight:700">All services in detail →</a></p>
+</section>
+
+<section class="sec rv" id="faq-preview">
   <span class="ghost" aria-hidden="true">03</span>
-  <p class="sec-k">MOVEMENT 03 · SERVICES</p>
+  <p class="sec-k">MOVEMENT 03 · QUESTIONS</p>
+  <h2>A few things you <em>might wonder.</em></h2>
+<div class="home-faq">
+    <details><summary>What kind of projects do you accept?</summary><p>We create BGM, original songs, sound alerts, stingers, jingles, audio editing, and other custom audio for VTubers, streamers, and creators.</p></details>
+    <details><summary>How does the commission process work?</summary><p>Send us your brief and references. We'll review the details, share a quotation, and begin production after confirmation.</p></details>
+    <details><summary>Can I request a custom package?</summary><p>Absolutely. Tell us what you have in mind and we'll discuss a package that fits your project.</p></details>
+    <p style="margin-top:14px"><a href="#faq" style="color:var(--pink);font-weight:700">Read All FAQs ↗</a></p>
+  </div>
+<div class="cta-band panel">
+    <h3>Your world is waiting for its sound.</h3>
+    <p>Open for commission: music, sound design, and more.</p>
+    <button class="btn" type="button" data-drawer-open>Make a Request ↗</button>
+  </div>
+</section>
+
+</div>
+
+<!-- ============ WORKS VIEW ============ -->
+<div class="page-view view-pad" data-page="portfolio" hidden>
+<section class="sec rv" id="works">
+  <p class="sec-k">WORKS · DISCOGRAPHY</p>
+  <h2>Every world has a <em>soundtrack.</em></h2>
+  <p class="lede">The full catalogue: a discography, not a card deck. Read down the list; press play on any line. Tap a row and it opens its credits — and the way in. Works marked ★ FEATURED are the ones on the Selected Works storyboard.</p>
+    <div id="portfolioFilters">
+    <div id="portfolioServiceFilters"><div class="portfolio-filter-links"></div></div>
+    <div id="portfolioArtistFilters"><div class="portfolio-filter-links"></div></div>
+  </div>
+  <section id="featuredPortfolio" hidden><p class="chapter"><span>★</span>Featured Portfolio <small>The works we chose to feature.</small></p><div id="featuredPortfolioGrid" class="featured-grid"></div></section>
+  <div id="portfolioProducerEmpty" hidden><h3 id="portfolioProducerEmptyTitle"></h3><p id="portfolioProducerEmptyText"></p></div>
+  <div data-catalog><p class="wempty" data-catalog-loading>Loading the catalogue…</p></div>
+</section>
+</div>
+
+<!-- ============ SERVICES VIEW (data-page contract for public-cms.js / site-enhancements.js) ============ -->
+<div class="page-view view-pad" data-page="services" hidden>
+<section class="sec rv" id="services">
+  <p class="sec-k">SERVICES</p>
   <h2>Pick a sound. <em>We'll make it yours.</em></h2>
   <p class="lede">Our services, as a stack of cards: keep scrolling and each one pins over the last. Every card carries its deliverables, its price line, and the way in.</p>
   <div class="service-grid stack" data-services-grid>
@@ -169,47 +194,27 @@
 </section>
 </div>
 
-<section class="sec rv" id="commission">
-  <span class="ghost" aria-hidden="true">04</span>
-  <p class="sec-k">MOVEMENT 04 · COMMISSION</p>
-  <h2>Let's create something <em>made for your world.</em></h2>
-  <p class="lede">Tell us what you have in mind. Our team will review your brief, discuss the details with you on Discord, and prepare a personal quotation before your order is confirmed. Submitting a request is free and does not commit you to an order.</p>
-  <div class="com-grid">
-    <aside class="com-side panel"><h3>How to order</h3><ol>
-      <li><b>Send your brief</b> — Share your project, sound direction, references, and preferred deadline using the form.</li>
-      <li><b>Review &amp; quotation</b> — We review your request and contact you on Discord with availability, pricing, timeline, deliverables, and revision terms.</li>
-      <li><b>Confirm &amp; pay</b> — Once you approve the quotation and terms, full payment is made before production begins. Your slot is confirmed after payment.</li>
-      <li><b>Production &amp; delivery</b> — We create your music, share previews at the agreed stages, complete the revisions stated in your quotation, and deliver the final files.</li>
-    </ol>
-    <div class="facts2"><b>PAYMENT</b> — full upfront, after quotation approval<br><b>REVISIONS</b> — per quotation<br><b>CONTACT</b> — Discord<br><b>BUDGET</b> — optional, in USD<br><b>AVAILABILITY</b> — <span data-commission-status>see status in the hero</span></div></aside>
-    <div class="panel com-cta"><h3>Start your commission</h3><p>One short form is all it takes. Fill in your brief, and the session starts.</p><button class="btn" type="button" data-drawer-open>Open the commission form ↗</button><p style="margin-top:14px">Or use the COMMISSION button in the top bar — it opens the same form.</p>
-    <div class="not-sure"><p class="eyebrow">A QUESTION BEFORE YOU ORDER?</p><p><strong>Not sure what your project needs?</strong> Send us a message on Discord first. We'll help you figure out the right direction.</p><button class="btn o" type="button" data-contact-btn>Talk to us first</button></div></div>
-  </div>
-</section>
-</div>
 
-<!-- ============ WORKS TAB ============ -->
-<div class="page-view view-pad" data-page="portfolio" hidden>
-<section class="sec rv" id="works">
-  <span class="ghost" aria-hidden="true">05</span>
-  <p class="sec-k">MOVEMENT 05 · WORKS / DISCOGRAPHY</p>
-  <h2>Every world has a <em>soundtrack.</em></h2>
-  <p class="lede">The full catalogue: a discography, not a card deck. Read down the list; press play on any line. Tap a row and it opens its credits — and the way in. Works marked ★ FEATURED are the ones on the Selected Works storyboard.</p>
-    <div id="portfolioFilters">
-    <div id="portfolioServiceFilters"><div class="portfolio-filter-links"></div></div>
-    <div id="portfolioArtistFilters"><div class="portfolio-filter-links"></div></div>
+<!-- ============ STUDIO: intro/about/facts -> Producers ============ -->
+<div class="page-view view-pad" data-page="studio" hidden>
+<section class="sec rv" id="studio">
+  <p class="sec-k">THE STUDIO</p>
+  <h2>A small room where <em>big sounds</em> are born.</h2>
+  <div class="studio-grid">
+    <div>
+      <p class="big pv-about-copy">Perivelle is a creative audio studio for VTubers, streamers, and creators. We write the music your world deserves — <em>not stock sound, not a template</em> — and we stay small on purpose, so every commission gets the whole studio.</p>
+      <div class="avatar-strip" data-avatar-strip aria-label="Meet the producers"></div>
+      <p class="avatar-cap">SMALL TEAM. BIG SOUND. — <a href="#team">Meet the producers ↗</a></p>
+    </div>
+    <div class="facts"><b>STATUS</b> — <span data-studio-status>see status on Home</span><br><b>SOUND</b> — BGM · alerts · stingers · OG songs · lore<br><b>FOR</b> — VTubers · streamers · creators<br><b>CONTACT</b> — Discord</div>
   </div>
-  <section id="featuredPortfolio" hidden><p class="chapter"><span>★</span>Featured Portfolio <small>The works we chose to feature.</small></p><div id="featuredPortfolioGrid" class="featured-grid"></div></section>
-  <div id="portfolioProducerEmpty" hidden><h3 id="portfolioProducerEmptyTitle"></h3><p id="portfolioProducerEmptyText"></p></div>
-  <div data-catalog><p class="wempty" data-catalog-loading>Loading the catalogue…</p></div>
-</section>
-</div>
-
-<!-- ============ TEAM TAB ============ -->
-<div class="page-view view-pad" data-page="team" hidden>
+  <div class="wave" data-wave aria-hidden="true"></div>
+  <p class="wave-cap">THE ROOM'S AMBIENCE — THIS LINE MOVES WITH THE PLAYER. PRESS PLAY ANYWHERE AND IT WAKES UP.</p>
+  </section>
+<!-- nested team wrapper keeps producer-profile.js click contract -->
+<div class="page-view" data-page="team">
 <section class="sec rv" id="team">
-  <span class="ghost" aria-hidden="true">06</span>
-  <p class="sec-k">MOVEMENT 06 · PRODUCERS</p>
+  <p class="sec-k">PRODUCERS</p>
   <h2>Small team. <em>Big sound.</em></h2>
   <p class="lede">Three producers, one row, equal weight. The thin line under each portrait is their level — specialties, not an invented score. Tap a card for the full profile.</p>
   <div class="team-grid trio" data-team-grid>
@@ -220,12 +225,33 @@
   
 </section>
 </div>
+</div>
 
-<!-- ============ TRACK TAB (functional in shell) ============ -->
+<!-- ============ COMMISSION: learn, then act (drawer is the single form) ============ -->
+<div class="page-view view-pad" data-page="commission" hidden>
+<section class="sec rv" id="commission">
+  <p class="sec-k">COMMISSION</p>
+  <h2>Let's create something <em>made for your world.</em></h2>
+  <p class="lede">Tell us what you have in mind. Our team will review your brief, discuss the details with you on Discord, and prepare a personal quotation before your order is confirmed. Submitting a request is free and does not commit you to an order.</p>
+  <p class="status-line"><b>AVAILABILITY</b> — <span data-commission-status>see status on Home</span></p>
+  <div class="com-grid">
+    <aside class="com-side panel"><h3>How to order</h3><ol>
+      <li><b>Send your brief</b> — Share your project, sound direction, references, and preferred deadline using the form.</li>
+      <li><b>Review &amp; quotation</b> — We review your request and contact you on Discord with availability, pricing, timeline, deliverables, and revision terms.</li>
+      <li><b>Confirm &amp; pay</b> — Once you approve the quotation and terms, full payment is made before production begins. Your slot is confirmed after payment.</li>
+      <li><b>Production &amp; delivery</b> — We create your music, share previews at the agreed stages, complete the revisions stated in your quotation, and deliver the final files.</li>
+    </ol>
+    <div class="facts2"><b>PAYMENT</b> — full upfront, after quotation approval<br><b>REVISIONS</b> — per quotation<br><b>CONTACT</b> — Discord<br><b>BUDGET</b> — optional, in USD<br><b>AVAILABILITY</b> — <span data-commission-status>see status on Home</span></div></aside>
+    <div class="panel com-cta"><h3>Start your commission</h3><p>One short form is all it takes. Fill in your brief, and the session starts.</p><button class="btn" type="button" data-drawer-open>Open the commission form ↗</button><p style="margin-top:14px">Or use the COMMISSION button in the top bar — it opens the same form.</p>
+    <div class="not-sure"><p class="eyebrow">A QUESTION BEFORE YOU ORDER?</p><p><strong>Not sure what your project needs?</strong> Send us a message on Discord first. We'll help you figure out the right direction.</p><button class="btn o" type="button" data-contact-btn>Talk to us first</button></div></div>
+  </div>
+</section>
+</div>
+
+<!-- ============ TRACK ORDER VIEW ============ -->
 <div class="page-view view-pad" data-page="track" hidden>
 <section class="sec rv" id="track">
-  <span class="ghost" aria-hidden="true">07</span>
-  <p class="sec-k">MOVEMENT 07 · TRACK ORDER</p>
+  <p class="sec-k">TRACK ORDER</p>
   <h2 style="text-align:center">Every step, <em>beautifully in view.</em></h2>
   <p class="lede" style="text-align:center;margin-left:auto;margin-right:auto">Enter the Request ID from your confirmation message to check the latest progress of your commission.</p>
   <div class="track-card panel">
@@ -254,11 +280,10 @@
 </section>
 </div>
 
-<!-- ============ FREEBIES TAB ============ -->
+<!-- ============ FREEBIES VIEW (easter egg: left edge tab + footer only) ============ -->
 <div class="page-view view-pad" data-page="freebies" hidden>
 <section class="sec rv" id="freebies">
-  <span class="ghost" aria-hidden="true">08</span>
-  <p class="sec-k">MOVEMENT 08 · FREEBIES</p>
+  <p class="sec-k">FREEBIES</p>
   <h2>Little sounds. <em>Free to use.</em></h2>
   <div id="freebiesListHead" hidden><span class="eyebrow">FREE DOWNLOADS</span> <span id="freebiesCount" class="eyebrow"></span></div>
   <div id="freebiesGrid"></div>
@@ -271,11 +296,10 @@
 </section>
 </div>
 
-<!-- ============ FAQ TAB ============ -->
+<!-- ============ FAQ VIEW ============ -->
 <div class="page-view view-pad" data-page="faq" hidden>
 <section class="sec rv faq" id="faq">
-  <span class="ghost" aria-hidden="true">09</span>
-  <p class="sec-k">MOVEMENT 09 · FAQ</p>
+  <p class="sec-k">FAQ</p>
   <h2>Before you <em>choose.</em></h2>
   <p class="sec-k" style="margin-top:18px">ORDER INFORMATION</p>
   <p class="lede">No silly questions — only unasked ones.</p>
@@ -326,10 +350,11 @@
   <p class="fine">Commission: full upfront payment after quotation approval · revisions per quotation · Discord communication · budget optional · Request ID format YYMMDD-Type-Name.</p>
   <p class="fine" data-footer-status>Status: <span class="dot" aria-hidden="true"></span> <span data-footer-status-text>Status update soon</span></p>
   <div class="foot-cols">
-    <div><h3>EXPLORE</h3><a href="#studio" data-page-link="studio">Studio</a><a href="#works" data-page-link="works">Works</a><a href="#track" data-page-link="track">Track Order</a><a href="#freebies" data-page-link="freebies">Freebies</a></div>
+    <div><h3>EXPLORE</h3><a href="#home" data-page-link="home">Home</a><a href="#works" data-page-link="portfolio">Works</a><a href="#services" data-page-link="services">Services</a><a href="#studio" data-page-link="studio">Studio</a><a href="#commission" data-page-link="commission">Commission</a><a href="#track" data-page-link="track">Track Order</a></div>
+    <div><h3>MORE</h3><a href="#faq" data-page-link="faq">FAQ</a><a href="#license" data-page-link="license">License</a></div>
     <div><h3>SERVICES</h3><a href="#services" data-page-link="services">BGM &amp; Soundtrack</a><a href="#services" data-page-link="services">Original Song</a><a href="#services" data-page-link="services">Sound Alerts</a><a href="#services" data-page-link="services">Stingers &amp; Jingles</a></div>
-    <div><h3>COMPANY</h3><a href="#" data-open-contact>Contact</a><a href="#license" data-page-link="license">Terms of Service</a><a href="#license" data-page-link="license">Privacy &amp; Licensing</a><a href="#faq" data-page-link="faq">FAQ</a></div>
-    <div><h3>GET IN TOUCH</h3><a href="#" data-drawer-open>Start a commission ↗</a></div>
+    <div><h3>COMPANY</h3><a href="#" data-open-contact>Contact</a><a href="#license" data-page-link="license">Terms of Service</a><a href="#license" data-page-link="license">Privacy &amp; Licensing</a></div>
+    <div><h3>GET IN TOUCH</h3><a href="#" data-drawer-open>Start a commission ↗</a><a href="#commission" data-page-link="commission">How commissioning works</a></div>
   </div>
   <p><button class="btn o" id="themeToggle" type="button" data-theme-btn style="margin-top:24px">DARK / LIGHT</button></p>
   <p class="fine">© 2026 Perivelle Studio. All rights reserved.</p>
@@ -338,9 +363,9 @@
 <!-- Commission drawer: REAL live form (12 labels), live ids/names/validation -->
 <div class="backdrop" data-drawer-backdrop></div>
 <aside class="drawer" id="commissionDrawer" data-drawer role="dialog" aria-modal="true" aria-labelledby="commissionRequestTitle" inert data-lenis-prevent>
-  <header><div><p class="d-kick">MOVEMENT 04 · COMMISSION</p><h2 id="commissionRequestTitle">Commission</h2></div><button class="d-close" type="button" data-drawer-close aria-label="Close commission form">✕</button></header>
+  <header><div><p class="d-kick">COMMISSION</p><h2 id="commissionRequestTitle">Commission</h2></div><button class="d-close" type="button" data-drawer-close aria-label="Close commission form">✕</button></header>
   <div class="d-body" id="commission-request">
-    <p class="d-facts"><b>PAYMENT</b> — full upfront, after quotation approval<br><b>REVISIONS</b> — per quotation<br><b>CONTACT</b> — Discord<br><b>BUDGET</b> — optional, in USD<br><b>AVAILABILITY</b> — <span data-drawer-status>see status in the hero</span></p>
+    <p class="d-facts"><b>PAYMENT</b> — full upfront, after quotation approval<br><b>REVISIONS</b> — per quotation<br><b>CONTACT</b> — Discord<br><b>BUDGET</b> — optional, in USD<br><b>AVAILABILITY</b> — <span data-drawer-status>see status on Home</span></p>
     <p class="d-intro"><strong style="color:var(--ink)">Tell us about your project.</strong> Fill in as much as you can. Optional fields can be left blank; we can clarify the details together on Discord.</p>
     <div class="d-policy"><strong>Before you submit</strong><ul><li>No payment is required to send a request.</li><li>Final pricing and scope are confirmed in a quotation.</li><li>Full payment is required after approval and before production starts.</li><li>Revision quantity and scope are specified in each quotation.</li></ul></div>
     <form class="form commission-form com-form" id="customForm">
