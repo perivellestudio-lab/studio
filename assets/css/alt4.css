@@ -1,0 +1,697 @@
+/* Perivelle Alt 4 shell — design source: evidence/v2-alt4/index.html (Rev 7).
+   Base below is the approved mockup CSS; shell additions follow the marker. */
+
+/* ============================================================
+   ALT 4 — THE ETHEREAL SOUND EXPERIENCE
+   One visual language, used by every section:
+   - Display: Fraunces (serif voice, italic emphasis) — from Alt 2, transformed
+   - Body/UI: Space Grotesk — from Alt 1/V2, kept as the modern studio voice
+   - Data: IBM Plex Mono (durations, IDs, status) — from Alt 1
+   - One panel style everywhere: 12px radius, 1px hairline, same padding
+   - One marker system: mono kicker "MOVEMENT 0N · NAME" + quiet ghost numeral
+   - Palette: Ethereal Dreamy — deep plum night / soft lavender day,
+     pink is the ONLY accent, soft blue is the secondary glow.
+   Nothing here is a dashboard (no M/S dots, no timecode nav, no track
+   numbers in the chrome), nothing is a magazine page (every section
+   plays), nothing is a film scene (no 100svh scenes, no chapter rail).
+   ============================================================ */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#120b1a;--bg2:#1a1024;--panel:#1f152c;--panel2:#2a1c3a;--line:rgba(244,238,252,.14);
+--ink:#f5effc;--dim:#bfaed2;--pink:#ff5093;--hot:#ff2f7d;--lav:#b87bd8;--lavb:#cdb2f2;--blue:#8fb8e8;--vio:#6e3acc;
+--serif:"Fraunces",Georgia,serif;--body:"Space Grotesk",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+html[data-theme="light"]{--bg:#f4e8ff;--bg2:#fdf8ff;--panel:#ffffff;--panel2:#efe0ff;--line:#ddc6f2;--ink:#2a1c33;--dim:#665673}
+html{scrollbar-color:var(--pink) var(--bg);scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+/* --- gate: the listen-with-sound ritual, restyled in Alt 4 language --- */
+.gate{position:fixed;inset:0;z-index:200;background:radial-gradient(90% 70% at 50% 18%,#2a1c3a,#120b1a);display:flex;align-items:center;justify-content:center;text-align:center}
+.gate-in{max-width:540px;padding:24px}.gate-fox{width:210px}
+.gate-kick{font-family:var(--mono);letter-spacing:.3em;color:var(--pink);font-size:11px}
+.gate h2{font-family:var(--serif);font-weight:600;font-size:38px;line-height:1.05;margin:12px 0}
+.gate h2 em{color:var(--hot);font-style:italic}
+.gate-sub{color:var(--dim);margin-bottom:14px;line-height:1.6}
+.gate button{display:block;width:100%;padding:14px;background:var(--hot);color:#fff;border:0;font:700 14px var(--body);cursor:pointer;margin-top:8px;border-radius:8px}
+.gate button.ghost{background:transparent;border:1px solid var(--lav);color:var(--ink)}
+.gate-note{font-size:11px;color:var(--dim);margin-top:12px}
+.vu{display:flex;gap:3px;align-items:flex-end;height:26px;justify-content:center;margin:12px 0}
+.vu i{width:5px;background:linear-gradient(var(--pink),var(--lav));height:30%}
+.vu.live i{animation:vu .7s ease-in-out infinite alternate}
+.vu.live i:nth-child(2n){animation-delay:.15s}.vu.live i:nth-child(3n){animation-delay:.3s}
+@keyframes vu{from{height:15%}to{height:100%}}
+/* --- navigation (Rev 1): 3SECOND-style — transparent over the hero, wordmark
+   left, links centred, Commission + Contact Us right. No search pill, no
+   bell/bag/profile icons (owner decision). On scroll the bar gains a
+   background so text stays readable over every section. --- */
+.topbar{position:fixed;left:0;right:0;top:0;height:60px;z-index:80;display:flex;align-items:center;gap:18px;padding:0 clamp(16px,3vw,32px);background:transparent;border-bottom:1px solid transparent;transition:background .3s ease,border-color .3s ease}
+.topbar.scrolled{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar .brand{display:flex;align-items:center;gap:10px;flex:none}
+.topbar .brand img{width:34px;height:34px;border-radius:50%;object-fit:cover}
+.topbar .brand b{font-size:16px;font-weight:700;letter-spacing:.08em}
+.topbar .brand small{display:block;font-family:var(--mono);font-size:8px;letter-spacing:.22em;color:var(--dim)}
+.topbar nav{display:flex;gap:2px;margin:0} /* Rev 2 (2026-12-11): links sit LEFT, immediately next to the brand — owner order; supersedes Rev 1 QA note 1 (geometric centring NOT wanted) */
+.topbar nav a{font-size:13px;padding:8px 10px;border-radius:999px;color:var(--dim)}
+.topbar nav a:hover,.topbar nav a.on{background:var(--panel2);color:var(--ink)}
+.topbar .tb-actions{display:flex;gap:8px;margin-left:auto;flex:none}
+.topbar .tb-btn{font:700 11px var(--body);letter-spacing:.08em;background:var(--panel2);border:1px solid var(--line);color:var(--ink);padding:9px 13px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.topbar .tb-btn.hot{background:var(--hot);border-color:var(--hot);color:#fff}
+/* Rev 3 (2026-12-11): the banner runs under the transparent topbar at scroll
+   0. Its top band is saturated purple (mean rgb 107,56,199): white text
+   reads 6.94:1, dark ink only 2.30:1 — so in LIGHT theme the topbar goes
+   light while it sits over the banner, and returns to dark ink once
+   .scrolled gives it the blurred light background. Dark theme ALSO needs
+   the near-white nav override (QA-1 fix): dark --dim #bfaed2 is only
+   3.36:1 over the banner band — only the brand and buttons are
+   near-white in dark theme, not the nav links. */
+html[data-theme="light"] .topbar:not(.scrolled){color:#f5effc}
+html[data-theme="light"] .topbar:not(.scrolled) .brand small,html[data-theme="light"] .topbar:not(.scrolled) nav a{color:#e6d9f5}
+html[data-theme="dark"] .topbar:not(.scrolled) nav a{color:#e6d9f5}
+html[data-theme="light"] .topbar:not(.scrolled) nav a:hover,html[data-theme="light"] .topbar:not(.scrolled) nav a.on{background:rgba(255,255,255,.16);color:#fff}
+html[data-theme="light"] .topbar:not(.scrolled) .tb-btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:#fff}
+html[data-theme="light"] .topbar:not(.scrolled) .tb-btn.hot{background:var(--hot);border-color:var(--hot);color:#fff}
+html[data-theme="light"] .topbar:not(.scrolled) .burger{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:#fff}
+.burger{display:none;width:40px;height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--ink);font-size:17px;cursor:pointer}
+.mmenu{display:none;position:fixed;left:0;right:0;top:60px;z-index:79;background:var(--bg2);border-bottom:1px solid var(--line);padding:10px 16px 16px}
+.mmenu.open{display:block}
+.mmenu a{display:block;padding:12px 6px;border-bottom:1px solid var(--line);font-size:15px}
+.mmenu .m-btn{display:none;width:100%;padding:13px;border-radius:8px;font:700 13px var(--body);letter-spacing:.06em;cursor:pointer;margin-top:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+.mmenu .m-btn.hot{background:var(--hot);border-color:var(--hot);color:#fff}
+.mmenu .m-theme{display:block}
+/* --- commission drawer (Rev 1): 3SECOND cart drawer, adapted. Right
+   slide-in panel: header with title + X, body holds the commission form,
+   dimmed backdrop. Closes on X, backdrop click, Esc. --- */
+.backdrop{position:fixed;inset:0;z-index:110;background:rgba(8,4,14,.55);opacity:0;pointer-events:none;transition:opacity .3s ease}
+.backdrop.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,92vw);z-index:120;background:var(--panel);border-left:1px solid var(--line);transform:translateX(103%);visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s linear .35s;display:flex;flex-direction:column;box-shadow:-18px 0 50px rgba(0,0,0,.35)}
+.drawer.open{transform:none;visibility:visible;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s}
+.drawer header{flex:none;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 22px 16px;background:var(--panel2);border-bottom:1px solid var(--line)}
+.drawer header .d-kick{font-family:var(--mono);font-size:10px;letter-spacing:.26em;color:var(--pink)}
+.drawer header h2{font-size:28px;margin-top:4px}
+.drawer .d-close{width:38px;height:38px;flex:none;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:16px;line-height:1;cursor:pointer}
+.drawer .d-body{flex:1;overflow-y:auto;padding:20px 22px 26px}
+.drawer .d-facts{font-family:var(--mono);font-size:11px;line-height:2;color:var(--dim);border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:6px}
+.drawer .d-facts b{color:var(--ink)}
+.drawer .com-form{padding:0;background:transparent;border:0}
+/* --- contact menu (Rev 1): the live site's contact widget, re-anchored.
+   Same behaviour (trigger opens a menu of contact options) and same
+   options (Discord / Twitter / X / VGen / Email, links CMS-populated as
+   on the live site) — anchored under the topbar Contact Us button
+   instead of floating bottom-left, because Alt 4's bottom is the player. --- */
+.contact-pop{position:fixed;top:66px;right:clamp(16px,3vw,32px);z-index:95;width:250px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.3);display:none}
+.contact-pop.open{display:block}
+.contact-pop .cp-title{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--dim);margin:4px 8px 8px;text-transform:uppercase}
+.contact-pop a{display:flex;gap:11px;align-items:center;padding:11px 12px;border-radius:12px;font-weight:600;font-size:14px}
+.contact-pop a:hover{background:var(--panel2)}
+.contact-pop a .ic{width:22px;text-align:center;flex:none}
+.contact-pop .cp-note{font-size:11px;color:var(--dim);line-height:1.5;padding:8px 8px 2px}
+/* --- shared section language --- */
+main{padding:60px 0 130px}
+.sec{padding:clamp(56px,8vw,104px) clamp(18px,5vw,72px);max-width:1180px;margin:0 auto;position:relative}
+.sec .ghost{position:absolute;top:34px;right:clamp(10px,4vw,60px);font-family:var(--serif);font-weight:600;font-size:clamp(90px,12vw,160px);line-height:1;color:transparent;-webkit-text-stroke:1.5px var(--lav);opacity:.22;pointer-events:none;user-select:none}
+.sec-k{font-family:var(--mono);font-size:11px;letter-spacing:.28em;color:var(--pink);margin-bottom:12px}
+h1,h2{font-family:var(--serif);font-weight:600;line-height:1.04}
+h1 em,h2 em{color:var(--hot);font-style:italic}
+h1{font-size:clamp(46px,7.2vw,96px)}
+h2{font-size:clamp(32px,4.6vw,58px)}
+.lede{color:var(--dim);max-width:56ch;margin-top:14px;line-height:1.65;font-size:15px}
+.btn{display:inline-block;background:var(--hot);color:#fff;padding:14px 22px;border-radius:8px;font-weight:700;font-size:14px;border:0;cursor:pointer}
+.btn.o{background:transparent;border:1px solid var(--lav);color:var(--ink)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.pbtn{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:var(--hot);color:#fff;border:0;cursor:pointer;flex:none;font-size:14px;line-height:1}
+.pbtn.playing{background:var(--vio)}
+/* scroll reveal — the Alt 3 gift, disciplined: one reveal, same for all sections */
+.rv{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+.rv.in{opacity:1;transform:none}
+/* --- hero (Rev 5, 2026-12-11): owner marked the empty purple band BELOW
+   the PERIVELLE STUDIO wordmark ("taruh ditempat yang saya tandai saja")
+   and said the spacing is still far too large ("dan spacingnya masih
+   sangat jauh"). The source art is 1920x1080 with near-white content only
+   at y284-803: 284px of empty texture above and 277px below. Rev 5 crops
+   that texture in presentation only (source untouched; letters + fox stay
+   fully visible) and bottom-anchors the intro/CTA overlay in the
+   marked lower band at every width. At 1920 the figure is 780px (was
+   1010px in Rev 4), letters top 134px, navbar-to-letters gap 74px (was
+   157px; 227px before Rev 4). The overlay is a sibling of the Ken Burns
+   img, so it never drifts. A translucent deep-plum scrim keeps the white
+   stack readable where its top edge crosses letter bottoms; it is never
+   solid, so the purple art remains visible through it. Status + strip stay
+   below the banner. --- */
+.hero{max-width:none;margin-top:-60px;padding:0 0 clamp(32px,4vw,48px);text-align:center;position:relative;overflow:hidden;background:radial-gradient(90% 62% at 50% 0%,#33204a 0%,#1d1229 46%,var(--bg) 78%)} /* banner runs UNDER the transparent topbar */
+html[data-theme="light"] .hero{background:radial-gradient(90% 62% at 50% 0%,#e9d6fa 0%,#f2e4fd 46%,var(--bg) 78%)}
+.hero-banner{line-height:0;overflow:hidden;position:relative;aspect-ratio:16/7.2}
+.hero-banner img{width:100%;height:100%;display:block;object-fit:cover;object-position:50% 58%;animation:kenburns 28s ease-in-out infinite alternate}
+@keyframes kenburns{from{transform:scale(1)}to{transform:scale(1.03)}}
+.hero-overlay{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);width:min(760px,calc(100% - 32px));line-height:1.5;text-align:center;padding:14px 24px 12px;background:rgba(24,12,40,.63);border:1px solid rgba(255,255,255,.18);border-radius:18px;backdrop-filter:blur(3px)}
+.hero-overlay .lede{margin:0 auto;max-width:800px;font-size:14px;line-height:1.45;color:#f2e9fb}
+.hero-overlay .cta-row{display:flex;gap:10px;justify-content:center;margin-top:9px;flex-wrap:wrap}
+.hero-overlay .cta-row .btn{padding:10px 19px;font-size:13px}
+.hero-overlay .btn.o{color:#fff;border-color:rgba(255,255,255,.65)}
+@media(min-width:1760px){
+  .hero-banner{aspect-ratio:1920/780}
+  .hero-banner img{object-position:50% 50%}
+  .hero-overlay{bottom:16px;width:min(920px,calc(100% - 96px));padding:12px 28px 11px}
+}
+@media(min-width:641px) and (max-width:1100px){
+  .hero-banner{aspect-ratio:32/15}
+  .hero-banner img{object-position:50% 60%}
+  .hero-overlay{bottom:12px;width:min(680px,calc(100% - 32px));padding:10px 18px 9px}
+  .hero-overlay .lede{font-size:13px;line-height:1.4}
+  .hero-overlay .cta-row{margin-top:7px}
+  .hero-overlay .cta-row .btn{padding:8px 16px}
+}
+@media(max-width:640px){
+  /* Shorter than Rev 4's square crop: at 390px the figure is 370px tall.
+     The compact panel is bottom-anchored in the marked lower band, below
+     the fox's eyes; letter edges crop at the sides. */
+  .hero-banner{aspect-ratio:39/37}
+  .hero-banner img{object-position:50% 50%}
+  .hero-overlay{bottom:8px;width:calc(100% - 24px);padding:8px 14px 8px;border-radius:14px}
+  .hero-overlay .lede{font-size:11px;line-height:1.3}
+  .hero-overlay .cta-row{margin-top:6px;gap:6px;flex-wrap:nowrap}
+  .hero-overlay .cta-row .btn{padding:7px 10px;font-size:11.5px;white-space:nowrap}
+}
+.hero .hero-in{position:relative;max-width:980px;margin:0 auto;padding:clamp(24px,3vw,36px) clamp(18px,5vw,72px) 0}
+.hero .lede{margin-left:auto;margin-right:auto;text-align:center}
+.hero .cta-row{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+.hero .status{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--dim);margin-top:0}
+.hero .status .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e}
+/* hero reveal — the one shared Alt 4 reveal, staggered across ALL hero
+   content: overlay items 1-2 (lede -> CTAs; hero kicker removed Rev 6,
+   owner 2026-12-11 14:32 WIB), hero-in items 3-4 (status -> strip).
+   Observed by the same IntersectionObserver as .rv. */
+.hero .rvh{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+.hero .rvh.in{opacity:1;transform:none}
+.hero-overlay .rvh:nth-child(1){transition-delay:0s}
+.hero-overlay .rvh:nth-child(2){transition-delay:.08s}
+.hero-in .rvh:nth-child(1){transition-delay:.16s}
+.hero-in .rvh:nth-child(2){transition-delay:.24s}
+/* session strip — the DAW as one horizontal band, not a grid */
+.strip{position:relative;max-width:980px;margin:22px auto 0;text-align:left;padding:16px 18px 14px}
+.strip .strip-top{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--dim);margin-bottom:12px}
+.strip .strip-top b{color:var(--pink)}
+.strip .ruler{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.12em;border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:10px}
+.strip .clips{display:flex;gap:10px;position:relative}
+.clip{flex:1;min-width:0;border-radius:8px;padding:11px 12px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid rgba(255,255,255,.22);color:#fff;text-align:left;overflow:hidden;white-space:nowrap}
+.clip small{display:block;font-weight:400;font-size:11px;opacity:.85;margin-top:2px}
+.clip.c1{background:linear-gradient(90deg,#6e3acc,#b87bd8)}
+.clip.c2{background:linear-gradient(90deg,#ff2f7d,#ff82b9)}
+.clip.c3{background:linear-gradient(90deg,#3a2a4d,#6e3acc)}
+.clip.c4{background:linear-gradient(90deg,#ff5093,#6e3acc)}
+.strip .playhead{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--line);border-radius:99px;overflow:hidden}
+.strip .playhead i{display:block;height:100%;width:38%;background:linear-gradient(90deg,var(--vio),var(--pink));animation:ph 14s linear infinite}
+@keyframes ph{from{width:0%}to{width:100%}}
+.strip .strip-note{font-size:11px;color:var(--dim);margin-top:12px;line-height:1.5}
+/* --- studio: editorial statement + mono meta facts (Alt 2's meta column,
+   transformed from a sidebar into a quiet facts row) --- */
+.studio-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:clamp(24px,4vw,56px);align-items:start;margin-top:26px}
+.studio-grid .big{font-family:var(--serif);font-size:clamp(24px,3vw,34px);line-height:1.35;font-weight:400}
+.studio-grid .big em{color:var(--hot);font-style:italic}
+.facts{font-family:var(--mono);font-size:12px;line-height:2.3;color:var(--dim);border-left:1px solid var(--line);padding-left:22px}
+.facts b{color:var(--ink)}
+.wave{height:34px;margin-top:28px;border-radius:8px;background:repeating-linear-gradient(90deg,var(--lav) 0 2px,transparent 2px 8px);opacity:.45}
+.wave.live{animation:wave 1.1s ease-in-out infinite alternate}
+@keyframes wave{from{opacity:.25}to{opacity:.7}}
+.wave-cap{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--dim);margin-top:8px}
+/* --- works: interactive discography.
+   Alt 1's rows + Alt 2's chapters (roman numerals) + Alt 3's chapter
+   markers — but vertical, scannable, one idea per row. NO horizontal
+   scroll anywhere: the Alt 3 undiscoverable-scroll critique is fixed
+   by removing the horizontal strip entirely. --- */
+.chapter{font-family:var(--serif);font-style:italic;font-size:26px;margin:38px 0 4px}
+.chapter span{font-family:var(--mono);font-style:normal;font-size:11px;color:var(--pink);letter-spacing:.2em;margin-right:10px}
+.chapter small{display:block;font-family:var(--body);font-style:normal;font-size:13px;color:var(--dim);margin-top:4px}
+.witem{border-bottom:1px solid var(--line)}
+.wrow{display:flex;gap:14px;align-items:center;width:100%;background:transparent;border:0;color:var(--ink);padding:15px 6px;cursor:pointer;text-align:left}
+.wrow:hover{background:var(--panel);border-radius:8px}
+.wrow .wt{flex:1;min-width:0}
+.wrow .wt b{display:block;font-family:var(--serif);font-size:19px;font-weight:600}
+.wrow .wt span{font-size:12px;color:var(--dim)}
+.wrow .dur{font-family:var(--mono);font-size:11px;color:var(--dim);white-space:nowrap}
+.wrow .tag{font-family:var(--mono);font-size:9px;letter-spacing:.14em;border:1px solid var(--lav);color:var(--lavb);padding:4px 8px;border-radius:999px;white-space:nowrap}
+.wrow .chev{font-family:var(--mono);font-size:12px;color:var(--dim);transition:transform .25s}
+.witem.open .wrow .chev{transform:rotate(90deg)}
+.wdetail{display:none;padding:4px 6px 18px 58px;color:var(--dim);font-size:13px;line-height:1.65}
+.witem.open .wdetail{display:block}
+.wdetail .meta{font-family:var(--mono);font-size:11px;line-height:2;margin:8px 0}
+.wdetail .btn{padding:10px 16px;font-size:13px}
+.wempty{padding:18px 6px;color:var(--dim);font-size:13px;line-height:1.65;border-bottom:1px solid var(--line)}
+.wempty a{color:var(--pink);font-weight:700}
+/* --- selected works (Rev 7): Alt 3 Scene 02 storyboard grafted into
+   Alt 4's language — horizontal film frames with sprocket holes, but
+   Fraunces italic titles, one panel style, pink accent, Ethereal
+   Dreamy gradients. Structure from Alt 3, skin from Alt 4. Shows ONLY
+   featured works (admin CMS is_featured; the section hides when none
+   are featured — old homepage behaviour). Scroll affordance: labelled
+   bar + arrow buttons that scroll the strip + progress track + the
+   next frame peeking at the edge (owner's Alt 3 undiscovered-scroll
+   critique, answered). --- */
+.board-bar{display:flex;align-items:center;gap:14px;margin:24px 0 12px}
+.board-bar .bb-label{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--dim)}
+.board-bar .bb-label b{color:var(--pink)}
+.board-bar .bb-nav{margin-left:auto;display:flex;gap:8px;flex:none}
+.bb-btn{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-size:15px;line-height:1}
+.bb-btn:hover{border-color:var(--pink);color:var(--pink)}
+.board{display:flex;gap:16px;overflow-x:auto;padding:4px 4px 14px;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:var(--pink) var(--panel2)}
+.board::-webkit-scrollbar{height:6px}
+.board::-webkit-scrollbar-thumb{background:var(--pink);border-radius:99px}
+.board::-webkit-scrollbar-track{background:var(--panel2);border-radius:99px}
+.frame{flex:0 0 360px;scroll-snap-align:start;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.frame .film{height:190px;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 24px}
+.frame .film::before,.frame .film::after{content:"";position:absolute;left:0;right:0;height:14px;background:repeating-linear-gradient(90deg,var(--bg) 0 12px,transparent 12px 24px)}
+.frame .film::before{top:0}.frame .film::after{bottom:0}
+.frame .film span{font-family:var(--serif);font-style:italic;font-weight:600;font-size:34px;line-height:1.12;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.frame .g1{background:linear-gradient(135deg,#6e3acc,#2a1c3a)}
+.frame .g2{background:linear-gradient(135deg,#d81b60,#462e52)}
+.frame .g3{background:linear-gradient(135deg,#3a2a4d,#4a6fa5)}
+.frame .fb{padding:16px 18px 18px}
+.frame .fb .cat{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--pink);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.frame .feat{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:#fff;background:#d81b60;padding:3px 8px;border-radius:999px}
+.frame .fb b{font-family:var(--serif);font-size:21px;font-weight:600;display:block;margin-top:8px}
+.frame .fb p{font-size:13px;color:var(--dim);line-height:1.55;margin-top:5px}
+.frame .fb .frow{display:flex;align-items:center;gap:14px;margin-top:14px}
+.frame .fb .frow a{color:var(--pink);font-weight:700;font-size:13px}
+.board-progress{height:4px;background:var(--panel2);border-radius:99px;overflow:hidden;margin-top:2px}
+.board-progress i{display:block;height:100%;width:12%;background:linear-gradient(90deg,var(--vio),var(--pink));border-radius:99px;transition:width .2s ease}
+.wrow .tag.feat{border-color:#d81b60;color:#fff;background:#d81b60}
+/* --- services (Rev 7): Alt 3 Scene 03 sticky card stack grafted into
+   Alt 4's language — cards pin at top:84px (under the 60px topbar) and
+   arrive over each other on scroll, but Fraunces numerals/titles, one
+   panel style, pink accent. The card face carries description +
+   deliverables + price + drawer CTA: the stack is the interaction now,
+   so row expansion retires; no content is lost. --- */
+.stack{position:relative;margin-top:26px}
+.scard{position:sticky;top:84px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:26px 28px;margin-bottom:16px;display:grid;grid-template-columns:80px 1fr auto;gap:20px;align-items:center;box-shadow:0 -14px 44px rgba(0,0,0,.35)}
+.scard .no{font-family:var(--serif);font-size:52px;color:transparent;-webkit-text-stroke:1.5px var(--lav);line-height:1}
+.scard h3{font-family:var(--serif);font-size:clamp(23px,2.8vw,30px);font-weight:600}
+.scard p{color:var(--dim);font-size:13.5px;line-height:1.6;margin-top:6px;max-width:62ch}
+.scard .deliv{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:10px;line-height:1.7}
+.scard .deliv b{color:var(--ink)}
+.scard .cta{margin-top:12px}
+.scard .cta a{color:var(--pink);font-weight:700;font-size:13.5px}
+.scard .pr{font-family:var(--mono);font-size:10px;color:var(--pink);text-align:right;line-height:1.8;white-space:nowrap}
+.scard .pr b{display:block;font-size:11px}
+.scard.bundle{border-color:var(--hot)}
+.scard.bundle .no{color:var(--hot);-webkit-text-stroke:0}
+/* --- team: portrait triptych. Alt 1's mixer meter becomes ONE thin level
+   line per producer (tag count as a level, not a meter forest); Alt 2's
+   spreads become one airy row — three people, equal weight, room to breathe. --- */
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(16px,2.5vw,28px);margin-top:30px}
+.person{padding:28px 22px;text-align:center;transition:transform .25s ease}
+.person:hover{transform:translateY(-4px)}
+.person img{width:120px;height:120px;border-radius:50%;object-fit:cover;border:3px solid var(--lav)}
+.person h3{font-family:var(--serif);font-size:30px;margin:14px 0 2px}
+.person .role{font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--pink)}
+.person .lvl{height:4px;border-radius:99px;background:var(--panel2);margin:16px auto 10px;max-width:150px;overflow:hidden}
+.person .lvl i{display:block;height:100%;background:linear-gradient(90deg,var(--vio),var(--pink))}
+.person .tags{font-size:12px;color:var(--dim);line-height:1.8}
+.person .bio{font-size:12px;color:var(--dim);font-style:italic;margin-top:10px;line-height:1.6}
+/* --- track order: ONE lookup card, not a queue table (decluttered Alt 1) --- */
+.track-card{max-width:640px;margin:26px auto 0;padding:26px;text-align:left}
+.track-card label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--dim);margin-bottom:6px}
+.track-card .lookup{display:flex;gap:10px}
+.track-card input{flex:1;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:13px 14px;font:400 14px var(--mono)}
+.track-result{margin-top:20px;border-top:1px solid var(--line);padding-top:18px}
+.track-result .rid{font-family:var(--mono);font-size:13px}
+.track-result .bar{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden;margin:12px 0 8px}
+.track-result .bar i{display:block;height:100%;width:72%;background:linear-gradient(90deg,var(--vio),var(--pink))}
+.track-result .st{font-family:var(--mono);font-size:11px;color:var(--dim)}
+.track-note{font-size:12px;color:var(--dim);margin-top:16px;line-height:1.6;text-align:center}
+/* --- freebies: vinyl singles (Alt 2's 7-inch, kept round, kept playful —
+   but now they PLAY: each single drives the bottom player) --- */
+.singles{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(14px,2.5vw,24px);margin-top:28px}
+.single{border-radius:50% 50% 12px 12px;padding:30px 18px 20px;text-align:center}
+.single .hole{width:44px;height:44px;border-radius:50%;background:var(--hot);color:#fff;border:0;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px}
+.single b{font-family:var(--serif);font-size:18px;display:block}
+.single span{font-size:12px;color:var(--dim);line-height:1.6;display:block;margin-top:4px}
+.single .swave{height:20px;margin-top:12px;border-radius:6px;background:repeating-linear-gradient(90deg,var(--lav) 0 2px,transparent 2px 6px);opacity:.4}
+.catline{font-family:var(--mono);font-size:12px;line-height:2.4;color:var(--dim);margin-top:26px}
+.catline b{color:var(--pink)}
+.lic2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}
+.lic2 div{padding:24px}
+.lic2 h3{font-family:var(--serif);font-size:24px;margin-bottom:8px}
+.lic2 p{color:var(--dim);font-size:13px;line-height:1.65}
+.lic2 p::first-letter{font-family:var(--serif);font-size:28px;color:var(--pink)}
+/* --- commission: split sheet. Same panel style as every other section —
+   no dashed coupon, no export dialog frame: the form IS the section. --- */
+.com-grid{display:grid;grid-template-columns:300px 1fr;gap:18px;margin-top:26px;align-items:start}
+.com-side{padding:24px}
+.com-side h3{font-family:var(--serif);font-size:24px;margin-bottom:12px}
+.com-side ol{margin-left:18px;color:var(--dim);font-size:13px;line-height:2.1}
+.com-side ol b{color:var(--ink)}
+.com-side .facts2{font-family:var(--mono);font-size:11px;line-height:2.1;color:var(--dim);border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+.com-side .facts2 b{color:var(--ink)}
+.com-form{padding:26px}
+.com-form label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.15em;color:var(--dim);margin:13px 0 5px}
+.com-form input,.com-form select,.com-form textarea{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:12px 13px;font:400 14px var(--body)}
+.com-form .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.reqid{font-family:var(--mono);font-size:12px;border:1px dashed var(--lav);border-radius:8px;padding:11px 12px;margin-top:16px;line-height:1.6}
+.reqid b{color:var(--pink)}
+/* commission section CTA panel (Rev 1): the inline form moved into the
+   drawer; this panel is the section's way in, same panel language. */
+.com-cta{padding:26px}
+.com-cta h3{font-family:var(--serif);font-size:24px;margin-bottom:10px}
+.com-cta p{color:var(--dim);font-size:13px;line-height:1.65}
+.com-cta .btn{margin-top:16px}
+/* --- faq + footer --- */
+.faq details{border-bottom:1px solid var(--line);padding:18px 0}
+.faq summary{cursor:pointer;font-family:var(--serif);font-size:clamp(20px,2.4vw,26px);font-weight:600}
+.faq p{color:var(--dim);font-size:14px;line-height:1.65;margin-top:10px;max-width:68ch}
+footer{border-top:1px solid var(--line);padding:44px clamp(18px,5vw,72px) 120px;text-align:center}
+footer .word{font-family:var(--serif);font-weight:600;font-size:clamp(44px,9vw,96px);line-height:1;letter-spacing:.02em}
+footer .word em{color:var(--hot);font-style:italic}
+footer .fine{color:var(--dim);font-size:12px;line-height:1.8;margin-top:16px}
+footer .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e}
+/* --- player: persistent bottom bar (Alt 2's footer-bar concept, restyled).
+   ONE player for the whole site; every play button drives it. --- */
+.player{position:fixed;left:0;right:0;bottom:0;height:64px;z-index:80;background:var(--bg2);border-top:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 clamp(14px,2.5vw,28px)}
+.player .play{width:42px;height:42px;border-radius:50%;background:var(--hot);color:#fff;border:0;font-size:15px;cursor:pointer;flex:none}
+.player .tt{font-family:var(--serif);font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.player .tt small{display:block;font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.16em}
+.player .seek{flex:1;height:6px;background:var(--panel2);border-radius:99px;position:relative;overflow:hidden;min-width:60px}
+.player .seek i{position:absolute;left:0;top:0;bottom:0;width:0%;background:linear-gradient(90deg,var(--vio),var(--pink))}
+.player .tm{font-family:var(--mono);font-size:11px;color:var(--dim);white-space:nowrap}
+.player .vu{margin:0;height:20px}
+@media(max-width:900px){
+ .topbar nav{display:none}
+ .burger{display:block;margin-left:auto}
+ .studio-grid,.com-grid{grid-template-columns:1fr}
+ .trio,.singles,.lic2{grid-template-columns:1fr}
+ .sec .ghost{display:none}
+ .facts{border-left:0;padding-left:0}
+}
+@media(max-width:640px){
+ .topbar .brand small{display:none}
+ .topbar .tb-actions{display:none}
+ .mmenu .m-btn{display:block}
+ .strip .clips{flex-wrap:wrap}
+ .clip{flex:1 1 44%}
+ .strip .playhead{display:none}
+ .frame{flex-basis:300px}
+ .frame .film{height:160px}
+ .scard{grid-template-columns:52px 1fr;top:76px;padding:20px;gap:14px}
+ .scard .no{font-size:38px}
+ .scard .pr{grid-column:2;text-align:left}
+ .com-form .row{grid-template-columns:1fr}
+ .player .vu,.player .tm{display:none}
+ .player .tt small{display:none}
+ .wrow .tag{display:none}
+ .wdetail{padding-left:52px}
+}
+@media(prefers-reduced-motion:reduce){.vu.live i,.strip .playhead i,.wave.live,.hero-banner img{animation:none}.rv,.hero .rvh{opacity:1;transform:none;transition:none}}
+/* ============================================================
+   SHELL ADDITIONS (implementation, not in mockup)
+   Tabbed views (owner 2026-12-11): Studio view holds hero +
+   Studio intro + Selected Works + Services + Commission flow;
+   Works / Team / Track / Freebies / FAQ / License
+   are separate views. Live feature hooks keep their live IDs.
+   ============================================================ */
+main{padding:0 0 130px}
+.hero{margin-top:0}
+.page-view[hidden]{display:none!important}
+.view-pad{padding-top:60px}
+.sec{scroll-margin-top:76px}
+.skip-link{position:fixed;left:12px;top:-60px;z-index:300;background:var(--hot);color:#fff;padding:10px 16px;border-radius:8px;font-weight:700;transition:top .2s}
+.skip-link:focus{top:12px}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.slot{border:1px dashed var(--lav);border-radius:12px;padding:22px;margin-top:26px;color:var(--dim);font-family:var(--mono);font-size:11px;letter-spacing:.08em;line-height:1.9}
+.slot b{color:var(--pink)}
+/* gate states */
+.gate{transition:opacity .36s ease}
+.gate.is-leaving{opacity:0;pointer-events:none}
+.gate .gate-loading{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--dim);margin-top:14px}
+.gate:not(.is-ready) .gate-actions{opacity:.35;pointer-events:none}
+.gate .gate-actions{transition:opacity .3s}
+/* contact pop uses live IDs; hidden attr controls it */
+.contact-pop{display:block}
+.contact-pop[hidden]{display:none}
+.contact-pop a[hidden]{display:none}
+#contactWidget{position:static}
+#contactWidget.is-hidden{transform:none;opacity:1;pointer-events:auto} /* contact now lives in navbar: floating-widget auto-hide no longer applies */
+/* status dot colours by CMS status (live behaviour) */
+.hero .status .dot,footer .dot{background:#8a7a9e}
+[data-status="open"] .dot{background:#22c55e}
+[data-status="limited"] .dot{background:#f59e0b}
+[data-status="waitlist"] .dot{background:#b87bd8}
+[data-status="closed"] .dot{background:#ef4444}
+/* drawer real form (live fields) */
+.drawer .com-form{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.drawer .field{display:grid;gap:5px;align-content:start}
+.drawer .field.wide,.drawer .form-note{grid-column:1/-1}
+.drawer .field label{margin:13px 0 0}
+.drawer .field small{color:var(--dim);font-size:11px;line-height:1.5}
+.drawer select option{background:var(--panel);color:var(--ink)}
+.drawer .form-note{color:var(--dim);font-size:12px;line-height:1.65;margin-top:16px}
+.drawer .status{color:var(--dim);font-size:12.5px;line-height:1.6;margin-top:10px;min-height:1.2em}
+.drawer .commission-form-foot{display:block;color:var(--dim);font-size:11.5px;line-height:1.6;margin-top:8px}
+.drawer #submitCommission{width:100%;margin-top:16px}
+.drawer .d-intro{color:var(--dim);font-size:13px;line-height:1.65;margin-bottom:12px}
+.drawer .d-policy{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:14px 0 4px;background:var(--panel2)}
+.drawer .d-policy strong{font-family:var(--serif);font-size:18px}
+.drawer .d-policy ul{margin:8px 0 0 18px;color:var(--dim);font-size:12.5px;line-height:1.9}
+@media(max-width:640px){.drawer .com-form{grid-template-columns:1fr}}
+/* commission-cms.js dynamic fields + terms (classes created by live JS) */
+.cms-dynamic-fields{display:contents}
+.cms-dynamic-field-hint{color:var(--dim);font-size:11px}
+.cms-dynamic-checkbox{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.cms-dynamic-checkbox input{width:auto;margin-top:3px}
+.cms-terms-acceptance{margin-top:16px}
+.cms-terms-row{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:var(--dim);line-height:1.6}
+.cms-terms-row input{width:auto;margin-top:3px}
+.cms-terms-read{background:none;border:0;color:var(--pink);font-weight:700;cursor:pointer;padding:0;font-size:12.5px}
+.cms-terms-dialog,.cms-service-dialog,.producer-profile-dialog,.modal{width:min(640px,calc(100% - 28px));max-height:86vh;overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:26px}
+.cms-terms-dialog::backdrop,.cms-service-dialog::backdrop,.producer-profile-dialog::backdrop,.modal::backdrop{background:rgba(8,4,14,.6)}
+.cms-terms-close,.cms-service-dialog-close,.producer-profile-close,.modal .close{float:right;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.cms-terms-content{color:var(--dim);font-size:13.5px;line-height:1.75;margin-top:12px}
+.cms-terms-version{font-family:var(--mono);font-size:11px;color:var(--pink);letter-spacing:.14em}
+.cms-service-dialog-art img{width:100%;border-radius:12px}
+.cms-service-dialog-price{font-family:var(--mono);color:var(--pink);margin:10px 0}
+.cms-service-dialog-description{color:var(--dim);line-height:1.7;font-size:14px}
+.cms-service-options{margin-top:18px}
+.cms-service-options h4{font-family:var(--serif);font-size:20px;margin-bottom:8px}
+.cms-service-option-list{display:grid;gap:8px}
+.cms-service-option{border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.cms-service-option-top{display:flex;justify-content:space-between;gap:12px}
+.cms-meta-list{color:var(--dim);font-size:13px;line-height:2;margin-left:18px}
+.cms-service-dialog-cta{display:inline-block;margin-top:18px;background:var(--hot);color:#fff;padding:12px 20px;border-radius:8px;font-weight:700}
+.cms-service-dialog-note{color:var(--dim);font-size:13px;margin-top:14px}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.24em;color:var(--pink)}
+/* services grid (public-cms.js renderCmsServices target) */
+.service-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:26px}
+.service-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px}
+.service-card[hidden]{display:none}
+.service-card h3{font-family:var(--serif);font-size:23px;font-weight:600;margin:8px 0 6px}
+.service-card p{color:var(--dim);font-size:13px;line-height:1.65}
+.service-art{height:90px;border-radius:8px;background:linear-gradient(135deg,var(--vio),var(--panel2));overflow:hidden}
+.service-art img{width:100%;height:100%;object-fit:cover}
+.service-card .starting{display:block;font-family:var(--mono);font-size:11px;color:var(--pink);margin-top:12px;letter-spacing:.1em}
+.cms-service-details-button{margin-top:14px;background:transparent;border:1px solid var(--lav);color:var(--ink);padding:10px 16px;border-radius:8px;font-weight:700;cursor:pointer}
+.service-request{display:inline-block;margin-top:14px;margin-left:10px;color:var(--pink);font-weight:700;font-size:13.5px}
+.cms-services-empty{color:var(--dim)}
+/* producer profile dialog (producer-profile.js) */
+.producer-profile-header{display:flex;gap:18px;align-items:center}
+.producer-profile-avatar{width:84px;height:84px;border-radius:50%;overflow:hidden;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:34px;flex:none}
+.producer-profile-avatar img{width:100%;height:100%;object-fit:cover}
+.producer-profile-eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--pink)}
+.producer-profile-name{font-size:34px}
+.producer-profile-role{color:var(--dim);font-size:13px}
+.producer-profile-bio{color:var(--dim);line-height:1.75;margin-top:18px;font-size:14px}
+.producer-profile-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.producer-profile-tags span{border:1px solid var(--lav);color:var(--lavb);border-radius:999px;padding:5px 12px;font-size:12px}
+.producer-profile-works{margin-top:22px}
+.producer-profile-works h3{font-family:var(--serif);font-size:22px;margin-bottom:10px}
+.producer-profile-work{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.producer-profile-work small{display:block;color:var(--dim)}
+.producer-profile-work em{color:var(--pink);font-style:normal;font-weight:700;font-size:13px;white-space:nowrap}
+.producer-profile-actions{margin-top:20px}
+.producer-profile-actions a{color:var(--pink);font-weight:700}
+/* player bar live controls */
+.player{transition:transform .35s ease}
+.player.is-hidden{transform:translateY(110%)} /* live dock auto-hide, preserved */
+.player .p-cover{width:42px;height:42px;border-radius:8px;object-fit:cover;flex:none;background:var(--panel2)}
+.player .p-btn{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;flex:none;font-size:14px}
+.player .p-btn:disabled,.player .play:disabled{opacity:.4;cursor:default}
+.player input[type=range]{accent-color:var(--hot)}
+.player .seek-input{flex:1;min-width:60px}
+.player .vol{display:flex;align-items:center;gap:6px;flex:none}
+.player .vol input{width:72px}
+.player .vol-val{font-family:var(--mono);font-size:10px;color:var(--dim);width:34px}
+.player .p-empty{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--dim);white-space:nowrap}
+.player canvas.vu-canvas{width:64px;height:22px;flex:none}
+@media(max-width:900px){.player .vol,.player canvas.vu-canvas{display:none}}
+@media(max-width:640px){.player .p-cover,.player .p-empty{display:none}.player{gap:9px}}
+/* success dialog */
+.success-dialog{text-align:center}
+.success-mark{font-size:34px;color:var(--hot)}
+.success-copy{color:var(--dim);line-height:1.7;margin-top:10px}
+.success-id-panel{border:1px dashed var(--lav);border-radius:12px;padding:16px;margin:18px 0;display:grid;gap:6px}
+.success-id-panel .mono{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--dim)}
+.success-id-panel strong{font-family:var(--mono);font-size:17px;color:var(--pink);word-break:break-all}
+.success-id-panel button{justify-self:center;background:transparent;border:1px solid var(--lav);color:var(--ink);border-radius:8px;padding:8px 16px;cursor:pointer;font-weight:700}
+.success-status,.success-followup{color:var(--dim);font-size:13.5px;line-height:1.7}
+.modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.modal .help{color:var(--dim);font-size:13px;line-height:1.65;margin-top:10px}
+.modal-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.modal .quiet{background:transparent;border:1px solid var(--line);color:var(--ink);padding:12px 18px;border-radius:8px;cursor:pointer;font-weight:700}
+.modal .status{color:var(--dim);font-size:13px;margin-top:10px}
+/* track result hooks */
+.track-result{text-align:left}
+.track-result-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.track-status-pill{font-family:var(--mono);font-size:11px;letter-spacing:.12em;border:1px solid var(--pink);color:var(--pink);border-radius:999px;padding:6px 13px}
+.track-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin-top:18px}
+.track-meta span{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--dim);display:block}
+.track-steps{display:grid;gap:0;margin-top:12px}
+.track-step{display:flex;gap:14px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line);color:var(--dim)}
+.track-step i{font-family:var(--mono);font-style:normal;font-size:11px;width:28px;flex:none}
+.track-step b{flex:1;color:var(--ink);font-size:14px}
+.track-step small{font-family:var(--mono);font-size:10.5px}
+.track-step.is-current b{color:var(--pink)}
+.track-step.is-done i{color:#22c55e}
+.track-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.track-resource-link{color:var(--pink);font-weight:700}
+.track-message{color:var(--pink);font-size:13.5px;margin-top:16px;min-height:1.3em;text-align:center}
+.track-help{display:flex;gap:14px;max-width:640px;margin:22px auto 0;color:var(--dim);font-size:13px;line-height:1.65}
+.track-production-update{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.track-production-update small{color:var(--dim);font-family:var(--mono);font-size:10.5px}
+/* freebies rows (live render hooks) */
+.freebie-row{display:grid;grid-template-columns:1fr auto;gap:8px 20px;padding:20px 0;border-bottom:1px solid var(--line)}
+.freebie-meta{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--pink);display:flex;gap:12px}
+.freebie-date{color:var(--dim)}
+.freebie-row h3{font-family:var(--serif);font-size:23px;margin:6px 0 2px}
+.freebie-artist{color:var(--dim);font-size:13px}
+.freebie-preview{grid-column:1/-1}
+.freebie-preview audio{width:min(420px,100%)}
+.freebie-actions{display:flex;gap:16px;align-items:center}
+.freebie-actions a{color:var(--pink);font-weight:700;font-size:13.5px}
+.freebie-coming,.freebie-placeholder-status{font-family:var(--mono);font-size:11px;color:var(--dim)}
+.freebie-usage{grid-column:1/-1;color:var(--dim);font-size:13px;line-height:1.7}
+.freebie-usage summary{cursor:pointer;color:var(--ink);font-weight:700}
+/* footer link columns (live footer functions) */
+.foot-cols{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;margin-top:26px;text-align:left}
+.foot-cols h3{font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--pink);margin-bottom:10px}
+.foot-cols a{display:block;color:var(--dim);font-size:13.5px;line-height:2.1}
+.foot-cols a:hover{color:var(--ink)}
+/* reveal (site-enhancements.js) */
+.js-reveal [data-reveal]{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+.js-reveal [data-reveal].is-visible{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.player,.gate,.drawer,.backdrop{transition:none}html{scroll-behavior:auto}}
+
+/* ============================================================
+   SECTIONS ADDITIONS (Task B implementation)
+   ============================================================ */
+.sub-block{margin-top:56px;scroll-margin-top:76px}
+.sub-h{font-family:var(--serif);font-weight:600;font-size:clamp(26px,3.4vw,38px);line-height:1.1}
+.sub-h em{color:var(--hot);font-style:italic}
+.avatar-strip{display:flex;gap:14px;margin-top:26px;flex-wrap:wrap}
+.pv-team-avatar{display:flex;flex-direction:column;align-items:center;gap:6px;background:transparent;border:0;cursor:pointer;color:var(--ink);font:700 13px var(--body)}
+.pv-team-avatar img{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid var(--lav)}
+.avatar-cap{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--dim);margin-top:12px}
+.avatar-cap a{color:var(--pink)}
+.home-faq details{border-bottom:1px solid var(--line);padding:14px 0}
+.home-faq summary{cursor:pointer;font-family:var(--serif);font-size:20px;font-weight:600}
+.home-faq p{color:var(--dim);font-size:14px;line-height:1.65;margin-top:8px;max-width:68ch}
+.cta-band{margin-top:44px;padding:30px;text-align:center}
+.cta-band h3{font-family:var(--serif);font-size:clamp(24px,3vw,34px);font-weight:600}
+.cta-band p{color:var(--dim);margin:8px 0 18px;font-size:14px}
+.steps{list-style:none;margin-top:22px;display:grid;gap:0}
+.steps li{display:grid;grid-template-columns:minmax(220px,340px) 1fr;gap:18px;padding:16px 6px;border-bottom:1px solid var(--line)}
+.steps b{font-family:var(--serif);font-size:19px;font-weight:600}
+.steps span{color:var(--dim);font-size:13.5px;line-height:1.65}
+.credits-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+.credit-card{padding:22px}
+.credit-card b{font-family:var(--serif);font-size:21px;display:block;margin:8px 0 4px}
+.credit-card span{color:var(--dim);font-size:13px}
+.catline a{color:var(--pink);font-weight:700;margin-right:14px}
+.not-sure{border-top:1px solid var(--line);margin-top:22px;padding-top:18px}
+.not-sure p{margin-top:8px}
+.not-sure .btn{margin-top:14px}
+/* services stack: CMS-rendered cards (public-cms.js) in the same stack */
+.service-grid.stack{display:block}
+.service-grid.stack .service-card{position:sticky;top:84px;margin-bottom:16px;box-shadow:0 -14px 44px rgba(0,0,0,.35)}
+.service-grid.stack .service-card.cms-service-card{display:grid;grid-template-columns:80px 1fr auto;gap:20px;align-items:center;padding:26px 28px}
+.service-grid.stack .service-art{display:none}
+.service-grid.stack .service-art.has-cms-art{display:block;grid-column:1;grid-row:1/span 4;height:100%;min-height:110px}
+.service-grid.stack .cms-service-card .eyebrow{grid-column:2}
+.service-grid.stack .cms-service-card h3{grid-column:2;font-size:clamp(23px,2.8vw,30px);margin:0}
+.service-grid.stack .cms-service-card .cms-service-summary{grid-column:2;max-width:62ch}
+.service-grid.stack .cms-service-card .starting{grid-column:3;grid-row:1/span 4;text-align:right;margin-top:0}
+.service-grid.stack .cms-service-card .deliv{grid-column:2}
+.service-grid.stack .cms-service-card .scard-actions{grid-column:2;display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.service-grid.stack .cms-service-details-button{margin-top:0}
+.service-grid.stack .service-request{margin:0}
+.scard .starting{display:block;font-family:var(--mono);font-size:11px;color:var(--pink);letter-spacing:.1em;line-height:1.8}
+.scard .cta a{color:var(--pink);font-weight:700;font-size:13.5px}
+/* works filters + featured */
+#portfolioFilters{margin-top:26px;display:grid;gap:12px}
+.portfolio-filter-links{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.filter-label{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--dim);margin-right:4px}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:999px;padding:8px 15px;font:700 12.5px var(--body);cursor:pointer}
+.chip:hover{color:var(--ink);border-color:var(--lav)}
+.chip.on{background:var(--hot);border-color:var(--hot);color:#fff}
+.featured-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:18px}
+.featured-card{overflow:hidden}
+.featured-card .film{height:150px;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 20px}
+.featured-card .film::before,.featured-card .film::after{content:"";position:absolute;left:0;right:0;height:14px;background:repeating-linear-gradient(90deg,var(--bg) 0 12px,transparent 12px 24px)}
+.featured-card .film::before{top:0}.featured-card .film::after{bottom:0}
+.featured-card .film span{font-family:var(--serif);font-style:italic;font-weight:600;font-size:27px;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.featured-card .fb{padding:16px 18px 18px}
+.featured-card .fb b{font-family:var(--serif);font-size:20px;display:block;margin-top:6px}
+.featured-card .fb p{font-size:13px;color:var(--dim);line-height:1.55;margin-top:5px}
+.frame .film img,.featured-card .film img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.frame .film span,.featured-card .film span{position:relative;z-index:1}
+.wdetail video{width:min(560px,100%);border-radius:12px;margin:10px 0;display:block;background:#000}
+.wdetail .credits-line{font-family:var(--mono);font-size:11px;line-height:2}
+#portfolioProducerEmpty{margin-top:22px}
+#portfolioProducerEmpty h3{font-family:var(--serif);font-size:24px}
+#portfolioProducerEmpty p{color:var(--dim);margin-top:8px;line-height:1.65}
+/* team cards are buttons into producer modal */
+.team-card{cursor:pointer;text-align:center}
+.team-avatar img{width:120px;height:120px;border-radius:50%;object-fit:cover;border:3px solid var(--lav)}
+.team-card .role{font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--pink)}
+/* freebies singles */
+#freebiesGrid.singles{margin-top:28px}
+.single .single-actions{display:flex;flex-direction:column;gap:8px;margin-top:14px;align-items:center}
+.single .single-actions a{color:var(--pink);font-weight:700;font-size:13.5px}
+.single .freebie-usage{text-align:left;margin-top:14px}
+.single .hole.playing{background:var(--vio)}
+#freebiesListHead{margin-top:26px;display:flex;gap:14px}
+/* selected hidden until featured exist */
+#selected[hidden]{display:none}
+@media(max-width:900px){.credits-grid{grid-template-columns:1fr}.steps li{grid-template-columns:1fr;gap:4px}}
+@media(max-width:640px){
+ .service-grid.stack .service-card{top:76px}
+ .service-grid.stack .service-card.cms-service-card{grid-template-columns:52px 1fr;padding:20px;gap:14px}
+ .service-grid.stack .cms-service-card .starting{grid-column:2;grid-row:auto;text-align:left}
+ .service-grid.stack .service-art.has-cms-art{display:none}
+}
+.service-grid.stack .no{font-family:var(--serif);font-size:52px;color:transparent;-webkit-text-stroke:1.5px var(--lav);line-height:1}
+.service-grid.stack .bundle .no{color:var(--hot);-webkit-text-stroke:0}
+@media(max-width:640px){.service-grid.stack .no{font-size:38px}}
+.featured-card .film.g1{background:linear-gradient(135deg,#6e3acc,#2a1c3a)}
+.featured-card .film.g2{background:linear-gradient(135deg,#d81b60,#462e52)}
+.featured-card .film.g3{background:linear-gradient(135deg,#3a2a4d,#4a6fa5)}
+
+/* --- CR fix round: catalog row sibling buttons, video embed, freebies edge tab --- */
+.wrow{cursor:default}
+.wexpand{display:flex;gap:14px;align-items:center;flex:1;min-width:0;background:transparent;border:0;color:inherit;padding:0;cursor:pointer;text-align:left;font:inherit}
+.wdetail .video-frame,.featured-card .video-frame{aspect-ratio:16/9;width:min(560px,100%);margin:10px 0;border-radius:12px;overflow:hidden;background:#000}
+.featured-card .video-frame{width:100%}
+.wdetail .video-frame iframe,.featured-card .video-frame iframe{width:100%;height:100%;border:0;display:block}
+/* legacy a.service-request (injected by live site-enhancements.js) is a
+   duplicate of each card's own drawer CTA with a stale preselect order;
+   alt4-sections.js removes it from the DOM — this keeps it invisible and
+   unfocusable in the window before removal (and if that script fails) */
+[data-services-grid] .service-card a.service-request{display:none}
+/* owner 2026-12-11: edge tab on the LEFT edge, mirrored placement —
+   peek slice is the tab's right end, so the icon sits there, label to
+   its left; tab widened so label+icon fit without overflow */
+.freebies-edge-tab{position:fixed;z-index:45;top:54%;left:0;display:flex;align-items:center;justify-content:space-between;gap:14px;width:190px;height:46px;padding:0 13px 0 17px;border:1px solid rgba(255,255,255,.45);border-left:0;border-radius:0 15px 15px 0;background:linear-gradient(255deg,#a96abc,#d16eaa 72%,#e986b4);color:#fff;text-decoration:none;box-shadow:-10px 10px 28px rgba(138,73,135,.2);transform:translateX(calc(-100% + 46px));transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease,opacity .28s ease,visibility 0s}
+.freebies-edge-tab:hover,.freebies-edge-tab:focus-visible{transform:translateX(0);box-shadow:-13px 13px 32px rgba(138,73,135,.3)}
+.freebies-edge-label{opacity:0;transform:translateX(7px);color:#fff;font:800 .66rem/1 var(--body);letter-spacing:.1em;white-space:nowrap;transition:opacity .2s ease,transform .2s ease}
+.freebies-edge-tab:hover .freebies-edge-label,.freebies-edge-tab:focus-visible .freebies-edge-label{opacity:1;transform:translateX(0)}
+.freebies-edge-icon{display:grid;place-items:center;flex:0 0 23px;width:23px;height:23px;border:1px solid rgba(255,255,255,.5);border-radius:50%;color:#fff;font-size:1rem}
+/* visibility:hidden (delayed until the fade/slide finishes) removes the
+   hidden tab from keyboard tab order and the accessibility tree — opacity
+   alone left an invisible focus stop on the freebies view */
+html[data-active-view="freebies"] .freebies-edge-tab{opacity:0;pointer-events:none;transform:translateX(-100%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease,opacity .28s ease,visibility 0s linear .28s}
+@media(max-width:640px){.freebies-edge-tab{top:auto;bottom:28%;width:186px;height:44px;transform:translateX(calc(-100% + 38px))}.freebies-edge-icon{flex-basis:25px;width:25px;height:25px}html[data-active-view="freebies"] .freebies-edge-tab{transform:translateX(-100%)}}
+@media(prefers-reduced-motion:reduce){.freebies-edge-tab,html[data-active-view="freebies"] .freebies-edge-tab{transition:none}}
