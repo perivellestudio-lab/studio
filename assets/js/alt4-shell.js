@@ -684,7 +684,7 @@
     var empty = $("#freebiesEmpty"), title = $("#freebiesEmptyTitle"), text = $("#freebiesEmptyText");
     if (empty && title && text && !title.textContent) {
       title.textContent = "Your first free drop is waiting.";
-      text.textContent = "Add an MP3 release in Admin → Freebies to activate the preview and download controls.";
+      text.textContent = "The first free drop is on its way — check back soon.";
       empty.hidden = false;
     }
   };

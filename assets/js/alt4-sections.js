@@ -157,8 +157,8 @@
     var note = $("[data-strip-note]");
     if (!clips.length) {
       box.innerHTML = "";
-      if (note) note.textContent = "No playable clips yet — feature a work with audio in the admin CMS, or add a track in Admin → Audio Player, and this strip lights up. Nothing is invented to fill it.";
-      if (meta) meta.textContent = "AWAITING CMS AUDIO";
+      if (note) note.textContent = "No playable clips yet — new sounds are on the way. Check back soon.";
+      if (meta) meta.textContent = "COMING SOON";
       return;
     }
     if (note) note.textContent = "The cover says the name, the strip proves the sound. Press a clip: it drives the player bar below.";
@@ -314,11 +314,11 @@
       if (showEmpty) {
         var who = prods.filter(function (p) { return String(p.id) === filters.creator; })[0];
         $("#portfolioProducerEmptyTitle").textContent = who ? "No works credited to " + who.name + " yet." : "No works match this filter yet.";
-        $("#portfolioProducerEmptyText").textContent = "This fills from the CMS Works table as credits are added in the admin dashboard. Nothing is invented to fill it.";
+        $("#portfolioProducerEmptyText").textContent = "Credits will appear here as new works are released.";
       }
     }
     if (!works.length) {
-      box.innerHTML = '<p class="wempty">The catalogue is being updated in the admin CMS. Check back soon — or <a href="#commission-request" data-drawer-open>commission the first frame</a>.</p>';
+      box.innerHTML = '<p class="wempty">The catalogue is being updated. Check back soon — or <a href="#commission-request" data-drawer-open>commission the first frame</a>.</p>';
       return;
     }
     var html = "";
@@ -331,7 +331,7 @@
       html += inCat.length ? inCat.map(workRow).join("")
         : '<p class="wempty">No showcase work in this chapter yet' +
           (cat.name.toLowerCase() === "sound alerts" ? ' — the free alerts on the <a href="#freebies">freebies shelf</a> are the place to hear one' : "") +
-          ". This chapter fills from the CMS Works table; nothing is invented to fill it.</p>";
+          ". New works land here as they are released.</p>";
     });
     /* works whose category is not in the category list still show */
     var known = {}; cats.forEach(function (c) { known[String(c.id)] = true; });
@@ -475,7 +475,7 @@
           '<div class="team-info"><h3>' + esc(p.name) + '</h3><p class="eyebrow role">' + esc(clean(p.role).toUpperCase() || "MUSIC PRODUCER") + "</p></div>" +
           '<div class="lvl" aria-hidden="true"><i style="width:' + lvl + '%"></i></div>' +
           (tags.length ? '<p class="tags team-tags">' + tags.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join(" · ") + "</p>" : "") +
-          '<p class="bio team-bio">' + esc(clean(p.bio) || "PLACEHOLDER — biography lives in the CMS; not invented here.") + "</p></article>";
+          '<p class="bio team-bio">' + esc(clean(p.bio) || "Biography coming soon.") + "</p></article>";
       }).join("");
     }
     var strip = $("[data-avatar-strip]");
@@ -547,11 +547,11 @@
       if (listHead) listHead.hidden = false;
       empty.hidden = true;
     } else {
-      if (count) count.textContent = "03 PREVIEW SLOTS";
+      if (count) count.textContent = "";
       if (listHead) listHead.hidden = false;
       empty.hidden = false;
       emptyTitle.textContent = "Your first free drop is waiting.";
-      emptyText.textContent = "Add an MP3 release in Admin → Freebies to activate the preview and download controls.";
+      emptyText.textContent = "The first free drop is on its way — check back soon.";
     }
   };
 
