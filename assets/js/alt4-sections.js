@@ -192,12 +192,17 @@
     }).join("");
     updateBoardProgress();
   }
+  var boardRaf = 0;
   function updateBoardProgress() {
-    var board = $("[data-board]"), bar = $("[data-board-progress]");
-    if (!board || !bar) return;
-    var max = board.scrollWidth - board.clientWidth;
-    var pct = max > 0 ? 12 + (board.scrollLeft / max) * 88 : 100;
-    bar.style.width = pct + "%";
+    if (boardRaf) return;
+    boardRaf = requestAnimationFrame(function () {
+      boardRaf = 0;
+      var board = $("[data-board]"), bar = $("[data-board-progress]");
+      if (!board || !bar) return;
+      var max = board.scrollWidth - board.clientWidth;
+      var pct = max > 0 ? 0.12 + (board.scrollLeft / max) * 0.88 : 1;
+      bar.style.transform = "scaleX(" + pct + ")";
+    });
   }
   (function boardNav() {
     var board = $("[data-board]"); if (!board) return;
@@ -330,7 +335,7 @@
         (note ? "<small>" + esc(note) + "</small>" : "") + "</p>";
       html += inCat.length ? inCat.map(workRow).join("")
         : '<p class="wempty">No showcase work in this chapter yet' +
-          (cat.name.toLowerCase() === "sound alerts" ? ' — the free alerts on the <a href="#freebies">freebies shelf</a> are the place to hear one' : "") +
+          (cat.name.toLowerCase() === "sound alerts" ? " — the free alerts on the freebies shelf are the place to hear one" : "") +
           ". New works land here as they are released.</p>";
     });
     /* works whose category is not in the category list still show */
@@ -462,6 +467,29 @@
     });
   }
 
+
+  /* ---------- Home Services compact index (preview, not the stack) ---------- */
+  function renderServicesGlance() {
+    var box = $("[data-services-glance]"); if (!box) return;
+    var rows = [];
+    var cmsServices = arr(settings && settings.cms_services).slice()
+      .sort(function (a, b) { return Number(a.display_order || 0) - Number(b.display_order || 0); });
+    if (cmsServices.length) {
+      var prices = {};
+      arr(settings.service_prices).forEach(function (p) { prices[clean(p.name)] = clean(p.price); });
+      rows = cmsServices.map(function (svc) {
+        var price = prices[clean(svc.name)] ||
+          (svc.starting_price == null ? "" : (svc.currency || "USD") + " " + svc.starting_price);
+        return { name: clean(svc.name), price: price ? "STARTING AT · " + price : "CONTACT FOR A QUOTE" };
+      }).filter(function (r) { return r.name; });
+    }
+    if (!rows.length) return; /* static fallback index stays */
+    box.innerHTML = rows.map(function (r) {
+      return '<a class="glance-row" href="#services"><span>' + esc(r.name) + "</span><small>" +
+        esc(r.price) + '</small><span aria-hidden="true">→</span></a>';
+    }).join("");
+  }
+
   /* ---------- team triptych + avatar strip ---------- */
   function renderTeam() {
     var prods = producers();
@@ -490,7 +518,7 @@
   }
   document.addEventListener("click", function (e) {
     var av = e.target.closest && e.target.closest("[data-avatar-producer]");
-    if (av) { location.hash = "#team"; return; }
+    if (av) { location.hash = "#team"; return; } /* router: #team -> Studio view, producers anchor */
     var card = e.target.closest && e.target.closest(".team-card[data-producer-id]");
     if (card && e.type === "keydown") return;
   });
@@ -561,8 +589,7 @@
     var st = settings.commission_status || {};
     var line = [st.status, st.batch, st.slots].map(clean).filter(Boolean).join(" · ");
     if (line) {
-      var a = $("[data-studio-status]"); if (a) a.textContent = line;
-      var b = $("[data-commission-status]"); if (b) b.textContent = line;
+      $$("[data-studio-status],[data-commission-status]").forEach(function (el) { el.textContent = line; });
     }
     var links = settings.studio_links || {};
     var any = false;
@@ -607,6 +634,7 @@
     applyHashFilters();
     renderCatalog(works);
     decorateServices();
+    renderServicesGlance();
     renderTeam();
     applyMirrors();
     renderTos();

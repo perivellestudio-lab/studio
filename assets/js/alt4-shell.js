@@ -31,7 +31,11 @@
 
   /* ---------- topbar / burger / contact ---------- */
   var topbar = $(".topbar"), burger = $("[data-burger]"), mmenu = $("[data-mmenu]");
-  addEventListener("scroll", function () { topbar.classList.toggle("scrolled", scrollY > 24); }, { passive: true });
+  var topbarScrolled = false;
+  addEventListener("scroll", function () {
+    var s = scrollY > 24;
+    if (s !== topbarScrolled) { topbarScrolled = s; topbar.classList.toggle("scrolled", s); }
+  }, { passive: true });
   function closeMenu() { mmenu.classList.remove("open"); burger.setAttribute("aria-expanded", "false"); }
   burger.addEventListener("click", function () {
     var open = mmenu.classList.toggle("open");
@@ -133,21 +137,23 @@
 
   /* ---------- tab router (live hash compatibility) ---------- */
   var ROUTES = {
-    "": ["studio", null], home: ["studio", null], studio: ["studio", "studio"],
-    selected: ["studio", "selected"], services: ["studio", "services"],
-    workflow: ["studio", "workflow"], credits: ["studio", "credits"],
-    commission: ["studio", "commission"], custom: ["studio", "commission"],
+    "": ["home", null], home: ["home", null], catalog: ["home", null],
+    selected: ["home", "selected"],
     works: ["portfolio", "works"], portfolio: ["portfolio", "works"],
-    team: ["team", "team"], track: ["track", "track"], freebies: ["freebies", "freebies"],
+    services: ["services", "services"], workflow: ["services", "workflow"], credits: ["services", "credits"],
+    studio: ["studio", "studio"], team: ["studio", "team"],
+    commission: ["commission", "commission"], custom: ["commission", "commission"],
+    track: ["track", "track"], freebies: ["freebies", "freebies"],
     faq: ["faq", "faq"], license: ["license", "license"]
   };
   var TITLES = {
-    studio: "Perivelle Studio: Sound that brings your world to life",
-    portfolio: "Works | Perivelle", team: "Our Team | Perivelle",
+    home: "Perivelle Studio: Sound that brings your world to life",
+    portfolio: "Works | Perivelle", services: "Services | Perivelle",
+    studio: "Studio | Perivelle", commission: "Commission | Perivelle",
     track: "Track Commission | Perivelle", freebies: "Free Audio Downloads | Perivelle",
     faq: "FAQ | Perivelle", license: "Licensing | Perivelle"
   };
-  var NAV_FOR_VIEW = { studio: "studio", portfolio: "works", team: "team", track: "track", freebies: "freebies", faq: "faq", license: "faq" };
+  var NAV_FOR_VIEW = { home: "home", portfolio: "portfolio", services: "services", studio: "studio", track: "track" }; /* commission/freebies/faq/license: no primary highlight */
   var currentView = null;
   function parseHash() {
     var raw = (location.hash || "").slice(1);
@@ -157,7 +163,7 @@
   function renderView(scroll) {
     var parsed = parseHash();
     if (parsed.key === "commission-request") {
-      showView("studio", "commission", false);
+      showView("commission", "commission", false);
       openDrawer("");
       return;
     }
@@ -170,20 +176,31 @@
     currentView = view;
     $$("main > .page-view").forEach(function (v) { v.hidden = v.dataset.page !== view; });
     document.documentElement.dataset.activeView = view;
-    document.title = TITLES[view] || TITLES.studio;
-    var navKey = NAV_FOR_VIEW[view];
-    if (anchorId === "services" || anchorId === "workflow" || anchorId === "credits") navKey = "services";
+    document.title = TITLES[view] || TITLES.home;
+    var navKey = NAV_FOR_VIEW[view] || null;
     $$(".topbar nav a").forEach(function (a) {
       var on = a.dataset.pageLink === navKey;
       a.classList.toggle("on", on);
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
     if (scroll === false) return;
-    if (anchorId && anchorId !== "studio") {
+    /* Programmatic scrolls go through Lenis when it is running (native
+       smooth-scroll would fight its per-frame steps — the patah-patah
+       bug); native smooth remains the no-Lenis fallback. */
+    var lenis = window.__perivelleLenis;
+    var topAnchors = { home: 1, works: 1, services: 1, studio: 1, commission: 1, track: 1, freebies: 1, faq: 1, license: 1 };
+    if (anchorId && !topAnchors[anchorId]) {
       var el = document.getElementById(anchorId);
-      if (el) { el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }); return; }
+      if (el && !el.hidden) {
+        if (lenis && !reduced) lenis.scrollTo(el, { offset: -76, duration: 1.0 });
+        else el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+        return;
+      }
     }
-    if (changed || anchorId === "studio") window.scrollTo({ top: 0, left: 0, behavior: reduced ? "auto" : "smooth" });
+    /* Explicit navigation always lands at the top (incl. Home clicked
+       while already on Home, whose route anchor is null). */
+    if (lenis && !reduced) lenis.scrollTo(0, { duration: 0.9 });
+    else window.scrollTo({ top: 0, left: 0, behavior: reduced ? "auto" : "smooth" });
   }
   document.addEventListener("click", function (e) {
     var link = e.target.closest && e.target.closest('a[href^="#"]');
@@ -198,19 +215,8 @@
   window.addEventListener("popstate", function () { renderView(true); });
   window.addEventListener("hashchange", function () { renderView(true); });
 
-  /* scrollspy inside Studio tab: Services/Selected light their nav state */
-  if ("IntersectionObserver" in window) {
-    var spy = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (!en.isIntersecting || currentView !== "studio") return;
-        var navKey = en.target.id === "services" ? "services" : "studio";
-        $$(".topbar nav a").forEach(function (a) { a.classList.toggle("on", a.dataset.pageLink === navKey); });
-      });
-    }, { rootMargin: "-40% 0px -55% 0px" });
-    ["studio", "selected", "services", "commission"].forEach(function (id) {
-      var el = document.getElementById(id); if (el) spy.observe(el);
-    });
-  }
+  /* No cross-view scrollspy: primary nav state comes from the active
+     view alone, so every label predicts its destination. */
 
   /* reveal */
   if ("IntersectionObserver" in window && !reduced) {
@@ -222,6 +228,25 @@
     $$(".rv,.rvh").forEach(function (el) { io.observe(el); });
   } else {
     $$(".rv,.rvh").forEach(function (el) { el.classList.add("in"); });
+  }
+
+  /* Ken Burns only while the banner is on screen and the page is not
+     scrolling: the 28s scale of the 1920px banner is the priciest paint
+     on the page, it kept repainting under every section below the hero,
+     and pausing a 28s drift during a scroll is imperceptible. */
+  var heroImg = $(".hero-banner img");
+  if (heroImg && "IntersectionObserver" in window && !reduced) {
+    var heroVisible = true, kbTimer = 0;
+    var kbSync = function () { heroImg.classList.toggle("kb-paused", !heroVisible || !!kbTimer); };
+    new IntersectionObserver(function (entries) {
+      heroVisible = entries[0].isIntersecting; kbSync();
+    }, { rootMargin: "80px 0px" }).observe(heroImg);
+    addEventListener("scroll", function () {
+      if (!heroVisible) return;
+      clearTimeout(kbTimer);
+      kbTimer = setTimeout(function () { kbTimer = 0; kbSync(); }, 220);
+      kbSync();
+    }, { passive: true });
   }
 
   /* ---------- player (live dock behaviour, Alt 4 bar) ---------- */
