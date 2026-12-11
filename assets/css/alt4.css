@@ -21,6 +21,17 @@
 --serif:"Fraunces",Georgia,serif;--body:"Space Grotesk",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
 html[data-theme="light"]{--bg:#f4e8ff;--bg2:#fdf8ff;--panel:#ffffff;--panel2:#efe0ff;--line:#ddc6f2;--ink:#2a1c33;--dim:#665673}
 html{scrollbar-color:var(--pink) var(--bg);scroll-behavior:smooth}
+/* Scroll-jank fix (owner 2026-12-11 "scrollnya jelek patah patah"):
+   site-enhancements.js runs Lenis inertial scrolling; Lenis animates
+   scrollTop itself every frame, so CSS smooth-scroll re-animating each
+   of those steps made the two fight (scroll lagged, then jumped).
+   Lenis marks <html> with .lenis while active — native smooth stays
+   only as the no-Lenis fallback (CDN unreachable / reduced motion). */
+html.lenis,html.lenis body{height:auto}
+html.lenis{scroll-behavior:auto} /* .lenis-smooth only exists mid-animation; auto must hold for every Lenis step */
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+.lenis.lenis-smooth [data-lenis-prevent]{overscroll-behavior:contain}
+.lenis.lenis-stopped{overflow:hidden}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);overflow-x:hidden}
 a{color:inherit;text-decoration:none}
 button{font-family:inherit}
@@ -44,7 +55,7 @@ button{font-family:inherit}
    bell/bag/profile icons (owner decision). On scroll the bar gains a
    background so text stays readable over every section. --- */
 .topbar{position:fixed;left:0;right:0;top:0;height:60px;z-index:80;display:flex;align-items:center;gap:18px;padding:0 clamp(16px,3vw,32px);background:transparent;border-bottom:1px solid transparent;transition:background .3s ease,border-color .3s ease}
-.topbar.scrolled{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar.scrolled{background:color-mix(in srgb,var(--bg) 94%,transparent);border-bottom:1px solid var(--line)} /* no backdrop-blur: a full-width fixed blur repainted on every scroll frame (measured); 94% bg reads the same */
 .topbar .brand{display:flex;align-items:center;gap:10px;flex:none}
 .topbar .brand img{width:34px;height:34px;border-radius:50%;object-fit:cover}
 .topbar .brand b{font-size:16px;font-weight:700;letter-spacing:.08em}
@@ -139,9 +150,10 @@ h2{font-size:clamp(32px,4.6vw,58px)}
 .hero{max-width:none;margin-top:-60px;padding:0 0 clamp(32px,4vw,48px);text-align:center;position:relative;overflow:hidden;background:radial-gradient(90% 62% at 50% 0%,#33204a 0%,#1d1229 46%,var(--bg) 78%)} /* banner runs UNDER the transparent topbar */
 html[data-theme="light"] .hero{background:radial-gradient(90% 62% at 50% 0%,#e9d6fa 0%,#f2e4fd 46%,var(--bg) 78%)}
 .hero-banner{line-height:0;overflow:hidden;position:relative;aspect-ratio:16/7.2}
-.hero-banner img{width:100%;height:100%;display:block;object-fit:cover;object-position:50% 58%;animation:kenburns 28s ease-in-out infinite alternate}
+.hero-banner img{width:100%;height:100%;display:block;object-fit:cover;object-position:50% 58%;animation:kenburns 28s ease-in-out infinite alternate;will-change:transform} /* promoted layer: the 28s scale composites instead of repainting the 1920px banner; shell pauses it offscreen (.kb-paused) */
+.hero-banner img.kb-paused{animation-play-state:paused}
 @keyframes kenburns{from{transform:scale(1)}to{transform:scale(1.03)}}
-.hero-overlay{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);width:min(760px,calc(100% - 32px));line-height:1.5;text-align:center;padding:14px 24px 12px;background:rgba(24,12,40,.63);border:1px solid rgba(255,255,255,.18);border-radius:18px;backdrop-filter:blur(3px)}
+.hero-overlay{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);width:min(760px,calc(100% - 32px));line-height:1.5;text-align:center;padding:14px 24px 12px;background:rgba(24,12,40,.66);border:1px solid rgba(255,255,255,.18);border-radius:18px} /* no backdrop-blur: it forced a repaint over the animating banner every frame; scrim .63->.66 keeps overlay contrast with margin */
 .hero-overlay .lede{margin:0 auto;max-width:800px;font-size:14px;line-height:1.45;color:#f2e9fb}
 .hero-overlay .cta-row{display:flex;gap:10px;justify-content:center;margin-top:9px;flex-wrap:wrap}
 .hero-overlay .cta-row .btn{padding:10px 19px;font-size:13px}
@@ -198,8 +210,8 @@ html[data-theme="light"] .hero{background:radial-gradient(90% 62% at 50% 0%,#e9d
 .clip.c3{background:linear-gradient(90deg,#3a2a4d,#6e3acc)}
 .clip.c4{background:linear-gradient(90deg,#ff5093,#6e3acc)}
 .strip .playhead{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--line);border-radius:99px;overflow:hidden}
-.strip .playhead i{display:block;height:100%;width:38%;background:linear-gradient(90deg,var(--vio),var(--pink));animation:ph 14s linear infinite}
-@keyframes ph{from{width:0%}to{width:100%}}
+.strip .playhead i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,var(--vio),var(--pink));animation:ph 14s linear infinite} /* scaleX, not width: no layout/paint per frame */
+@keyframes ph{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .strip .strip-note{font-size:11px;color:var(--dim);margin-top:12px;line-height:1.5}
 /* --- studio: editorial statement + mono meta facts (Alt 2's meta column,
    transformed from a sidebar into a quiet facts row) --- */
@@ -271,7 +283,7 @@ html[data-theme="light"] .hero{background:radial-gradient(90% 62% at 50% 0%,#e9d
 .frame .fb .frow{display:flex;align-items:center;gap:14px;margin-top:14px}
 .frame .fb .frow a{color:var(--pink);font-weight:700;font-size:13px}
 .board-progress{height:4px;background:var(--panel2);border-radius:99px;overflow:hidden;margin-top:2px}
-.board-progress i{display:block;height:100%;width:12%;background:linear-gradient(90deg,var(--vio),var(--pink));border-radius:99px;transition:width .2s ease}
+.board-progress i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(.12);background:linear-gradient(90deg,var(--vio),var(--pink));border-radius:99px;transition:transform .2s ease}
 .wrow .tag.feat{border-color:#d81b60;color:#fff;background:#d81b60}
 /* --- services (Rev 7): Alt 3 Scene 03 sticky card stack grafted into
    Alt 4's language — cards pin at top:84px (under the 60px topbar) and
@@ -280,7 +292,7 @@ html[data-theme="light"] .hero{background:radial-gradient(90% 62% at 50% 0%,#e9d
    deliverables + price + drawer CTA: the stack is the interaction now,
    so row expansion retires; no content is lost. --- */
 .stack{position:relative;margin-top:26px}
-.scard{position:sticky;top:84px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:26px 28px;margin-bottom:16px;display:grid;grid-template-columns:80px 1fr auto;gap:20px;align-items:center;box-shadow:0 -14px 44px rgba(0,0,0,.35)}
+.scard{position:sticky;top:84px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:26px 28px;margin-bottom:16px;display:grid;grid-template-columns:80px 1fr auto;gap:20px;align-items:center;box-shadow:0 -10px 28px rgba(0,0,0,.32)}
 .scard .no{font-family:var(--serif);font-size:52px;color:transparent;-webkit-text-stroke:1.5px var(--lav);line-height:1}
 .scard h3{font-family:var(--serif);font-size:clamp(23px,2.8vw,30px);font-weight:600}
 .scard p{color:var(--dim);font-size:13.5px;line-height:1.6;margin-top:6px;max-width:62ch}
@@ -606,7 +618,7 @@ main{padding:0 0 130px}
 .not-sure .btn{margin-top:14px}
 /* services stack: CMS-rendered cards (public-cms.js) in the same stack */
 .service-grid.stack{display:block}
-.service-grid.stack .service-card{position:sticky;top:84px;margin-bottom:16px;box-shadow:0 -14px 44px rgba(0,0,0,.35)}
+.service-grid.stack .service-card{position:sticky;top:84px;margin-bottom:16px;box-shadow:0 -10px 28px rgba(0,0,0,.32)}
 .service-grid.stack .service-card.cms-service-card{display:grid;grid-template-columns:80px 1fr auto;gap:20px;align-items:center;padding:26px 28px}
 .service-grid.stack .service-art{display:none}
 .service-grid.stack .service-art.has-cms-art{display:block;grid-column:1;grid-row:1/span 4;height:100%;min-height:110px}
@@ -695,3 +707,18 @@ main{padding:0 0 130px}
 html[data-active-view="freebies"] .freebies-edge-tab{opacity:0;pointer-events:none;transform:translateX(-100%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease,opacity .28s ease,visibility 0s linear .28s}
 @media(max-width:640px){.freebies-edge-tab{top:auto;bottom:28%;width:186px;height:44px;transform:translateX(calc(-100% + 38px))}.freebies-edge-icon{flex-basis:25px;width:25px;height:25px}html[data-active-view="freebies"] .freebies-edge-tab{transform:translateX(-100%)}}
 @media(prefers-reduced-motion:reduce){.freebies-edge-tab,html[data-active-view="freebies"] .freebies-edge-tab{transition:none}}
+
+/* ============================================================
+   ARRANGEMENT (proposal 07, owner-approved 2026-12-11):
+   Home preview funnel + dedicated views; Home-only Movement
+   numbering; Freebies easter egg (left edge tab only, no navbar/burger/footer link).
+   ============================================================ */
+.glance-list{margin-top:26px;border-top:1px solid var(--line)}
+.glance-row{display:flex;align-items:baseline;gap:18px;padding:15px 6px;border-bottom:1px solid var(--line);color:var(--ink)}
+.glance-row:hover{background:var(--panel);border-radius:8px}
+.glance-row span:first-child{font-family:var(--serif);font-size:20px;font-weight:600;flex:1;min-width:0}
+.glance-row small{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--pink);white-space:nowrap}
+.glance-row span:last-child{color:var(--pink);font-weight:700}
+.status-line{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--dim);margin-top:18px}
+.status-line b{color:var(--pink)}
+@media(max-width:640px){.glance-row{gap:10px}.glance-row span:first-child{font-size:17px}.glance-row small{font-size:9px}}
