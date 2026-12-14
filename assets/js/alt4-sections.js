@@ -819,6 +819,70 @@
     }).join("");
   }
 
+  /* ---------- calm services stack (owner 2026-12-14: reduce
+     dizziness) — scroll-linked settle: as the next card covers a
+     sticky card, the covered card eases back (scale 1 -> .965,
+     brightness 1 -> .92) in direct proportion to cover progress, so
+     there is no abrupt cover and no jump; mapping is a pure function
+     of scroll position. The wave only drifts on the card in focus
+     (.wave-live); covered or off-centre cards hold still.
+     Reduced-motion: no transform/filter, no wave-live. ---------- */
+  var calmReduced = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var calmRaf = 0;
+  function updateCalmStack() {
+    calmRaf = 0;
+    var cards = $$("[data-services-grid] .service-card:not([hidden])");
+    var vh = window.innerHeight || 0;
+    var focus = null, focusDist = Infinity;
+    var state = cards.map(function (card, i) {
+      var h = card.offsetHeight;
+      if (!h) return null; /* view hidden: leave as-is, recomputed on return */
+      var rect = card.getBoundingClientRect();
+      var next = cards[i + 1];
+      var cover = 0;
+      if (next) {
+        /* reference the sticky top, not the card's current top: at the
+           page bottom the whole stack is pushed up together and a
+           covered card must stay settled, not grow back */
+        var stickyTop = parseFloat(getComputedStyle(card).top) || 0;
+        var nextTop = next.getBoundingClientRect().top;
+        cover = (stickyTop + h - nextTop) / h;
+        cover = Math.max(0, Math.min(1, cover));
+      }
+      if (!calmReduced && cover < 0.55 && rect.bottom > 0 && rect.top < vh) {
+        var dist = Math.abs((rect.top + rect.bottom) / 2 - vh / 2);
+        if (dist < focusDist) { focusDist = dist; focus = card; }
+      }
+      return { card: card, cover: cover };
+    });
+    state.forEach(function (st) {
+      if (!st) return;
+      var card = st.card;
+      if (calmReduced) {
+        card.style.transform = "";
+        card.style.filter = "";
+        card.classList.remove("wave-live");
+        return;
+      }
+      if (st.cover > 0.001) {
+        card.style.transform = "scale(" + (1 - 0.035 * st.cover).toFixed(4) + ")";
+        card.style.filter = "brightness(" + (1 - 0.08 * st.cover).toFixed(4) + ")";
+      } else {
+        card.style.transform = "";
+        card.style.filter = "";
+      }
+      /* exactly one wave moves at a time: the card nearest centre */
+      card.classList.toggle("wave-live", card === focus);
+    });
+  }
+  function requestCalmStack() {
+    if (!calmRaf) calmRaf = requestAnimationFrame(updateCalmStack);
+  }
+  addEventListener("scroll", requestCalmStack, { passive: true });
+  addEventListener("resize", requestCalmStack);
+  addEventListener("hashchange", requestCalmStack);
+
   /* ---------- render orchestration ---------- */
   function renderAll() {
     var works = unifiedWorks();
@@ -826,6 +890,7 @@
     applyHashFilters();
     renderCatalog(works);
     decorateServices();
+    requestCalmStack();
     renderServicesGlance();
     renderTeam();
     applyMirrors();
@@ -840,6 +905,7 @@
   });
   /* static-first paint: avatar strip before CMS arrives */
   renderTeam();
+  requestCalmStack();
   if (window.perivelleSiteSettings) {
     settings = window.perivelleSiteSettings;
     cms = window.perivellePublicCmsData || cms;
