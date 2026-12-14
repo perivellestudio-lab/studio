@@ -705,23 +705,29 @@ main{padding:0 0 44px}
    Section gets a soft ethereal glow so the view is not a flat field.
    ============================================================ */
 /* Background ambience (owner 2026-12-14: "background nya terlihat
-   terlalu polos") — layered ethereal field behind the stack, CSS/SVG
-   only: gradient mesh glows (::before) + faint aurora wave lines and a
-   sparkle/star field (::after), edge-masked so it melts into the page.
-   Both pseudos sit at z-index 0 under the section content; cards keep
-   their opaque base, so ambience never shows through the stack. */
-#services{position:relative;isolation:isolate}
-#services::before{content:"";position:absolute;z-index:0;top:-40px;bottom:-40px;left:50%;width:100vw;transform:translateX(-50%);pointer-events:none;
+   terlalu polos", then "saat discroll background jangan ikut bergerak",
+   then "backgorundnya berlaku uuntuk semua tab") — layered ethereal
+   field FIXED to the viewport on EVERY view while content scrolls
+   over it: gradient mesh glows (body::before) + faint aurora wave
+   lines and a sparkle/star field (body::after).
+   On body (not a section) so no view gating and no reveal-transform
+   ancestor can trap it; z-index:-1 puts it behind all page content
+   but above the body background — a true page background, not a wash
+   over text. Hero/gate/drawer/dialogs/player keep their own opaque
+   surfaces above it. Cards keep their opaque base.
+   Light-theme glow alphas are capped so --dim text stays >=4.5:1
+   even at a glow centre.
+   height:100lvh (not dvh) so mobile browser chrome collapsing on
+   scroll does not resize/shift the layer. */
+body::before{content:"";position:fixed;z-index:-1;top:0;left:0;right:0;height:100vh;height:100lvh;pointer-events:none;
  background:
   radial-gradient(760px 420px at 8% -2%,rgba(110,58,204,.34),transparent 68%),
   radial-gradient(680px 400px at 92% 18%,rgba(255,47,125,.20),transparent 68%),
   radial-gradient(620px 380px at 78% 58%,rgba(143,184,232,.16),transparent 70%),
   radial-gradient(720px 420px at 14% 82%,rgba(184,123,216,.22),transparent 70%),
   radial-gradient(560px 340px at 50% 108%,rgba(255,80,147,.16),transparent 70%),
-  linear-gradient(180deg,rgba(42,28,58,.55),transparent 22%,transparent 78%,rgba(42,28,58,.45));
- -webkit-mask-image:linear-gradient(180deg,transparent,#000 6%,#000 94%,transparent);
- mask-image:linear-gradient(180deg,transparent,#000 6%,#000 94%,transparent)}
-#services::after{content:"";position:absolute;z-index:0;top:-40px;bottom:-40px;left:50%;width:100vw;transform:translateX(-50%);pointer-events:none;
+  linear-gradient(180deg,rgba(42,28,58,.55),transparent 22%,transparent 78%,rgba(42,28,58,.45))}
+body::after{content:"";position:fixed;z-index:-1;top:0;left:0;right:0;height:100vh;height:100lvh;pointer-events:none;
  background-image:
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 900' preserveAspectRatio='none'%3E%3Cpath d='M-40,180 C240,90 420,260 720,190 C1020,120 1200,240 1480,150' fill='none' stroke='%23b87bd8' stroke-opacity='.20' stroke-width='1.6'/%3E%3Cpath d='M-40,260 C260,180 460,330 760,260 C1060,190 1240,310 1480,230' fill='none' stroke='%23ff5093' stroke-opacity='.13' stroke-width='1.4'/%3E%3Cpath d='M-40,640 C280,550 480,700 780,620 C1080,540 1260,670 1480,590' fill='none' stroke='%238fb8e8' stroke-opacity='.15' stroke-width='1.5'/%3E%3Cpath d='M-40,730 C300,650 520,790 820,710 C1120,630 1280,750 1480,680' fill='none' stroke='%23b87bd8' stroke-opacity='.12' stroke-width='1.3'/%3E%3C/svg%3E"),
   radial-gradient(1.6px 1.6px at 24px 38px,rgba(245,239,252,.95),transparent 70%),
@@ -735,18 +741,17 @@ main{padding:0 0 44px}
  opacity:.75;
  -webkit-mask-image:radial-gradient(120% 90% at 50% 40%,#000 55%,transparent 96%);
  mask-image:radial-gradient(120% 90% at 50% 40%,#000 55%,transparent 96%);
- animation:services-twinkle 11s ease-in-out infinite alternate}
-@keyframes services-twinkle{from{opacity:.55}to{opacity:.85}}
-html[data-theme="light"] #services::before{
+ animation:ambience-twinkle 11s ease-in-out infinite alternate}
+@keyframes ambience-twinkle{from{opacity:.55}to{opacity:.85}}
+html[data-theme="light"] body::before{
  background:
-  radial-gradient(760px 420px at 8% -2%,rgba(150,100,230,.30),transparent 68%),
-  radial-gradient(680px 400px at 92% 18%,rgba(255,90,160,.24),transparent 68%),
-  radial-gradient(620px 380px at 78% 58%,rgba(120,175,240,.26),transparent 70%),
-  radial-gradient(720px 420px at 14% 82%,rgba(190,140,235,.28),transparent 70%),
-  radial-gradient(560px 340px at 50% 108%,rgba(255,120,180,.20),transparent 70%),
+  radial-gradient(760px 420px at 8% -2%,rgba(150,100,230,.20),transparent 68%),
+  radial-gradient(680px 400px at 92% 18%,rgba(255,90,160,.20),transparent 68%),
+  radial-gradient(620px 380px at 78% 58%,rgba(120,175,240,.22),transparent 70%),
+  radial-gradient(720px 420px at 14% 82%,rgba(190,140,235,.20),transparent 70%),
+  radial-gradient(560px 340px at 50% 108%,rgba(255,120,180,.16),transparent 70%),
   linear-gradient(180deg,rgba(255,255,255,.55),transparent 22%,transparent 78%,rgba(255,255,255,.45))}
-html[data-theme="light"] #services::after{opacity:.5}
-#services>*{position:relative;z-index:1}
+html[data-theme="light"] body::after{opacity:.5}
 .service-grid{display:block;margin-top:22px}
 .service-card{position:sticky;top:84px;margin-bottom:16px;display:grid;
  grid-template-columns:minmax(0,1fr) 248px;column-gap:30px;overflow:hidden;
@@ -855,7 +860,7 @@ html[data-theme="light"] .scard-meta span{color:#6e3acc;background:rgba(110,58,2
  .scard-actions .cms-service-details-button,.scard-actions .scard-cta{flex:1}
 }
 @media(prefers-reduced-motion:reduce){.service-card,.scard-cta{transition:none}
- #services::after{animation:none}
+ body::after{animation:none}
  .scard-wave .wave-main,.scard-wave .wave-echo,.scard-wave .wave-fill,.scard-wave .wave-dot{animation:none}
  .scard-cta:hover{transform:none}}
 
