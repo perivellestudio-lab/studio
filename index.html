@@ -13,7 +13,8 @@
 <meta property="og:image" content="/hero-banner.webp">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/webp" href="pfp.webp">
+<link rel="icon" type="image/webp" sizes="192x192" href="pfp.webp">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,600&family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -119,6 +120,7 @@
     <p style="margin-top:14px"><a href="#faq" style="color:var(--pink);font-weight:700">Read All FAQs ↗</a></p>
   </div>
 <div class="cta-band panel">
+    <img class="cta-mascot" src="mascot.webp" alt="" aria-hidden="true" loading="lazy" width="600" height="357">
     <h3>Your world is waiting for its sound.</h3>
     <p>Music, sound design, and more — made for your world.</p>
     <button class="btn" type="button" data-drawer-open>Make a Request ↗</button>
@@ -148,7 +150,7 @@
       <div class="portfolio-filter-links"></div>
     </nav>
   </div>
-  <div id="portfolioProducerEmpty" hidden aria-live="polite"><span class="wempty-mark" aria-hidden="true">✧</span><h3 id="portfolioProducerEmptyTitle"></h3><p id="portfolioProducerEmptyText"></p><button class="chip" type="button" data-clear-filters>Clear filters</button></div>
+  <div id="portfolioProducerEmpty" hidden aria-live="polite"><img class="wempty-icon" src="logo-icon.webp" alt="" aria-hidden="true" width="512" height="344"><h3 id="portfolioProducerEmptyTitle"></h3><p id="portfolioProducerEmptyText"></p><button class="chip" type="button" data-clear-filters>Clear filters</button></div>
   <div class="works-section-label"><span>SELECTED WORKS</span><span id="worksCollectionsLabel">01–05 / COLLECTIONS</span></div>
   <section id="featuredPortfolio" class="panel" hidden>
     <p class="sec-k">SELECTED WORKS</p>
@@ -290,7 +292,7 @@
   <h2>Little sounds. <em>Free to use.</em></h2>
   <div id="freebiesListHead" hidden><span class="eyebrow">FREE DOWNLOADS</span> <span id="freebiesCount" class="eyebrow"></span></div>
   <div id="freebiesGrid"></div>
-  <div id="freebiesEmpty" hidden><h3 id="freebiesEmptyTitle" style="font-family:var(--serif);font-size:24px;margin-top:18px"></h3><p id="freebiesEmptyText" style="color:var(--dim);line-height:1.7;margin-top:8px"></p></div>
+  <div id="freebiesEmpty" hidden><img class="empty-mascot" src="mascot.webp" alt="" aria-hidden="true" width="600" height="357"><h3 id="freebiesEmptyTitle" style="font-family:var(--serif);font-size:24px;margin-top:18px"></h3><p id="freebiesEmptyText" style="color:var(--dim);line-height:1.7;margin-top:8px"></p></div>
   <p class="lede">Free sounds are singles — round, small, and playable. Press the centre of one: it drives the player bar below, the same single player as everything else. Please check the usage notes on each release before using the audio in your content.</p>
   <div class="lic2">
     <div class="panel"><h3>Non-Exclusive</h3><p>Usage rights, clearly defined. Licenses may differ by product — confirm commercial-use scope with Perivelle before purchasing. Do not resell or share source files unless the written license expressly allows it.</p></div>
@@ -348,7 +350,7 @@
 </a>
 
 <footer>
-  <p class="word">PERIVELLE<em>.</em></p>
+  <p class="word"><img class="foot-logo" src="logo-mark.webp" alt="" aria-hidden="true" loading="lazy" width="139" height="192">PERIVELLE<em>.</em></p>
   <p class="fine">PERIVELLE STUDIO — Original audio for creators and the worlds they bring to life.</p>
   <p class="fine">Commission: full upfront after quotation approval · revisions per quotation · Discord communication · budget optional · Request ID YYMMDD-Type-Name.</p>
   <div class="foot-cols">
@@ -364,7 +366,7 @@
 <!-- Commission drawer: REAL live form (12 labels), live ids/names/validation -->
 <div class="backdrop" data-drawer-backdrop></div>
 <aside class="drawer" id="commissionDrawer" data-drawer role="dialog" aria-modal="true" aria-labelledby="commissionRequestTitle" inert data-lenis-prevent>
-  <header><div><p class="d-kick">COMMISSION</p><h2 id="commissionRequestTitle">Commission</h2></div><button class="d-close" type="button" data-drawer-close aria-label="Close commission form">✕</button></header>
+  <header><div class="d-head"><img class="d-logo" src="logo-mark.webp" alt="" aria-hidden="true" width="139" height="192"><div><p class="d-kick">COMMISSION</p><h2 id="commissionRequestTitle">Commission</h2></div></div><button class="d-close" type="button" data-drawer-close aria-label="Close commission form">✕</button></header>
   <div class="d-body" id="commission-request">
     <p class="d-facts"><b>PAYMENT</b> — full upfront, after quotation approval<br><b>REVISIONS</b> — per quotation<br><b>CONTACT</b> — Discord<br><b>BUDGET</b> — optional, in USD</p>
     <p class="d-intro"><strong style="color:var(--ink)">Tell us about your project.</strong> Fill in as much as you can. Optional fields can be left blank; we can clarify the details together on Discord.</p>
@@ -388,7 +390,7 @@
 </aside>
 
 <dialog class="modal success-dialog" id="commissionSuccessDialog" aria-labelledby="commissionSuccessTitle">
-  <div class="success-mark" aria-hidden="true">✦</div>
+  <img class="success-logo" src="logo-mark.webp" alt="" aria-hidden="true" width="139" height="192">
   <p class="eyebrow">COMMISSION REQUEST RECEIVED</p>
   <h2 id="commissionSuccessTitle">Your request is on its way!</h2>
   <p class="success-copy">Thank you for choosing Perivelle. We’ve received your brief and will contact you on Discord after reviewing it.</p>
