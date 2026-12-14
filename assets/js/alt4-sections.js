@@ -211,12 +211,24 @@
       return "";
     } catch (e) { return ""; }
   }
-  function videoEmbed(work) {
+  /* Card media frame (owner 2026-12-14: old UI showed the embedded
+     video on each card): a work with a YouTube/Vimeo embed URL from
+     the admin CMS (works.video_url) shows that video in the card's
+     16/9 media frame; works without one keep cover/gradient + title.
+     loading=lazy keeps offscreen iframes from loading until near the
+     viewport; a broken/private video errors inside the fixed frame. */
+  function cardMedia(work, i, cls, tag) {
     var src = embedUrl(work.video);
-    if (!src) return "";
-    return '<div class="video-frame"><iframe src="' + esc(src) + '" title="Video preview of ' + esc(work.title) +
-      '" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"' +
-      ' referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>';
+    if (src) {
+      return '<div class="' + cls + ' g' + ((i || 0) % 3 + 1) + ' has-video">' +
+        '<iframe src="' + esc(src) + '" title="Video preview of ' + esc(work.title) +
+        '" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"' +
+        ' referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>' +
+        (tag || "") + "</div>";
+    }
+    return '<div class="' + cls + ' g' + ((i || 0) % 3 + 1) + '">' +
+      (work.cover ? '<img src="' + esc(work.cover) + '" alt="" loading="lazy">' : "") +
+      "<span>" + esc(work.title) + "</span>" + (tag || "") + "</div>";
   }
   /* ---------- Works catalog + filters + featured portfolio ----------
      Batch item 5 (owner 2026-12-14): OLD arrangement (intro panel,
@@ -229,17 +241,17 @@
     if (w.duration) meta.push("DURATION — " + w.duration);
     if (creditLine(w)) meta.push("CREDITS — " + creditLine(w));
     meta.push("FORMAT — WAV + MP3");
+    /* embed lives on the card media frame; Details keeps only the
+       non-embed paths (direct video file, external watch link) so
+       the same video never renders twice */
     var video = "";
-    if (w.video) {
+    if (w.video && !embedUrl(w.video)) {
       video = /\.(mp4|webm)(\?|$)/i.test(w.video)
         ? '<video controls preload="none" src="' + esc(w.video) + '"' + (w.cover ? ' poster="' + esc(w.cover) + '"' : "") + ' aria-label="Video preview of ' + esc(w.title) + '"></video>'
-        : (videoEmbed(w) ||
-          '<p><a href="' + esc(w.video) + '" target="_blank" rel="noopener noreferrer" style="color:var(--pink);font-weight:700">Watch the video ↗</a></p>');
+        : '<p><a href="' + esc(w.video) + '" target="_blank" rel="noopener noreferrer" style="color:var(--pink);font-weight:700">Watch the video ↗</a></p>';
     }
-    var media = '<div class="wcard-media film g' + ((i || 0) % 3 + 1) + '">' +
-      (w.cover ? '<img src="' + esc(w.cover) + '" alt="" loading="lazy">' : "") +
-      "<span>" + esc(w.title) + "</span>" +
-      (w.featured ? '<span class="tag feat">★ FEATURED</span>' : "") + "</div>";
+    var media = cardMedia(w, i, "wcard-media film",
+      w.featured ? '<span class="tag feat">★ FEATURED</span>' : "");
     /* play and expand are sibling real buttons (keyboard accessible) */
     return '<article class="wcard witem panel">' + media +
       '<div class="wcard-body"><p class="wcard-cat">' + esc(w.catName.toUpperCase()) +
@@ -288,11 +300,10 @@
     if (featSection && featGrid) {
       featSection.hidden = !featured.length;
       featGrid.innerHTML = featured.map(function (w, i) {
-        return '<article class="featured-card panel"><div class="film g' + (i % 3 + 1) + '">' +
-          (w.cover ? '<img src="' + esc(w.cover) + '" alt="" loading="lazy">' : "") +
-          "<span>" + esc(w.title) + '</span></div><div class="fb"><span class="cat" style="font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--pink)">' +
+        return '<article class="featured-card panel">' + cardMedia(w, i, "film") +
+          '<div class="fb"><span class="cat" style="font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--pink)">' +
           esc(w.catName.toUpperCase()) + ' <span class="feat">★ FEATURED</span></span><b>' + esc(w.title) + "</b>" +
-          (w.desc ? "<p>" + esc(w.desc) + "</p>" : "") + videoEmbed(w) +
+          (w.desc ? "<p>" + esc(w.desc) + "</p>" : "") +
           '<div class="frow" style="display:flex;align-items:center;gap:14px;margin-top:14px">' + playBtn(w) +
           '<a href="#commission-request" data-drawer-open style="color:var(--pink);font-weight:700;font-size:13px">Commission something like this ↗</a></div></div></article>';
       }).join("");
