@@ -1,4 +1,4 @@
-/* Perivelle Alt 4 sections (Task B) — fills the shell slots from the
+/* Perivelle Alt 4 sections (Task B), fills the shell slots from the
    live CMS data layer. Sources, in order of preference:
    window.perivellePublicCmsData (raw /api/public-cms?resource=all) and
    window.perivelleSiteSettings (legacy settings + public-cms.js
@@ -161,7 +161,7 @@
         (w.desc ? "<p>" + esc(w.desc) + "</p>" : "") +
         (creditLine(w) ? '<p class="credits-line">' + esc(creditLine(w)) + "</p>" : "") +
         '<div class="frow">' + action +
-        '<a href="#commission-request" data-drawer-open>Commission something like this ↗</a></div></div></article>';
+        '<a href="#commission-request" data-drawer-open>Commission something like this</a></div></div></article>';
     }).join("");
     updateBoardProgress();
   }
@@ -241,7 +241,7 @@
      (description/video/credits/commission), play drives player bar. */
   function workCard(w, i) {
     /* owner 2026-12-14 (superseding): "hilangkan semua karena itu
-       embed youtube" — card is the embed frame ONLY: no
+       embed youtube", card is the embed frame ONLY: no
        category/title/description, no play button, no Details.
        Non-embed works are hidden before this point (renderCatalog).
        Title survives only as aria-label + iframe title. */
@@ -275,7 +275,7 @@
      keys step one embed (mandatory snap would otherwise swallow
      small arrow scrolls). Wheel: vertical rail chains to the page
      at its ends; horizontal rail converts vertical wheel to
-     sideways scroll while it can move, then chains to the page —
+     sideways scroll while it can move, then chains to the page , 
      no scroll trap either way. Touch swipes natively. */
   function bindRail(rail) {
     if (rail.dataset.railBound) return;
@@ -327,7 +327,7 @@
   function renderCatalog(works) {
     var box = $("[data-catalog]"); if (!box) return;
     /* owner 2026-12-14: "work yang tidak embed dihidden saja,nanti
-       setelah diberi embed baru muncul" — works without a valid
+       setelah diberi embed baru muncul", works without a valid
        YouTube/Vimeo embed are hidden entirely from the category
        panels and Featured Portfolio; adding an embed in the CMS
        makes them appear automatically. Categories left with only
@@ -352,7 +352,7 @@
           cardMedia(w, i, "film") + "</article>";
       }).join("");
       /* owner 2026-12-14: "kalau yang Featured Portfolio scroll
-         kesamping saja" — one embed visible, scroll sideways for
+         kesamping saja", one embed visible, scroll sideways for
          the next. Multi-embed rail is a keyboard-focusable region
          with a sideways hint; single featured needs neither. */
       var featScrollable = featured.length > 1;
@@ -394,7 +394,7 @@
       }
     }
     if (!works.length) {
-      box.innerHTML = '<p class="wempty">The catalogue is being updated. Check back soon — or <a href="#commission-request" data-drawer-open>commission the first frame</a>.</p>';
+      box.innerHTML = '<p class="wempty">The catalogue is being updated. Check back soon, or <a href="#commission-request" data-drawer-open>commission the first frame</a>.</p>';
       return;
     }
     /* One-embed category panel (owner 2026-12-14): rail shows
@@ -425,7 +425,7 @@
       var note = CHAPTER_NOTES[cat.name.toLowerCase()] || "";
       var cards = inCat.length ? inCat.map(workCard).join("")
         : '<p class="wempty">No showcase work in this collection yet' +
-          (cat.name.toLowerCase() === "sound alerts" ? " — the free alerts on the freebies shelf are the place to hear one" : "") +
+          (cat.name.toLowerCase() === "sound alerts" ? ", the free alerts on the freebies shelf are the place to hear one" : "") +
           ". New works land here as they are released.</p>";
       groups.push(groupPanel(cat.name, note, ("0" + (i + 1)).slice(-2), cards, inCat.length));
     });
@@ -475,8 +475,8 @@
      Revision batch item 8 (owner 2026-12-14: Services tab must look
      professional, and not plain; addendum 10:41: the sticky-stack
      card animation stays). Every card is normalised to one
-     composition — spectrum motif, name, summary, deliverables
-     checklist, delivery/revision meta, structured price, actions —
+     composition, spectrum motif, name, summary, deliverables
+     checklist, delivery/revision meta, structured price, actions , 
      whether it came from the CMS or the static fallback. */
   function orderTypeFor(name) {
     var n = clean(name).toLowerCase();
@@ -493,7 +493,7 @@
      legacy a.service-request into the first static service cards, with a
      preselect order that no longer matches card order. Every card already
      carries its own correctly-preselected drawer CTA, so the legacy link
-     is always a duplicate here — remove it in every path (CMS success
+     is always a duplicate here, remove it in every path (CMS success
      already removed it via public-cms.js; total/partial failure did not). */
   function stripLegacyServiceRequests() {
     $$("[data-services-grid] a.service-request").forEach(function (a) { a.remove(); });
@@ -503,7 +503,7 @@
   document.addEventListener("DOMContentLoaded", stripLegacyServiceRequests);
 
   /* flowing wave motif (owner 2026-12-14: spectrum bars + serif name
-     "terlalu kaku") — smooth layered SVG waveform per service family,
+     "terlalu kaku"), smooth layered SVG waveform per service family,
      ethereal blue-violet-pink gradient, gentle drift in CSS */
   var WAVE_PATHS = {"gentle": {"main": "M-24,28 C-18.3,27.3 -1.3,25.7 10,24 C21.3,22.3 32.7,18.3 44,18 C55.3,17.7 66.7,22.7 78,22 C89.3,21.3 100.7,14.3 112,14 C123.3,13.7 134.7,18.0 146,20 C157.3,22.0 168.7,26.3 180,26 C191.3,25.7 202.7,20.3 214,18 C225.3,15.7 236.7,11.8 248,12 C259.3,12.2 270.7,16.8 282,19 C293.3,21.2 304.7,24.7 316,25 C327.3,25.3 338.7,20.7 350,21 C361.3,21.3 378.3,26.0 384,27", "echo": "M-24,30.8 C-18.3,30.2 -1.3,27.7 10,27.5 C21.3,27.3 32.7,30.1 44,29.7 C55.3,29.3 66.7,25.5 78,25.3 C89.3,25.1 100.7,27.5 112,28.6 C123.3,29.7 134.7,32.1 146,31.9 C157.3,31.7 168.7,28.8 180,27.5 C191.3,26.2 202.7,24.1 214,24.2 C225.3,24.3 236.7,26.9 248,28.1 C259.3,29.3 270.7,31.2 282,31.4 C293.3,31.6 304.7,28.9 316,29.1 C327.3,29.3 338.7,31.9 350,32.5 C361.3,33.1 378.3,32.9 384,33.0", "fill": "M-24,28 C-18.3,27.3 -1.3,25.7 10,24 C21.3,22.3 32.7,18.3 44,18 C55.3,17.7 66.7,22.7 78,22 C89.3,21.3 100.7,14.3 112,14 C123.3,13.7 134.7,18.0 146,20 C157.3,22.0 168.7,26.3 180,26 C191.3,25.7 202.7,20.3 214,18 C225.3,15.7 236.7,11.8 248,12 C259.3,12.2 270.7,16.8 282,19 C293.3,21.2 304.7,24.7 316,25 C327.3,25.3 338.7,20.7 350,21 C361.3,21.3 378.3,26.0 384,27 L384,56 L-24,56 Z", "dots": [[44, 18], [112, 14], [248, 12]]}, "lively": {"main": "M-24,28 C-18.3,26.0 -1.3,15.0 10,16 C21.3,17.0 32.7,35.0 44,34 C55.3,33.0 66.7,9.3 78,10 C89.3,10.7 100.7,36.7 112,38 C123.3,39.3 134.7,19.3 146,18 C157.3,16.7 168.7,31.7 180,30 C191.3,28.3 202.7,7.0 214,8 C225.3,9.0 236.7,34.0 248,36 C259.3,38.0 270.7,20.7 282,20 C293.3,19.3 304.7,32.8 316,32 C327.3,31.2 338.7,15.7 350,15 C361.3,14.3 378.3,25.8 384,28", "echo": "M-24,26.4 C-18.3,28.0 -1.3,36.8 10,36.3 C21.3,35.8 32.7,22.7 44,23.1 C55.3,23.5 66.7,37.8 78,38.5 C89.3,39.2 100.7,28.2 112,27.5 C123.3,26.8 134.7,35.0 146,34.1 C157.3,33.2 168.7,21.4 180,22.0 C191.3,22.6 202.7,36.3 214,37.4 C225.3,38.5 236.7,29.0 248,28.6 C259.3,28.2 270.7,35.7 282,35.2 C293.3,34.8 304.7,26.3 316,25.9 C327.3,25.5 338.7,31.8 350,33.0 C361.3,34.2 378.3,33.0 384,33.0", "fill": "M-24,28 C-18.3,26.0 -1.3,15.0 10,16 C21.3,17.0 32.7,35.0 44,34 C55.3,33.0 66.7,9.3 78,10 C89.3,10.7 100.7,36.7 112,38 C123.3,39.3 134.7,19.3 146,18 C157.3,16.7 168.7,31.7 180,30 C191.3,28.3 202.7,7.0 214,8 C225.3,9.0 236.7,34.0 248,36 C259.3,38.0 270.7,20.7 282,20 C293.3,19.3 304.7,32.8 316,32 C327.3,31.2 338.7,15.7 350,15 C361.3,14.3 378.3,25.8 384,28 L384,56 L-24,56 Z", "dots": [[78, 10], [214, 8], [350, 15]]}, "deep": {"main": "M-24,28 C-18.3,26.7 -1.3,23.0 10,20 C21.3,17.0 32.7,10.7 44,10 C55.3,9.3 66.7,13.0 78,16 C89.3,19.0 100.7,24.0 112,28 C123.3,32.0 134.7,37.0 146,40 C157.3,43.0 168.7,46.3 180,46 C191.3,45.7 202.7,41.3 214,38 C225.3,34.7 236.7,30.0 248,26 C259.3,22.0 270.7,16.7 282,14 C293.3,11.3 304.7,9.0 316,10 C327.3,11.0 338.7,17.0 350,20 C361.3,23.0 378.3,26.7 384,28", "echo": "M-24,28.6 C-18.3,27.7 -1.3,23.5 10,23.1 C21.3,22.7 32.7,24.8 44,26.4 C55.3,28.0 66.7,30.8 78,33.0 C89.3,35.2 100.7,38.0 112,39.6 C123.3,41.2 134.7,43.1 146,42.9 C157.3,42.7 168.7,40.3 180,38.5 C191.3,36.7 202.7,34.1 214,31.9 C225.3,29.7 236.7,26.8 248,25.3 C259.3,23.8 270.7,22.6 282,23.1 C293.3,23.7 304.7,27.0 316,28.6 C327.3,30.2 338.7,32.3 350,33.0 C361.3,33.7 378.3,33.0 384,33.0", "fill": "M-24,28 C-18.3,26.7 -1.3,23.0 10,20 C21.3,17.0 32.7,10.7 44,10 C55.3,9.3 66.7,13.0 78,16 C89.3,19.0 100.7,24.0 112,28 C123.3,32.0 134.7,37.0 146,40 C157.3,43.0 168.7,46.3 180,46 C191.3,45.7 202.7,41.3 214,38 C225.3,34.7 236.7,30.0 248,26 C259.3,22.0 270.7,16.7 282,14 C293.3,11.3 304.7,9.0 316,10 C327.3,11.0 338.7,17.0 350,20 C361.3,23.0 378.3,26.7 384,28 L384,56 L-24,56 Z", "dots": [[44, 10], [180, 46], [316, 10]]}, "melodic": {"main": "M-24,28 C-18.3,27.0 -1.3,21.7 10,22 C21.3,22.3 32.7,31.0 44,30 C55.3,29.0 66.7,17.0 78,16 C89.3,15.0 100.7,24.7 112,24 C123.3,23.3 134.7,12.3 146,12 C157.3,11.7 168.7,18.7 180,22 C191.3,25.3 202.7,32.3 214,32 C225.3,31.7 236.7,23.0 248,20 C259.3,17.0 270.7,13.3 282,14 C293.3,14.7 304.7,21.3 316,24 C327.3,26.7 338.7,29.7 350,30 C361.3,30.3 378.3,26.7 384,26", "echo": "M-24,29.7 C-18.3,30.4 -1.3,34.6 10,34.1 C21.3,33.6 32.7,26.9 44,26.4 C55.3,25.8 66.7,31.2 78,30.8 C89.3,30.4 100.7,24.4 112,24.2 C123.3,24.0 134.7,27.9 146,29.7 C157.3,31.5 168.7,35.4 180,35.2 C191.3,35.0 202.7,30.2 214,28.6 C225.3,27.0 236.7,24.9 248,25.3 C259.3,25.7 270.7,29.3 282,30.8 C293.3,32.3 304.7,33.9 316,34.1 C327.3,34.3 338.7,32.1 350,31.9 C361.3,31.7 378.3,32.8 384,33.0", "fill": "M-24,28 C-18.3,27.0 -1.3,21.7 10,22 C21.3,22.3 32.7,31.0 44,30 C55.3,29.0 66.7,17.0 78,16 C89.3,15.0 100.7,24.7 112,24 C123.3,23.3 134.7,12.3 146,12 C157.3,11.7 168.7,18.7 180,22 C191.3,25.3 202.7,32.3 214,32 C225.3,31.7 236.7,23.0 248,20 C259.3,17.0 270.7,13.3 282,14 C293.3,14.7 304.7,21.3 316,24 C327.3,26.7 338.7,29.7 350,30 C361.3,30.3 378.3,26.7 384,26 L384,56 L-24,56 Z", "dots": [[78, 16], [146, 12], [282, 14]]}, "rich": {"main": "M-24,28 C-18.3,26.3 -1.3,17.3 10,18 C21.3,18.7 32.7,33.0 44,32 C55.3,31.0 66.7,13.0 78,12 C89.3,11.0 100.7,21.3 112,26 C123.3,30.7 134.7,41.0 146,40 C157.3,39.0 168.7,25.0 180,20 C191.3,15.0 202.7,8.3 214,10 C225.3,11.7 236.7,24.7 248,30 C259.3,35.3 270.7,43.3 282,42 C293.3,40.7 304.7,26.3 316,22 C327.3,17.7 338.7,15.0 350,16 C361.3,17.0 378.3,26.0 384,28", "echo": "M-24,27.5 C-18.3,28.8 -1.3,35.8 10,35.2 C21.3,34.7 32.7,24.8 44,24.2 C55.3,23.6 66.7,29.3 78,31.9 C89.3,34.5 100.7,40.1 112,39.6 C123.3,39.1 134.7,31.4 146,28.6 C157.3,25.9 168.7,22.2 180,23.1 C191.3,24.0 202.7,31.2 214,34.1 C225.3,37.0 236.7,41.4 248,40.7 C259.3,40.0 270.7,32.1 282,29.7 C293.3,27.3 304.7,25.8 316,26.4 C327.3,26.9 338.7,31.9 350,33.0 C361.3,34.1 378.3,33.0 384,33.0", "fill": "M-24,28 C-18.3,26.3 -1.3,17.3 10,18 C21.3,18.7 32.7,33.0 44,32 C55.3,31.0 66.7,13.0 78,12 C89.3,11.0 100.7,21.3 112,26 C123.3,30.7 134.7,41.0 146,40 C157.3,39.0 168.7,25.0 180,20 C191.3,15.0 202.7,8.3 214,10 C225.3,11.7 236.7,24.7 248,30 C259.3,35.3 270.7,43.3 282,42 C293.3,40.7 304.7,26.3 316,22 C327.3,17.7 338.7,15.0 350,16 C361.3,17.0 378.3,26.0 384,28 L384,56 L-24,56 Z", "dots": [[78, 12], [214, 10], [282, 42]]}};
   var waveUid = 0;
@@ -543,7 +543,8 @@
       if (card.hidden) return;
       var title = clean((card.querySelector("h3") || {}).textContent) || clean(card.dataset.serviceName);
       var isBundle = /bundle/i.test(title);
-      if (isBundle) card.classList.add("bundle");
+      if (isBundle) card.classList.add("bundle", "tier-feature");
+      else if (/lore|cinematic/i.test(title)) card.classList.add("tier-premium");
       /* redundant numbering retires: ghost numeral + "SERVICE 0N" eyebrow
          (public-cms.js rewrites the eyebrow on every render, so remove
          it here, after that render) */
@@ -565,7 +566,7 @@
       }
       if (!spec.querySelector("svg")) spec.innerHTML = waveSvg(waveVariantFor(title));
       /* name accent: last word in Fraunces italic gradient against the
-         grotesk name — editorial, less stiff than the all-serif name */
+         grotesk name, editorial, less stiff than the all-serif name */
       var h3 = card.querySelector("h3");
       if (h3 && !h3.querySelector(".scard-name-accent")) {
         var words = clean(h3.textContent).split(" ");
@@ -631,7 +632,7 @@
         existingCta.setAttribute("data-service-cta", "");
         existingCta.classList.add("scard-cta");
         if (svc) existingCta.dataset.service = svc.service_id;
-        existingCta.textContent = "Start commission ↗";
+        existingCta.textContent = "Start commission";
         existingCta.setAttribute("aria-label", "Start a commission for " + title);
       }
       if (!existingCta) {
@@ -641,7 +642,7 @@
         cta.setAttribute("data-drawer-open", "");
         cta.setAttribute("data-service-cta", "");
         cta.dataset.service = svc ? svc.service_id : orderTypeFor(title);
-        cta.textContent = "Start commission ↗";
+        cta.textContent = "Start commission";
         cta.setAttribute("aria-label", "Start a commission for " + title);
         card.appendChild(cta);
         existingCta = cta;
@@ -697,7 +698,7 @@
     if (!rows.length) return; /* static fallback index stays */
     box.innerHTML = rows.map(function (r) {
       return '<a class="glance-row" href="#services"><span>' + esc(r.name) + "</span><small>" +
-        esc(r.price) + '</small><span aria-hidden="true">→</span></a>';
+        esc(r.price) + "</small></a>";
     }).join("");
   }
 
@@ -706,15 +707,25 @@
     var prods = producers();
     var grid = $("[data-team-grid]");
     if (grid && prods.length) {
+      var lede = $("[data-team-lede]");
+      if (lede) lede.textContent = prods.every(function (p) { return clean(p.bio); })
+        ? "Three producers, one row, equal weight. Tap a card for the full profile."
+        : "Three producers, one row, equal weight. Individual profiles are being prepared, so no invented bios or scores here. Tap a card for the full profile.";
       grid.innerHTML = prods.map(function (p) {
         var tags = arr(p.tags).map(clean).filter(Boolean);
-        var lvl = Math.min(100, 30 + tags.length * 15);
-        return '<article class="team-card person panel" data-producer-id="' + esc(p.id) + '" tabindex="0" role="button" aria-label="Open ' + esc(p.name) + ' profile">' +
-          '<div class="team-avatar"><img src="' + esc(safeHttps(p.photo) || "pfp.webp") + '" alt="' + esc(p.name) + ' — producer portrait" loading="lazy" onerror="this.onerror=null;this.src=\'pfp.webp\'"></div>' +
-          '<div class="team-info"><h3>' + esc(p.name) + '</h3><p class="eyebrow role">' + esc(clean(p.role).toUpperCase() || "MUSIC PRODUCER") + "</p></div>" +
-          '<div class="lvl" aria-hidden="true"><i style="width:' + lvl + '%"></i></div>' +
+        var bio = clean(p.bio), role = clean(p.role), photo = safeHttps(p.photo);
+        var avatar = photo
+          ? '<div class="team-avatar"><img src="' + esc(photo) + '" alt="' + esc(p.name) + ', producer portrait" loading="lazy"></div>'
+          : '<div class="team-avatar"><span class="team-initial" aria-hidden="true">' +
+            esc(clean(p.name).charAt(0).toUpperCase() || "?") + "</span></div>";
+        return '<article class="team-card person panel' + (bio ? " has-bio" : "") +
+          '" data-producer-id="' + esc(p.id) + '" tabindex="0" role="button" aria-label="Open ' + esc(p.name) + ' profile">' +
+          avatar +
+          '<div class="team-info"><h3>' + esc(p.name) + "</h3>" +
+          (role ? '<p class="eyebrow role">' + esc(role.toUpperCase()) + "</p>" : "") + "</div>" +
           (tags.length ? '<p class="tags team-tags">' + tags.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join(" · ") + "</p>" : "") +
-          '<p class="bio team-bio">' + esc(clean(p.bio) || "Biography coming soon.") + "</p></article>";
+          (bio ? '<p class="bio team-bio">' + esc(bio) + "</p>"
+               : '<p class="team-placeholder">Profile in preparation</p>') + "</article>";
       }).join("");
     }
   }
@@ -775,7 +786,7 @@
       if (listHead) listHead.hidden = false;
       empty.hidden = false;
       emptyTitle.textContent = "Your first free drop is waiting.";
-      emptyText.textContent = "The first free drop is on its way — check back soon.";
+      emptyText.textContent = "The first free drop is on its way, check back soon.";
     }
   };
 
@@ -820,7 +831,7 @@
   }
 
   /* ---------- calm services stack (owner 2026-12-14: reduce
-     dizziness) — scroll-linked settle: as the next card covers a
+     dizziness), scroll-linked settle: as the next card covers a
      sticky card, the covered card eases back (scale 1 -> .965,
      brightness 1 -> .92) in direct proportion to cover progress, so
      there is no abrupt cover and no jump; mapping is a pure function

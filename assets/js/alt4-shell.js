@@ -1,4 +1,4 @@
-/* Perivelle Alt 4 shell — tabbed views + live feature wiring.
+/* Perivelle Alt 4 shell, tabbed views + live feature wiring.
    Data layer reused as-is: /api/site-config, /api/public-cms?resource=all,
    POST /api/commission, GET /api/track-commission, public-cms.js,
    commission-cms.js, producer-profile.js, site-enhancements.js.
@@ -190,7 +190,7 @@
     });
     if (scroll === false) return;
     /* Programmatic scrolls go through Lenis when it is running (native
-       smooth-scroll would fight its per-frame steps — the patah-patah
+       smooth-scroll would fight its per-frame steps, the patah-patah
        bug); native smooth remains the no-Lenis fallback. */
     var lenis = window.__perivelleLenis;
     var topAnchors = { home: 1, works: 1, services: 1, studio: 1, commission: 1, track: 1, freebies: 1, faq: 1, license: 1 };
@@ -577,7 +577,7 @@
       status.textContent = error.message || "Something went wrong. Please try again later.";
     } finally {
       button.disabled = false;
-      button.textContent = "Send commission request ↗";
+      button.textContent = "Send commission request";
     }
   });
   $("#copySuccessRequestId").addEventListener("click", async function () {
@@ -692,7 +692,7 @@
       } catch (error) {
         message.textContent = error.message || "Tracking is temporarily unavailable. Please try again.";
       } finally {
-        button.disabled = false; button.textContent = "Track request ↗";
+        button.disabled = false; button.textContent = "Track request";
       }
     });
     var initial = new URLSearchParams(location.search).get("id");
@@ -706,14 +706,14 @@
   /* alt4-sections.js owns window.perivelleRenderFreebies (live rule: every
      release_date <= today downloadable, artist + dates, player-bar rows).
      This stub only keeps the config-load call below safe if that script
-     fails to load — the static empty state then stays, never a stale
+     fails to load, the static empty state then stays, never a stale
      latest-only render. */
   window.perivelleFreebiesData = Array.isArray(window.perivelleFreebiesData) ? window.perivelleFreebiesData : [];
   window.perivelleRenderFreebies = function () {
     var empty = $("#freebiesEmpty"), title = $("#freebiesEmptyTitle"), text = $("#freebiesEmptyText");
     if (empty && title && text && !title.textContent) {
       title.textContent = "Your first free drop is waiting.";
-      text.textContent = "The first free drop is on its way — check back soon.";
+      text.textContent = "The first free drop is on its way, check back soon.";
       empty.hidden = false;
     }
   };
@@ -737,7 +737,7 @@
       card.setAttribute("aria-label", ["Commission availability", availability, batch, slots].join(", "));
     }
     /* owner 2026-12-14: commission status lives ONLY in the hero
-       overlay panel — no footer/drawer/view mirrors */
+       overlay panel, no footer/drawer/view mirrors */
   }
 
   /* ---------- config load (live endpoints, parallel) ---------- */
