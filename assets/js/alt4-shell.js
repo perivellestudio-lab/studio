@@ -17,11 +17,12 @@
     document.documentElement.dataset.theme = theme;
     $$("[data-theme-btn]").forEach(function (b) {
       var label = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
-      var icon = b.querySelector("[data-theme-icon]");
+      var text = b.querySelector("[data-theme-text]");
       b.setAttribute("aria-pressed", String(theme === "dark"));
       b.setAttribute("aria-label", label);
       b.title = label;
-      if (icon) icon.textContent = theme === "dark" ? "☀" : "☾";
+      /* icon is inline SVG sun/moon, state driven by html[data-theme] CSS */
+      if (text) text.textContent = theme === "dark" ? "Light mode" : "Dark mode";
     });
   }
   applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
