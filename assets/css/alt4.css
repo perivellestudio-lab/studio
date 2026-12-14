@@ -37,7 +37,7 @@ a{color:inherit;text-decoration:none}
 button{font-family:inherit}
 /* --- gate: the listen-with-sound ritual, restyled in Alt 4 language --- */
 .gate{position:fixed;inset:0;z-index:200;background:radial-gradient(90% 70% at 50% 18%,#2a1c3a,#120b1a);display:flex;align-items:center;justify-content:center;text-align:center}
-.gate-in{max-width:540px;padding:24px}.gate-fox{width:210px}
+.gate-in{max-width:540px;padding:24px}.gate-icon{width:min(300px,74vw);height:auto;display:block;margin:0 auto 10px}
 .gate-kick{font-family:var(--mono);letter-spacing:.3em;color:var(--pink);font-size:11px}
 .gate h2{font-family:var(--serif);font-weight:600;font-size:38px;line-height:1.05;margin:12px 0}
 .gate h2 em{color:var(--hot);font-style:italic}
@@ -244,7 +244,35 @@ html[data-theme="light"] .hero{background:radial-gradient(90% 62% at 50% 0%,#e9d
 .wgroup-title::before{content:"";display:block;width:6px;height:24px;border-radius:8px;background:linear-gradient(180deg,var(--pink),var(--lav));flex:none}
 .wgroup-no{margin-left:auto;font-family:var(--mono);font-weight:400;font-size:9.5px;letter-spacing:.16em;color:var(--dim);white-space:nowrap}
 .wgroup-note{color:var(--dim);font-size:12.5px;margin:7px 0 0 17px;line-height:1.5}
-.wgroup-cards{display:grid;gap:14px;margin-top:16px}
+/* Scrollable category panels (owner 2026-12-14: "card works jangan
+   dibuat memanjang dibuat saja discroll seperti tampilan UI yang
+   sebelumnya"). Old UI behaviour (evidence/old-live-index-4a003c44.html):
+   .portfolio-video-rail was a vertical rail, aspect-ratio 16/9 (one
+   video visible), overflow-y:auto, scroll-snap-type:y mandatory with
+   snap-stop:always per frame, hidden scrollbar, and a "↓ Scroll to
+   explore" hint only for categories with multiple videos (hint fades
+   after scrollTop>24). Alt 4 adaptation: the whole card (media + body
+   + Details) scrolls inside a bounded panel instead of only the video
+   frame, so panel height no longer grows with the number of works.
+   Snap is proximity, not mandatory: an expanded Details card can be
+   taller than the rail and mandatory snap would fight reading it.
+   Scrollbar stays thin/visible (Alt 4 board language) for discovery.
+   overscroll-behavior-y:auto lets the page take over at the rail ends
+   (no mobile scroll trap); data-lenis-prevent (set in JS) keeps Lenis
+   from hijacking wheel over the rail. */
+.wgroup-cards{display:grid;gap:14px;margin-top:16px;max-height:min(470px,72svh);overflow-y:auto;overflow-x:hidden;scroll-snap-type:y proximity;scrollbar-width:thin;scrollbar-color:var(--pink) var(--panel2);padding-right:6px;overscroll-behavior-y:auto}
+.wgroup-cards::-webkit-scrollbar{width:6px}
+.wgroup-cards::-webkit-scrollbar-thumb{background:var(--pink);border-radius:99px}
+.wgroup-cards::-webkit-scrollbar-track{background:var(--panel2);border-radius:99px}
+.wgroup-cards .wcard{scroll-snap-align:start}
+/* beat the shell's [data-lenis-prevent] overscroll:contain so wheel/
+   touch chains to the page once the rail reaches its end */
+html.lenis .wgroup-cards[data-scroll-rail]{overscroll-behavior-y:auto}
+.wgroup-cards:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.wscroll-hint{display:flex;align-items:center;justify-content:center;gap:7px;padding-top:10px;font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);opacity:1;transition:opacity .25s ease}
+.wscroll-hint-icon{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border:1px solid var(--lav);border-radius:50%;color:var(--pink);font-size:11px;line-height:1}
+.wscroll-hint.is-hidden{opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.wscroll-hint{transition:none}}
 .wcard{overflow:hidden;border-radius:16px;background:var(--bg2)}
 .wcard-media{aspect-ratio:16/9;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 18px}
 .wcard-media>span:first-of-type:not(.tag){font-family:var(--serif);font-style:italic;font-weight:600;font-size:23px;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.35);position:relative;z-index:1}
@@ -282,6 +310,9 @@ html[data-theme="light"] .hero{background:radial-gradient(90% 62% at 50% 0%,#e9d
  .filter-bar{display:block;padding:15px 17px}
  .filter-copy{margin-bottom:11px}
  .wcategory-list,.featured-grid{grid-template-columns:1fr}
+ /* bounded rail stays well under the viewport so page scroll areas
+    remain around it on phones (no scroll trap) */
+ .wgroup-cards{max-height:min(470px,70svh)}
 }
 /* --- selected works (Rev 7): Alt 3 Scene 02 storyboard grafted into
    Alt 4's language — horizontal film frames with sprocket holes, but
@@ -430,13 +461,14 @@ html[data-theme="light"] .com-num{background:linear-gradient(180deg,#d81b60,var(
 .faq details{border-bottom:1px solid var(--line);padding:14px 0}
 .faq summary{cursor:pointer;font-family:var(--serif);font-size:clamp(20px,2.4vw,26px);font-weight:600}
 .faq p{color:var(--dim);font-size:14px;line-height:1.65;margin-top:10px;max-width:68ch}
-/* footer standard compact (owner 2026-12-14: rev 4 still too big vs
-   typical websites — standard footer proportions). Bottom padding
-   keeps clearance above the 64px player bar. */
-footer{border-top:1px solid var(--line);padding:24px clamp(18px,4vw,56px) 76px;text-align:center}
-footer .word{font-family:var(--serif);font-weight:600;font-size:clamp(21px,2vw,26px);line-height:1.1;letter-spacing:.02em}
+/* footer tight bottom (owner 2026-12-14: still too big, shrink until
+   truly tight to the bottom — empty band below copyright removed).
+   No player clearance needed: site-enhancements auto-hides the player
+   whenever the footer is visible, so it never covers the copyright. */
+footer{border-top:1px solid var(--line);padding:18px clamp(18px,4vw,56px) 14px;text-align:center}
+footer .word{font-family:var(--serif);font-weight:600;font-size:clamp(19px,1.6vw,22px);line-height:1.1;letter-spacing:.02em}
 footer .word em{color:var(--hot);font-style:italic}
-footer .fine{color:var(--dim);font-size:11.5px;line-height:1.5;margin:6px auto 0;max-width:1040px}
+footer .fine{color:var(--dim);font-size:11.5px;line-height:1.5;margin:4px auto 0;max-width:1040px}
 /* --- player: persistent bottom bar (Alt 2's footer-bar concept, restyled).
    ONE player for the whole site; every play button drives it. --- */
 .player{position:fixed;left:0;right:0;bottom:0;height:64px;z-index:80;background:var(--bg2);border-top:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 clamp(14px,2.5vw,28px)}
@@ -625,12 +657,12 @@ main{padding:0 0 44px}
 .freebie-usage{grid-column:1/-1;color:var(--dim);font-size:13px;line-height:1.7}
 .freebie-usage summary{cursor:pointer;color:var(--ink);font-weight:700}
 /* footer link columns (live footer functions) */
-.foot-cols{display:flex;flex-wrap:wrap;gap:16px 32px;justify-content:space-between;max-width:1080px;margin:16px auto 0;text-align:left}
-.foot-cols h3{font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--pink);margin-bottom:6px}
-.foot-cols a{display:block;color:var(--dim);font-size:12.5px;line-height:1.7}
+.foot-cols{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;max-width:1080px;margin:12px auto 0;text-align:left}
+.foot-cols h3{font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--pink);margin-bottom:4px}
+.foot-cols a{display:block;color:var(--dim);font-size:12.5px;line-height:1.6}
 .foot-cols a:hover{color:var(--ink)}
-@media(max-width:900px){.foot-cols{gap:14px 20px}.foot-cols a{font-size:12.5px;line-height:1.7}}
-@media(max-width:640px){footer{padding-top:20px}.foot-cols{gap:12px 16px;justify-content:flex-start;margin-top:16px}.foot-cols a{line-height:1.8}}
+@media(max-width:900px){.foot-cols{gap:12px 20px}.foot-cols a{font-size:12.5px;line-height:1.6}}
+@media(max-width:640px){footer{padding-top:16px}.foot-cols{gap:10px 16px;justify-content:flex-start;margin-top:12px}.foot-cols a{line-height:1.75}}
 /* reveal (site-enhancements.js) */
 .js-reveal [data-reveal]{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
 .js-reveal [data-reveal].is-visible{opacity:1;transform:none}
@@ -812,11 +844,11 @@ html[data-active-view="freebies"] .freebies-edge-tab{opacity:0;pointer-events:no
 @media(max-width:640px){.glance-row{gap:10px}.glance-row span:first-child{font-size:17px}.glance-row small{font-size:9px}}
 
 /* --- brand icons (owner 2026-12-14: LOGO/MASCOT/PFP/LOGO_ICON in web) --- */
-.foot-logo{height:28px;width:auto;vertical-align:-6px;margin-right:8px}
+.foot-logo{height:24px;width:auto;vertical-align:-5px;margin-right:7px}
 .d-head{display:flex;align-items:center;gap:14px}
 .d-logo{height:52px;width:auto;flex:none}
 .success-logo{height:64px;width:auto;display:block;margin:0 auto}
 .cta-mascot{width:min(210px,55vw);height:auto;display:block;margin:0 auto 6px}
 .empty-mascot{width:min(190px,55vw);height:auto;display:block;margin:14px auto 0}
 .wempty-icon{width:min(190px,60vw);height:auto;display:block;margin:0 auto 10px;border-radius:14px;border:1px solid var(--line)}
-@media(max-width:640px){.foot-logo{height:23px;vertical-align:-5px}.d-logo{height:44px}}
+@media(max-width:640px){.foot-logo{height:20px;vertical-align:-4px}.d-logo{height:44px}}
