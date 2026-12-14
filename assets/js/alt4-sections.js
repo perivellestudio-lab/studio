@@ -268,6 +268,62 @@
         }).join("");
     }
   }
+  /* One-embed rails (owner 2026-12-14): category panels scroll
+     vertically, Featured Portfolio scrolls sideways; both show
+     exactly one embed and snap per embed (CSS). Hint fades once
+     scrolled past 24px (old-UI behaviour). Keyboard: arrows/page
+     keys step one embed (mandatory snap would otherwise swallow
+     small arrow scrolls). Wheel: vertical rail chains to the page
+     at its ends; horizontal rail converts vertical wheel to
+     sideways scroll while it can move, then chains to the page —
+     no scroll trap either way. Touch swipes natively. */
+  function bindRail(rail) {
+    if (rail.dataset.railBound) return;
+    rail.dataset.railBound = "1";
+    var horizontal = rail.classList.contains("featured-grid");
+    function pos() { return horizontal ? rail.scrollLeft : rail.scrollTop; }
+    function step() {
+      var card = rail.firstElementChild;
+      if (!card) return 0;
+      var gap = parseFloat(getComputedStyle(rail).gap) || 0;
+      return (horizontal ? card.offsetWidth : card.offsetHeight) + gap;
+    }
+    function go(dir) {
+      var opts = { behavior: "smooth" };
+      if (horizontal) opts.left = pos() + dir * step(); else opts.top = pos() + dir * step();
+      rail.scrollTo(opts);
+    }
+    rail.addEventListener("scroll", function () {
+      var hint = rail.parentElement.querySelector(".wscroll-hint");
+      if (hint) hint.classList.toggle("is-hidden", pos() > 24);
+    }, { passive: true });
+    rail.addEventListener("keydown", function (e) {
+      var next = horizontal ? ["ArrowRight", "PageDown"] : ["ArrowDown", "PageDown"];
+      var prev = horizontal ? ["ArrowLeft", "PageUp"] : ["ArrowUp", "PageUp"];
+      if (next.indexOf(e.key) > -1) { e.preventDefault(); go(1); }
+      else if (prev.indexOf(e.key) > -1) { e.preventDefault(); go(-1); }
+      else if (e.key === "Home") { e.preventDefault(); rail.scrollTo(horizontal ? { left: 0, behavior: "smooth" } : { top: 0, behavior: "smooth" }); }
+      else if (e.key === "End") { e.preventDefault(); rail.scrollTo(horizontal ? { left: rail.scrollWidth, behavior: "smooth" } : { top: rail.scrollHeight, behavior: "smooth" }); }
+    });
+    rail.addEventListener("wheel", function (e) {
+      var delta = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? rail.clientHeight : 1);
+      if (horizontal) {
+        if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; /* native sideways */
+        var canMove = (delta > 0 && rail.scrollLeft + rail.clientWidth < rail.scrollWidth - 1) ||
+                      (delta < 0 && rail.scrollLeft > 0);
+        e.preventDefault();
+        if (canMove) { rail.scrollLeft += delta; return; }
+      } else {
+        var atTop = rail.scrollTop <= 0 && delta < 0;
+        var atBottom = rail.scrollTop + rail.clientHeight >= rail.scrollHeight - 1 && delta > 0;
+        if (!atTop && !atBottom) return;
+        e.preventDefault();
+      }
+      var lenis = window.__perivelleLenis;
+      if (lenis && lenis.scrollTo) lenis.scrollTo(window.scrollY + delta, { duration: 0.6 });
+      else window.scrollBy(0, delta);
+    }, { passive: false });
+  }
   function renderCatalog(works) {
     var box = $("[data-catalog]"); if (!box) return;
     /* owner 2026-12-14: "work yang tidak embed dihidden saja,nanti
@@ -295,6 +351,32 @@
         return '<article class="featured-card panel" aria-label="' + esc(w.title) + '">' +
           cardMedia(w, i, "film") + "</article>";
       }).join("");
+      /* owner 2026-12-14: "kalau yang Featured Portfolio scroll
+         kesamping saja" — one embed visible, scroll sideways for
+         the next. Multi-embed rail is a keyboard-focusable region
+         with a sideways hint; single featured needs neither. */
+      var featScrollable = featured.length > 1;
+      if (featScrollable) {
+        featGrid.setAttribute("data-scroll-rail", "");
+        featGrid.setAttribute("tabindex", "0");
+        featGrid.setAttribute("role", "region");
+        featGrid.setAttribute("data-lenis-prevent", "");
+        featGrid.setAttribute("aria-label", "Featured works, scroll sideways");
+      } else {
+        ["data-scroll-rail", "tabindex", "role", "data-lenis-prevent", "aria-label"]
+          .forEach(function (a) { featGrid.removeAttribute(a); });
+      }
+      var featHint = featSection.querySelector(".wscroll-hint");
+      if (featScrollable && !featHint) {
+        featHint = document.createElement("div");
+        featHint.className = "wscroll-hint";
+        featHint.setAttribute("aria-hidden", "true");
+        featHint.innerHTML = '<span class="wscroll-hint-icon">→</span><span>Scroll sideways</span>';
+        featSection.appendChild(featHint);
+      } else if (!featScrollable && featHint) {
+        featHint.remove();
+      }
+      if (featScrollable) bindRail(featGrid);
     }
     var visible = works.filter(function (w) {
       if (filters.service && String(w.catId) !== filters.service) return false;
@@ -315,12 +397,10 @@
       box.innerHTML = '<p class="wempty">The catalogue is being updated. Check back soon — or <a href="#commission-request" data-drawer-open>commission the first frame</a>.</p>';
       return;
     }
-    /* Scrollable category panel (owner 2026-12-14, old-UI behaviour):
-       cards scroll inside the bounded .wgroup-cards rail (CSS) instead
-       of stretching the panel. Multi-card rails are keyboard-focusable
-       regions with data-lenis-prevent so Lenis does not hijack wheel
-       scrolling, plus the old "Scroll to explore" hint (only when a
-       category has multiple works; fades once scrolled, as before). */
+    /* One-embed category panel (owner 2026-12-14): rail shows
+       exactly one embed, scroll vertically for the next (CSS snap).
+       Multi-card rails are keyboard-focusable regions with
+       data-lenis-prevent plus the "Scroll to explore" hint. */
     function groupPanel(title, note, num, cardsHtml, count) {
       var scrollable = count > 1;
       return '<section class="wgroup panel"><h3 class="wgroup-title">' + esc(title) +
@@ -358,29 +438,7 @@
     box.innerHTML = groups.length
       ? '<div class="wcategory-list">' + groups.join("") + "</div>"
       : '<p class="wempty">No works match this filter yet.</p>';
-    /* old-UI hint behaviour: fade "Scroll to explore" once the rail
-       has scrolled past 24px, bring it back at the top */
-    box.querySelectorAll("[data-scroll-rail]").forEach(function (rail) {
-      var hint = rail.parentElement.querySelector(".wscroll-hint");
-      if (hint) {
-        rail.addEventListener("scroll", function () {
-          hint.classList.toggle("is-hidden", rail.scrollTop > 24);
-        }, { passive: true });
-      }
-      /* No scroll trap: data-lenis-prevent stops Lenis hijacking wheel
-         inside the rail, but it also blocks chaining at the ends.
-         Forward wheel deltas at the top/bottom edge to the page. */
-      rail.addEventListener("wheel", function (e) {
-        var delta = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? rail.clientHeight : 1);
-        var atTop = rail.scrollTop <= 0 && delta < 0;
-        var atBottom = rail.scrollTop + rail.clientHeight >= rail.scrollHeight - 1 && delta > 0;
-        if (!atTop && !atBottom) return;
-        e.preventDefault();
-        var lenis = window.__perivelleLenis;
-        if (lenis && lenis.scrollTo) lenis.scrollTo(window.scrollY + delta, { duration: 0.6 });
-        else window.scrollBy(0, delta);
-      }, { passive: false });
-    });
+    box.querySelectorAll("[data-scroll-rail]").forEach(bindRail);
   }
   function applyHashFilters() {
     var raw = (location.hash || "").slice(1);
