@@ -327,11 +327,28 @@
       box.innerHTML = '<p class="wempty">The catalogue is being updated. Check back soon — or <a href="#commission-request" data-drawer-open>commission the first frame</a>.</p>';
       return;
     }
-    function groupPanel(title, note, num, cardsHtml) {
+    /* Scrollable category panel (owner 2026-12-14, old-UI behaviour):
+       cards scroll inside the bounded .wgroup-cards rail (CSS) instead
+       of stretching the panel. Multi-card rails are keyboard-focusable
+       regions with data-lenis-prevent so Lenis does not hijack wheel
+       scrolling, plus the old "Scroll to explore" hint (only when a
+       category has multiple works; fades once scrolled, as before). */
+    function groupPanel(title, note, num, cardsHtml, count) {
+      var scrollable = count > 1;
       return '<section class="wgroup panel"><h3 class="wgroup-title">' + esc(title) +
         '<span class="wgroup-no">' + num + " / COLLECTION</span></h3>" +
         (note ? '<p class="wgroup-note">' + esc(note) + "</p>" : "") +
-        '<div class="wgroup-cards">' + cardsHtml + "</div></section>";
+        '<div class="wgroup-cards"' +
+        (scrollable
+          ? ' data-scroll-rail tabindex="0" role="region" data-lenis-prevent' +
+            ' aria-label="' + esc(title) + ' works, scrollable list"'
+          : "") +
+        ">" + cardsHtml + "</div>" +
+        (scrollable
+          ? '<div class="wscroll-hint" aria-hidden="true">' +
+            '<span class="wscroll-hint-icon">↓</span><span>Scroll to explore</span></div>'
+          : "") +
+        "</section>";
     }
     var groups = [];
     cats.forEach(function (cat, i) {
@@ -342,17 +359,40 @@
         : '<p class="wempty">No showcase work in this collection yet' +
           (cat.name.toLowerCase() === "sound alerts" ? " — the free alerts on the freebies shelf are the place to hear one" : "") +
           ". New works land here as they are released.</p>";
-      groups.push(groupPanel(cat.name, note, ("0" + (i + 1)).slice(-2), cards));
+      groups.push(groupPanel(cat.name, note, ("0" + (i + 1)).slice(-2), cards, inCat.length));
     });
     /* works whose category is not in the category list still show */
     var known = {}; cats.forEach(function (c) { known[String(c.id)] = true; });
     var orphans = visible.filter(function (w) { return !known[String(w.catId)]; });
     if (orphans.length && !filters.service) {
-      groups.push(groupPanel("More Works", "", "✦", orphans.map(workCard).join("")));
+      groups.push(groupPanel("More Works", "", "✦", orphans.map(workCard).join(""), orphans.length));
     }
     box.innerHTML = groups.length
       ? '<div class="wcategory-list">' + groups.join("") + "</div>"
       : '<p class="wempty">No works match this filter yet.</p>';
+    /* old-UI hint behaviour: fade "Scroll to explore" once the rail
+       has scrolled past 24px, bring it back at the top */
+    box.querySelectorAll("[data-scroll-rail]").forEach(function (rail) {
+      var hint = rail.parentElement.querySelector(".wscroll-hint");
+      if (hint) {
+        rail.addEventListener("scroll", function () {
+          hint.classList.toggle("is-hidden", rail.scrollTop > 24);
+        }, { passive: true });
+      }
+      /* No scroll trap: data-lenis-prevent stops Lenis hijacking wheel
+         inside the rail, but it also blocks chaining at the ends.
+         Forward wheel deltas at the top/bottom edge to the page. */
+      rail.addEventListener("wheel", function (e) {
+        var delta = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? rail.clientHeight : 1);
+        var atTop = rail.scrollTop <= 0 && delta < 0;
+        var atBottom = rail.scrollTop + rail.clientHeight >= rail.scrollHeight - 1 && delta > 0;
+        if (!atTop && !atBottom) return;
+        e.preventDefault();
+        var lenis = window.__perivelleLenis;
+        if (lenis && lenis.scrollTo) lenis.scrollTo(window.scrollY + delta, { duration: 0.6 });
+        else window.scrollBy(0, delta);
+      }, { passive: false });
+    });
   }
   function applyHashFilters() {
     var raw = (location.hash || "").slice(1);
