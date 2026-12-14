@@ -47,6 +47,7 @@
     <span id="contactWidget"><button class="tb-btn" id="contactTrigger" type="button" data-contact-btn aria-expanded="false" aria-controls="contactMenu">CONTACT US</button></span>
     <button class="tb-btn hot" type="button" data-drawer-open>COMMISSION ↗</button>
   </div>
+  <button class="tb-btn theme-toggle" type="button" data-theme-btn aria-pressed="true" aria-label="Switch to light mode"><span data-theme-icon aria-hidden="true">☀</span><span class="theme-toggle-label">Theme</span></button>
   <button class="burger" id="pvMenuToggle" type="button" data-burger aria-label="Menu" aria-expanded="false" aria-controls="pvNavMenu">☰</button>
 </header>
 <div class="mmenu" id="pvNavMenu" data-mmenu>
@@ -66,32 +67,20 @@
 
 <main id="main-content">
 
-<!-- ============ HOME: hero/status/strip -> Selected Works -> Services index -> FAQ preview -> CTA ============ -->
+<!-- ============ HOME: hero/status -> Selected Works -> Services index -> FAQ preview -> CTA ============ -->
 <div class="page-view" data-page="home">
 <section class="hero" id="home">
   <figure class="hero-banner"><img src="hero-banner.webp" alt="PERIVELLE STUDIO — giant white letters on a textured purple background, with the sleeping white fox mascot resting across the letters" fetchpriority="high">
     <div class="hero-overlay">
-      <p class="lede rvh">Creative audio for VTubers, streamers, and creators — music, sound design, and little moments that make a world feel alive. This page is one session: read it like a record, listen to it like a studio.</p>
-      <div class="cta-row rvh"><button class="btn" type="button" data-drawer-open>Commission now ↗</button><a class="btn o" href="#selected">Listen to the works ↓</a></div>
+      <p class="status rvh" id="publicCommissionStatus" aria-label="Commission availability"><span class="status-label">COMMISSION AVAILABILITY</span><span class="status-line-text"><span class="dot" aria-hidden="true"></span> <span id="publicCommissionAvailability">Status update soon</span> · <span id="publicCommissionBatch">Batch details will appear here</span> · <span id="publicCommissionSlots">Check back for available slots</span></span></p>
     </div>
   </figure>
-  <div class="hero-in">
-    <p class="status rvh" id="publicCommissionStatus" aria-label="Commission availability"><span class="dot" aria-hidden="true"></span> <span id="publicCommissionAvailability">Status update soon</span> · <span id="publicCommissionBatch">Batch details will appear here</span> · <span id="publicCommissionSlots">Check back for available slots</span></p>
-    <div class="strip panel rvh" data-hero-strip>
-      <div class="strip-top"><span><b>● NOW PLAYING</b> — THE SESSION, SIDE A</span><span data-strip-meta>FEATURED WORKS</span></div>
-      <div class="ruler" aria-hidden="true"><span>BAR 1</span><span>BAR 2</span><span>BAR 3</span><span>BAR 4</span></div>
-      <div class="clips" data-strip-clips></div>
-      <div class="playhead" aria-hidden="true"><i></i></div>
-      <p class="strip-note" data-strip-note>The cover says the name, the strip proves the sound. Press a clip: it drives the player bar below.</p>
-    </div>
-  </div>
 </section>
 
 <section class="sec rv" id="selected" hidden>
   <span class="ghost" aria-hidden="true">01</span>
   <p class="sec-k">MOVEMENT 01 · SELECTED WORKS</p>
   <h2>The frames we <em>chose to show.</em></h2>
-  <p class="lede">Selected Works is a storyboard: film frames on a horizontal strip, sprocket holes showing. These are the works we chose to feature — the full catalogue lives on the Works page. Scroll sideways through the film.</p>
   <div class="board-bar">
     <span class="bb-label"><b>★ FEATURED</b> — HAND-PICKED BY THE STUDIO · SCROLL SIDEWAYS →</span>
     <span class="bb-nav"><button class="bb-btn" type="button" data-board-prev aria-label="Previous frame">←</button><button class="bb-btn" type="button" data-board-next aria-label="Next frame">→</button></span>
@@ -105,7 +94,7 @@
   <span class="ghost" aria-hidden="true">02</span>
   <p class="sec-k">MOVEMENT 02 · SERVICES AT A GLANCE</p>
   <h2>The offer, <em>at a glance.</em></h2>
-  <p class="lede">A compact index of what we make. The full stack — deliverables, prices, and the way in — lives on the Services page.</p>
+  <p class="lede">A compact index of what we make. The full list — deliverables, prices, and the way in — lives on the Services page.</p>
   <div class="glance-list" data-services-glance>
     <a class="glance-row" href="#services"><span>Background Music</span><small>CONTACT FOR A QUOTE</small><span aria-hidden="true">→</span></a>
     <a class="glance-row" href="#services"><span>Sound Alerts</span><small>CONTACT FOR A QUOTE</small><span aria-hidden="true">→</span></a>
@@ -131,25 +120,42 @@
   </div>
 <div class="cta-band panel">
     <h3>Your world is waiting for its sound.</h3>
-    <p>Open for commission: music, sound design, and more.</p>
+    <p>Music, sound design, and more — made for your world.</p>
     <button class="btn" type="button" data-drawer-open>Make a Request ↗</button>
   </div>
 </section>
 
 </div>
 
-<!-- ============ WORKS VIEW ============ -->
+<!-- ============ WORKS VIEW (batch item 5: OLD arrangement, Alt 4 skin) ============ -->
 <div class="page-view view-pad" data-page="portfolio" hidden>
 <section class="sec rv" id="works">
-  <p class="sec-k">WORKS · DISCOGRAPHY</p>
-  <h2>Every world has a <em>soundtrack.</em></h2>
-  <p class="lede">The full catalogue: a discography, not a card deck. Read down the list; press play on any line. Tap a row and it opens its credits — and the way in. Works marked ★ FEATURED are the ones on the Selected Works storyboard.</p>
-    <div id="portfolioFilters">
-    <div id="portfolioServiceFilters"><div class="portfolio-filter-links"></div></div>
-    <div id="portfolioArtistFilters"><div class="portfolio-filter-links"></div></div>
+  <div class="works-intro panel">
+    <div class="works-intro-copy">
+      <p class="sec-k">THE PERIVELLE SHOWCASE · AUDIO MADE PERSONAL</p>
+      <h2>Every world has a <em>soundtrack.</em></h2>
+      <p class="lede">Explore original music and custom audio crafted to bring each creator&rsquo;s identity, atmosphere, and story to life.</p>
+    </div>
+    <div class="works-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><small>LISTEN · FEEL · IMAGINE</small></div>
   </div>
-  <section id="featuredPortfolio" hidden><p class="chapter"><span>★</span>Featured Portfolio <small>The works we chose to feature.</small></p><div id="featuredPortfolioGrid" class="featured-grid"></div></section>
-  <div id="portfolioProducerEmpty" hidden><h3 id="portfolioProducerEmptyTitle"></h3><p id="portfolioProducerEmptyText"></p></div>
+  <div id="portfolioFilters">
+    <nav class="filter-bar panel" id="portfolioServiceFilters" aria-label="Filter works by service">
+      <div class="filter-copy"><p class="filter-k">01 / SERVICE</p><span>Explore by service</span></div>
+      <div class="portfolio-filter-links"></div>
+    </nav>
+    <nav class="filter-bar panel" id="portfolioArtistFilters" aria-label="Filter works by artist">
+      <div class="filter-copy"><p class="filter-k">02 / ARTIST</p><span>Find a producer</span></div>
+      <div class="portfolio-filter-links"></div>
+    </nav>
+  </div>
+  <div id="portfolioProducerEmpty" hidden aria-live="polite"><span class="wempty-mark" aria-hidden="true">✧</span><h3 id="portfolioProducerEmptyTitle"></h3><p id="portfolioProducerEmptyText"></p><button class="chip" type="button" data-clear-filters>Clear filters</button></div>
+  <div class="works-section-label"><span>SELECTED WORKS</span><span id="worksCollectionsLabel">01–05 / COLLECTIONS</span></div>
+  <section id="featuredPortfolio" class="panel" hidden>
+    <p class="sec-k">SELECTED WORKS</p>
+    <h3 class="sub-h">Featured <em>Portfolio</em></h3>
+    <p class="lede">A closer look at selected Perivelle productions.</p>
+    <div id="featuredPortfolioGrid" class="featured-grid"></div>
+  </section>
   <div data-catalog><p class="wempty" data-catalog-loading>Loading the catalogue…</p></div>
 </section>
 </div>
@@ -159,16 +165,16 @@
 <section class="sec rv" id="services">
   <p class="sec-k">SERVICES</p>
   <h2>Pick a sound. <em>We'll make it yours.</em></h2>
-  <p class="lede">Our services, as a stack of cards: keep scrolling and each one pins over the last. Every card carries its deliverables, its price line, and the way in.</p>
-  <div class="service-grid stack" data-services-grid>
-<article class="service-card scard" data-service-name="Background Music"><div class="no" aria-hidden="true">01</div><div class="scard-main"><p class="eyebrow">SERVICE 01</p><h3>Background Music</h3><p class="cms-service-summary">Custom BGM loops, 1:00–1:30, built to repeat without a gap. For streams, videos, and worlds that stay open for hours.</p><p class="deliv"><b>DELIVERABLES</b> — looped WAV + MP3 · 1:00–1:30 · seamless repeat</p><p class="cta"><a href="#commission-request" data-drawer-open data-service="Custom BGM">Start with Background Music ↗</a></p></div><div class="pr"><span class="starting">CONTACT FOR A QUOTE</span></div></article>
-<article class="service-card scard" data-service-name="Sound Alerts"><div class="no" aria-hidden="true">02</div><div class="scard-main"><p class="eyebrow">SERVICE 02</p><h3>Sound Alerts</h3><p class="cms-service-summary">Short, recognisable sounds for follows, subs, donations, and raids — little sounds your chat will remember.</p><p class="deliv"><b>DELIVERABLES</b> — alert WAV + MP3 · timed for chat</p><p class="cta"><a href="#commission-request" data-drawer-open data-service="Sound Alerts">Start with Sound Alerts ↗</a></p></div><div class="pr"><span class="starting">CONTACT FOR A QUOTE</span></div></article>
-<article class="service-card scard" data-service-name="Stinger"><div class="no" aria-hidden="true">03</div><div class="scard-main"><p class="eyebrow">SERVICE 03</p><h3>Stinger</h3><p class="cms-service-summary">Three-second transitions that say “we're live.” Scene changes, intros, outros, and moment markers.</p><p class="deliv"><b>DELIVERABLES</b> — 3-second stinger WAV + MP3</p><p class="cta"><a href="#commission-request" data-drawer-open data-service="Stream Stinger">Start with Stinger ↗</a></p></div><div class="pr"><span class="starting">CONTACT FOR A QUOTE</span></div></article>
-<article class="service-card scard" data-service-name="Original Songs"><div class="no" aria-hidden="true">04</div><div class="scard-main"><p class="eyebrow">SERVICE 04</p><h3>Original Songs</h3><p class="cms-service-summary">An OG song written for one world only — melody, arrangement, and lyrics direction for your character and story.</p><p class="deliv"><b>DELIVERABLES</b> — full song WAV + MP3 · instrumental on request</p><p class="cta"><a href="#commission-request" data-drawer-open data-service="Original Song (OG Song)">Start with Original Songs ↗</a></p></div><div class="pr"><span class="starting">CONTACT FOR A QUOTE</span></div></article>
-<article class="service-card scard" data-service-name="Instrumental Covers"><div class="no" aria-hidden="true">05</div><div class="scard-main"><p class="eyebrow">SERVICE 05</p><h3>Instrumental Covers</h3><p class="cms-service-summary">Existing songs re-arranged as instrumentals in your world's sound — for covers, streams, and releases.</p><p class="deliv"><b>DELIVERABLES</b> — instrumental WAV + MP3</p><p class="cta"><a href="#commission-request" data-drawer-open data-service="Instrumental Cover">Start with Instrumental Covers ↗</a></p></div><div class="pr"><span class="starting">CONTACT FOR A QUOTE</span></div></article>
-<article class="service-card scard" data-service-name="Lore Music"><div class="no" aria-hidden="true">06</div><div class="scard-main"><p class="eyebrow">SERVICE 06</p><h3>Lore Music</h3><p class="cms-service-summary">Cinematic music for the story behind the stream — lore videos, character reveals, world-building.</p><p class="deliv"><b>DELIVERABLES</b> — cinematic track WAV + MP3 · loop on request</p><p class="cta"><a href="#commission-request" data-drawer-open data-service="Lore / Cinematic Music">Start with Lore Music ↗</a></p></div><div class="pr"><span class="starting">CONTACT FOR A QUOTE</span></div></article>
-<article class="service-card scard" data-service-name="VTuber Streaming Audio"><div class="no" aria-hidden="true">07</div><div class="scard-main"><p class="eyebrow">SERVICE 07</p><h3>VTuber Streaming Audio</h3><p class="cms-service-summary">The full audio kit for a debut or a rebrand — BGM, alerts, and stingers tuned to work together as one sound.</p><p class="deliv"><b>DELIVERABLES</b> — matched kit · WAV + MP3</p><p class="cta"><a href="#commission-request" data-drawer-open data-service="Other custom audio">Start with VTuber Streaming Audio ↗</a></p></div><div class="pr"><span class="starting">CONTACT FOR A QUOTE</span></div></article>
-<article class="service-card scard bundle" data-service-name="VTuber Debut Bundle"><div class="no" aria-hidden="true">★</div><div class="scard-main"><p class="eyebrow">SERVICE ★</p><h3>VTuber Debut Bundle</h3><p class="cms-service-summary">Everything a debut needs in one session: BGM + alerts + stinger, delivered as a matched set.</p><p class="deliv"><b>DELIVERABLES</b> — BGM loop + alerts + stinger · WAV + MP3</p><p class="cta"><a href="#commission-request" data-drawer-open data-service="VTuber Debut Bundle">Start with VTuber Debut Bundle ↗</a></p></div><div class="pr"><span class="starting">CONTACT FOR A QUOTE</span></div></article>
+  <p class="lede">Scroll through the stack — every card carries its deliverables, its starting price, and the way in. Explore the details, or start a commission and we tailor the quote to your world.</p>
+  <div class="service-grid" data-services-grid>
+<article class="service-card scard" data-service-name="Background Music"><div class="scard-spectrum" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><h3>Background Music</h3><p class="cms-service-summary">Custom BGM loops, 1:00–1:30, built to repeat without a gap. For streams, videos, and worlds that stay open for hours.</p><ul class="deliv-list"><li>looped WAV + MP3</li><li>1:00–1:30</li><li>seamless repeat</li></ul><div class="scard-foot"><span class="starting">CONTACT FOR A QUOTE</span><div class="scard-actions"><a class="scard-cta" href="#commission-request" data-drawer-open data-service="Custom BGM" aria-label="Start a commission for Background Music">Start commission ↗</a></div></div></article>
+<article class="service-card scard" data-service-name="Sound Alerts"><div class="scard-spectrum" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><h3>Sound Alerts</h3><p class="cms-service-summary">Short, recognisable sounds for follows, subs, donations, and raids — little sounds your chat will remember.</p><ul class="deliv-list"><li>alert WAV + MP3</li><li>timed for chat</li></ul><div class="scard-foot"><span class="starting">CONTACT FOR A QUOTE</span><div class="scard-actions"><a class="scard-cta" href="#commission-request" data-drawer-open data-service="Sound Alerts" aria-label="Start a commission for Sound Alerts">Start commission ↗</a></div></div></article>
+<article class="service-card scard" data-service-name="Stinger"><div class="scard-spectrum" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><h3>Stinger</h3><p class="cms-service-summary">Three-second transitions that say “we're live.” Scene changes, intros, outros, and moment markers.</p><ul class="deliv-list"><li>3-second stinger WAV + MP3</li></ul><div class="scard-foot"><span class="starting">CONTACT FOR A QUOTE</span><div class="scard-actions"><a class="scard-cta" href="#commission-request" data-drawer-open data-service="Stream Stinger" aria-label="Start a commission for Stinger">Start commission ↗</a></div></div></article>
+<article class="service-card scard" data-service-name="Original Songs"><div class="scard-spectrum" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><h3>Original Songs</h3><p class="cms-service-summary">An OG song written for one world only — melody, arrangement, and lyrics direction for your character and story.</p><ul class="deliv-list"><li>full song WAV + MP3</li><li>instrumental on request</li></ul><div class="scard-foot"><span class="starting">CONTACT FOR A QUOTE</span><div class="scard-actions"><a class="scard-cta" href="#commission-request" data-drawer-open data-service="Original Song (OG Song)" aria-label="Start a commission for Original Songs">Start commission ↗</a></div></div></article>
+<article class="service-card scard" data-service-name="Instrumental Covers"><div class="scard-spectrum" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><h3>Instrumental Covers</h3><p class="cms-service-summary">Existing songs re-arranged as instrumentals in your world's sound — for covers, streams, and releases.</p><ul class="deliv-list"><li>instrumental WAV + MP3</li></ul><div class="scard-foot"><span class="starting">CONTACT FOR A QUOTE</span><div class="scard-actions"><a class="scard-cta" href="#commission-request" data-drawer-open data-service="Instrumental Cover" aria-label="Start a commission for Instrumental Covers">Start commission ↗</a></div></div></article>
+<article class="service-card scard" data-service-name="Lore Music"><div class="scard-spectrum" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><h3>Lore Music</h3><p class="cms-service-summary">Cinematic music for the story behind the stream — lore videos, character reveals, world-building.</p><ul class="deliv-list"><li>cinematic track WAV + MP3</li><li>loop on request</li></ul><div class="scard-foot"><span class="starting">CONTACT FOR A QUOTE</span><div class="scard-actions"><a class="scard-cta" href="#commission-request" data-drawer-open data-service="Lore / Cinematic Music" aria-label="Start a commission for Lore Music">Start commission ↗</a></div></div></article>
+<article class="service-card scard" data-service-name="VTuber Streaming Audio"><div class="scard-spectrum" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><h3>VTuber Streaming Audio</h3><p class="cms-service-summary">The full audio kit for a debut or a rebrand — BGM, alerts, and stingers tuned to work together as one sound.</p><ul class="deliv-list"><li>matched kit</li><li>WAV + MP3</li></ul><div class="scard-foot"><span class="starting">CONTACT FOR A QUOTE</span><div class="scard-actions"><a class="scard-cta" href="#commission-request" data-drawer-open data-service="Other custom audio" aria-label="Start a commission for VTuber Streaming Audio">Start commission ↗</a></div></div></article>
+<article class="service-card scard bundle" data-service-name="VTuber Debut Bundle"><div class="scard-spectrum" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="scard-badge">★ BUNDLE</span><h3>VTuber Debut Bundle</h3><p class="cms-service-summary">Everything a debut needs in one session: BGM + alerts + stinger, delivered as a matched set.</p><ul class="deliv-list"><li>BGM loop + alerts + stinger</li><li>WAV + MP3</li></ul><div class="scard-foot"><span class="starting">CONTACT FOR A QUOTE</span><div class="scard-actions"><a class="scard-cta" href="#commission-request" data-drawer-open data-service="VTuber Debut Bundle" aria-label="Start a commission for VTuber Debut Bundle">Start commission ↗</a></div></div></article>
   </div>
   <div id="workflow" class="sub-block">
     <p class="sec-k">HOW WE WORK</p>
@@ -195,22 +201,9 @@
 </div>
 
 
-<!-- ============ STUDIO: intro/about/facts -> Producers ============ -->
+<!-- ============ STUDIO: producers triptych (intro block removed,
+     owner revision batch item 9, 2026-12-14) ============ -->
 <div class="page-view view-pad" data-page="studio" hidden>
-<section class="sec rv" id="studio">
-  <p class="sec-k">THE STUDIO</p>
-  <h2>A small room where <em>big sounds</em> are born.</h2>
-  <div class="studio-grid">
-    <div>
-      <p class="big pv-about-copy">Perivelle is a creative audio studio for VTubers, streamers, and creators. We write the music your world deserves — <em>not stock sound, not a template</em> — and we stay small on purpose, so every commission gets the whole studio.</p>
-      <div class="avatar-strip" data-avatar-strip aria-label="Meet the producers"></div>
-      <p class="avatar-cap">SMALL TEAM. BIG SOUND. — <a href="#team">Meet the producers ↗</a></p>
-    </div>
-    <div class="facts"><b>STATUS</b> — <span data-studio-status>see status on Home</span><br><b>SOUND</b> — BGM · alerts · stingers · OG songs · lore<br><b>FOR</b> — VTubers · streamers · creators<br><b>CONTACT</b> — Discord</div>
-  </div>
-  <div class="wave" data-wave aria-hidden="true"></div>
-  <p class="wave-cap">THE ROOM'S AMBIENCE — THIS LINE MOVES WITH THE PLAYER. PRESS PLAY ANYWHERE AND IT WAKES UP.</p>
-  </section>
 <!-- nested team wrapper keeps producer-profile.js click contract -->
 <div class="page-view" data-page="team">
 <section class="sec rv" id="team">
@@ -233,17 +226,27 @@
   <p class="sec-k">COMMISSION</p>
   <h2>Let's create something <em>made for your world.</em></h2>
   <p class="lede">Tell us what you have in mind. Our team will review your brief, discuss the details with you on Discord, and prepare a personal quotation before your order is confirmed. Submitting a request is free and does not commit you to an order.</p>
-  <p class="status-line"><b>AVAILABILITY</b> — <span data-commission-status>see status on Home</span></p>
   <div class="com-grid">
-    <aside class="com-side panel"><h3>How to order</h3><ol>
-      <li><b>Send your brief</b> — Share your project, sound direction, references, and preferred deadline using the form.</li>
-      <li><b>Review &amp; quotation</b> — We review your request and contact you on Discord with availability, pricing, timeline, deliverables, and revision terms.</li>
-      <li><b>Confirm &amp; pay</b> — Once you approve the quotation and terms, full payment is made before production begins. Your slot is confirmed after payment.</li>
-      <li><b>Production &amp; delivery</b> — We create your music, share previews at the agreed stages, complete the revisions stated in your quotation, and deliver the final files.</li>
-    </ol>
-    <div class="facts2"><b>PAYMENT</b> — full upfront, after quotation approval<br><b>REVISIONS</b> — per quotation<br><b>CONTACT</b> — Discord<br><b>BUDGET</b> — optional, in USD<br><b>AVAILABILITY</b> — <span data-commission-status>see status on Home</span></div></aside>
-    <div class="panel com-cta"><h3>Start your commission</h3><p>One short form is all it takes. Fill in your brief, and the session starts.</p><button class="btn" type="button" data-drawer-open>Open the commission form ↗</button><p style="margin-top:14px">Or use the COMMISSION button in the top bar — it opens the same form.</p>
-    <div class="not-sure"><p class="eyebrow">A QUESTION BEFORE YOU ORDER?</p><p><strong>Not sure what your project needs?</strong> Send us a message on Discord first. We'll help you figure out the right direction.</p><button class="btn o" type="button" data-contact-btn>Talk to us first</button></div></div>
+    <aside class="com-side panel">
+      <p class="eyebrow">HOW TO ORDER</p>
+      <h3>From brief to <em>delivery.</em></h3>
+      <ol class="com-steps">
+      <li><span class="com-num" aria-hidden="true">01</span><div><b>Send your brief</b><p>Share your project, sound direction, references, and preferred deadline using the form.</p></div></li>
+      <li><span class="com-num" aria-hidden="true">02</span><div><b>Review &amp; quotation</b><p>We review your request and contact you on Discord with availability, pricing, timeline, deliverables, and revision terms.</p></div></li>
+      <li><span class="com-num" aria-hidden="true">03</span><div><b>Confirm &amp; pay</b><p>Once you approve the quotation and terms, full payment is made before production begins. Your slot is confirmed after payment.</p></div></li>
+      <li><span class="com-num" aria-hidden="true">04</span><div><b>Production &amp; delivery</b><p>We create your music, share previews at the agreed stages, complete the revisions stated in your quotation, and deliver the final files.</p></div></li>
+      </ol>
+    </aside>
+    <div class="com-rail">
+    <div class="panel com-cta">
+      <div class="scard-spectrum" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <h3>Start your commission</h3>
+      <p>One short form is all it takes. Fill in your brief, and the session starts.</p>
+      <button class="btn" type="button" data-drawer-open>Open the commission form ↗</button>
+      <p class="com-note">Or use the COMMISSION button in the top bar — it opens the same form.</p>
+    </div>
+    <div class="panel com-help"><p class="eyebrow">A QUESTION BEFORE YOU ORDER?</p><p><strong>Not sure what your project needs?</strong> Send us a message on Discord first. We'll help you figure out the right direction.</p><button class="btn o" type="button" data-contact-btn>Talk to us first</button></div>
+    </div>
   </div>
 </section>
 </div>
@@ -346,17 +349,15 @@
 
 <footer>
   <p class="word">PERIVELLE<em>.</em></p>
-  <p class="fine">PERIVELLE STUDIO — Original audio for creators, characters, and the worlds they bring to life.</p>
-  <p class="fine">Commission: full upfront payment after quotation approval · revisions per quotation · Discord communication · budget optional · Request ID format YYMMDD-Type-Name.</p>
-  <p class="fine" data-footer-status>Status: <span class="dot" aria-hidden="true"></span> <span data-footer-status-text>Status update soon</span></p>
+  <p class="fine">PERIVELLE STUDIO — Original audio for creators and the worlds they bring to life.</p>
+  <p class="fine">Commission: full upfront after quotation approval · revisions per quotation · Discord communication · budget optional · Request ID YYMMDD-Type-Name.</p>
   <div class="foot-cols">
     <div><h3>EXPLORE</h3><a href="#home" data-page-link="home">Home</a><a href="#works" data-page-link="portfolio">Works</a><a href="#services" data-page-link="services">Services</a><a href="#studio" data-page-link="studio">Studio</a><a href="#commission" data-page-link="commission">Commission</a><a href="#track" data-page-link="track">Track Order</a></div>
     <div><h3>MORE</h3><a href="#faq" data-page-link="faq">FAQ</a><a href="#license" data-page-link="license">License</a></div>
-    <div><h3>SERVICES</h3><a href="#services" data-page-link="services">BGM &amp; Soundtrack</a><a href="#services" data-page-link="services">Original Song</a><a href="#services" data-page-link="services">Sound Alerts</a><a href="#services" data-page-link="services">Stingers &amp; Jingles</a></div>
+    <div><h3>SERVICES</h3><a href="#services" data-page-link="services">Custom BGM Loop</a><a href="#services" data-page-link="services">Sound Alerts &amp; Stinger</a><a href="#services" data-page-link="services">Lore / Cinematic Music</a><a href="#services" data-page-link="services">OG Song / Instrumental Cover</a><a href="#services" data-page-link="services">VTuber Debut Bundle</a></div>
     <div><h3>COMPANY</h3><a href="#" data-open-contact>Contact</a><a href="#license" data-page-link="license">Terms of Service</a><a href="#license" data-page-link="license">Privacy &amp; Licensing</a></div>
     <div><h3>GET IN TOUCH</h3><a href="#" data-drawer-open>Start a commission ↗</a><a href="#commission" data-page-link="commission">How commissioning works</a></div>
   </div>
-  <p><button class="btn o" id="themeToggle" type="button" data-theme-btn style="margin-top:24px">DARK / LIGHT</button></p>
   <p class="fine">© 2026 Perivelle Studio. All rights reserved.</p>
 </footer>
 
@@ -365,7 +366,7 @@
 <aside class="drawer" id="commissionDrawer" data-drawer role="dialog" aria-modal="true" aria-labelledby="commissionRequestTitle" inert data-lenis-prevent>
   <header><div><p class="d-kick">COMMISSION</p><h2 id="commissionRequestTitle">Commission</h2></div><button class="d-close" type="button" data-drawer-close aria-label="Close commission form">✕</button></header>
   <div class="d-body" id="commission-request">
-    <p class="d-facts"><b>PAYMENT</b> — full upfront, after quotation approval<br><b>REVISIONS</b> — per quotation<br><b>CONTACT</b> — Discord<br><b>BUDGET</b> — optional, in USD<br><b>AVAILABILITY</b> — <span data-drawer-status>see status on Home</span></p>
+    <p class="d-facts"><b>PAYMENT</b> — full upfront, after quotation approval<br><b>REVISIONS</b> — per quotation<br><b>CONTACT</b> — Discord<br><b>BUDGET</b> — optional, in USD</p>
     <p class="d-intro"><strong style="color:var(--ink)">Tell us about your project.</strong> Fill in as much as you can. Optional fields can be left blank; we can clarify the details together on Discord.</p>
     <div class="d-policy"><strong>Before you submit</strong><ul><li>No payment is required to send a request.</li><li>Final pricing and scope are confirmed in a quotation.</li><li>Full payment is required after approval and before production starts.</li><li>Revision quantity and scope are specified in each quotation.</li></ul></div>
     <form class="form commission-form com-form" id="customForm">
@@ -376,12 +377,11 @@
       <div class="field"><label for="licenseType">Usage / license preference *</label><select id="licenseType" name="license" required><option value="">Choose your preference</option><option>Non-Exclusive</option><option>Exclusive / Full Buyout</option><option>Not sure, please advise</option></select></div>
       <div class="field"><label for="moodBpm">Genre / mood / BPM</label><input id="moodBpm" name="moodBpm" maxlength="180" placeholder="Dreamy pop, orchestral, 92 BPM..."></div>
       <div class="field"><label for="duration">Duration / deliverables</label><input id="duration" name="duration" maxlength="180" placeholder="1-minute loop that repeats without a gap, WAV..."></div>
-      <div class="field wide"><label for="character">Project concept &amp; creative direction *</label><textarea id="character" name="character" required minlength="20" maxlength="1500" placeholder="Tell us what the audio is for, your character or project concept, the atmosphere you want, instruments you imagine, and anything you would like us to avoid..."></textarea><small>At least 20 characters. More detail helps us understand your vision.</small></div>
+      <div class="field wide"><label for="character">Project concept &amp; creative direction *</label><textarea id="character" name="character" required maxlength="1500" placeholder="Tell us what the audio is for, your character or project concept, the atmosphere you want, instruments you imagine, and anything you would like us to avoid..."></textarea><small>More detail helps us understand your vision.</small></div>
       <div class="field wide"><label for="reference">References (optional)</label><textarea id="reference" name="reference" maxlength="900" placeholder="Song, video, or playlist links. Tell us what you like about each reference; they are guidance, not a request to copy it."></textarea></div>
       <div class="field"><label for="deadline">Preferred deadline</label><input id="deadline" name="deadline" type="date"></div>
       <div class="field"><label for="budget">Budget range (USD, optional)</label><input id="budget" name="budget" maxlength="100" placeholder="e.g. $50–$200"></div>
       <div class="field wide"><label for="extra">Additional notes (optional)</label><textarea id="extra" name="extra" maxlength="900" placeholder="Anything else we should know?"></textarea></div>
-      <p class="form-note wide">This is an inquiry only. Your order is confirmed after you approve the quotation and complete payment. Licensing and revision details will be documented in the quotation.</p>
       <div class="field wide"><button class="btn" id="submitCommission" type="submit">Send commission request ↗</button><p class="status" id="customStatus" role="status" aria-live="polite"></p><small class="commission-form-foot">Your brief will be sent securely to the Perivelle commission inbox. No payment is required to submit a request. Your Request ID follows the format YYMMDD-Type-Name.</small></div>
     </form>
   </div>
