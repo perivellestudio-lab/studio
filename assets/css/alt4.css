@@ -171,32 +171,32 @@ h2{font-size:clamp(32px,4.6vw,58px)}
    sits inside the banner's lower band. --- */
 .hero{max-width:none;margin-top:-60px;padding:0;text-align:center;position:relative;overflow:hidden;background:radial-gradient(90% 62% at 50% 0%,#33204a 0%,#1d1229 46%,var(--bg) 78%)} /* banner runs UNDER the transparent topbar; no bottom pad — the next section owns the gap */
 html[data-theme="light"] .hero{background:radial-gradient(90% 62% at 50% 0%,#e9d6fa 0%,#f2e4fd 46%,var(--bg) 78%)}
-.hero-banner{line-height:0;overflow:hidden;position:relative;aspect-ratio:16/7.2}
-.hero-banner img{width:100%;height:100%;display:block;object-fit:cover;object-position:50% 38%;transform-origin:50% 15%;animation:kenburns 28s ease-in-out infinite alternate;will-change:transform} /* owner 2026-12-14: mascot sat too high vs original art — crop shifted up (lower object-position Y) so fox+letters sit lower, closer to source composition (fox pink y372-737, letters y288-799 of 1080); Ken Burns origin near top so zoom drift moves fox down, never up. promoted layer: the 28s scale composites instead of repainting the 1920px banner; shell pauses it offscreen (.kb-paused) */
+.hero-banner{line-height:0;overflow:hidden;position:relative;aspect-ratio:3/1}
+.hero-banner img{width:100%;height:100%;display:block;object-fit:cover;object-position:50% 50%;transform-origin:50% 0%;animation:kenburns 28s ease-in-out infinite alternate;will-change:transform} /* owner 2026-12-14: original 3000x1000 art ('seperti ini aslinya') — frame matches the 3:1 source exactly on desktop, fox large with paws near the bottom, no crop shift; Ken Burns origin at top + tiny scale so drift moves fox down, never up. promoted layer: scale composites instead of repainting; shell pauses it offscreen (.kb-paused) */
 .hero-banner img.kb-paused{animation-play-state:paused}
-@keyframes kenburns{from{transform:scale(1)}to{transform:scale(1.03)}}
-.hero-overlay{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 32px));line-height:1.5;text-align:center;padding:12px 22px 11px;background:rgba(24,12,40,.66);border:1px solid rgba(255,255,255,.18);border-radius:18px} /* no backdrop-blur: it forced a repaint over the animating banner every frame; scrim .66 load-bearing for overlay contrast. Owner 2026-12-14: panel holds commission status ONLY, sized to that content. */
+@keyframes kenburns{from{transform:scale(1)}to{transform:scale(1.015)}}
+.hero-overlay{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 32px));line-height:1.4;text-align:center;padding:8px 18px 7px;background:rgba(24,12,40,.66);border:1px solid rgba(255,255,255,.18);border-radius:16px} /* no backdrop-blur: it forced a repaint over the animating banner every frame; scrim .66 load-bearing for overlay contrast. Owner 2026-12-14: panel holds commission status ONLY, compact so the original art's paws near the bottom stay visible. */
 .hero-banner .hero-overlay .status{margin:0;font-family:inherit;font-size:15px;font-weight:600;letter-spacing:.01em;color:#f7f0ff}
 .hero-banner .hero-overlay .status-label{display:block;font-family:var(--mono);font-size:10px;font-weight:400;letter-spacing:.22em;color:#ffb9d4;margin-bottom:3px}
 .hero-banner .hero-overlay .status .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#8a7a9e;vertical-align:1px}
 @media(min-width:1760px){
-  .hero-banner{aspect-ratio:1920/780}
-  .hero-banner img{object-position:50% 32%}
-  .hero-overlay{bottom:16px;width:min(680px,calc(100% - 96px));padding:13px 26px 12px}
+  .hero-banner{aspect-ratio:3/1}
+  .hero-banner img{object-position:50% 50%}
+  .hero-overlay{bottom:12px;width:min(600px,calc(100% - 96px));padding:9px 20px 8px}
   .hero-banner .hero-overlay .status{font-size:16px}
 }
 @media(min-width:641px) and (max-width:1100px){
   .hero-banner{aspect-ratio:32/15}
-  .hero-banner img{object-position:50% 40%}
+  .hero-banner img{object-position:58% 50%}
   .hero-overlay{bottom:12px;width:min(560px,calc(100% - 32px));padding:10px 18px 9px}
   .hero-banner .hero-overlay .status{font-size:14px}
 }
 @media(max-width:640px){
-  /* Square crop: at 390px the figure is 390px tall and the full source
-     height shows, so the fox sits at its original relative height with
-     the lower purple band restored; letter edges crop at the sides. */
+  /* Square crop: full source height shows, fox large with paws near the
+     bottom as in the original; window centred on the fox, letter edges
+     crop at the sides. */
   .hero-banner{aspect-ratio:39/39}
-  .hero-banner img{object-position:50% 50%}
+  .hero-banner img{object-position:62% 50%}
   .hero-overlay{bottom:8px;width:calc(100% - 24px);padding:9px 14px 8px;border-radius:14px}
   .hero-banner .hero-overlay .status{font-size:12.5px;line-height:1.4}
   .hero-banner .hero-banner .hero-overlay .status-label{font-size:9px;margin-bottom:2px}
