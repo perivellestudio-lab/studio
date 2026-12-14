@@ -247,9 +247,14 @@ html[data-theme="light"] .hero{background:radial-gradient(90% 62% at 50% 0%,#e9d
 .wgroup-cards{display:grid;gap:14px;margin-top:16px}
 .wcard{overflow:hidden;border-radius:16px;background:var(--bg2)}
 .wcard-media{aspect-ratio:16/9;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 18px}
-.wcard-media>span:first-of-type{font-family:var(--serif);font-style:italic;font-weight:600;font-size:23px;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.35);position:relative;z-index:1}
+.wcard-media>span:first-of-type:not(.tag){font-family:var(--serif);font-style:italic;font-weight:600;font-size:23px;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.35);position:relative;z-index:1}
 .wcard-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.wcard-media .tag.feat{position:absolute;top:10px;right:10px;z-index:2}
+.wcard-media .tag.feat{position:absolute;top:10px;right:10px;z-index:2;pointer-events:none}
+/* embedded video on the card (owner 2026-12-14, old-UI behaviour):
+   iframe fills the fixed 16/9 media frame; a broken/private video
+   errors inside the frame without shifting the card */
+.wcard-media.has-video,.featured-card .film.has-video{padding:0;background:#000}
+.wcard-media iframe,.featured-card .film iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 .tag{font-family:var(--mono);font-size:9px;letter-spacing:.14em;border:1px solid var(--lav);color:var(--lavb);padding:4px 8px;border-radius:999px;white-space:nowrap}
 .tag.feat{border-color:#d81b60;color:#fff;background:#d81b60}
 .wcard-body{padding:14px 16px 16px}
@@ -266,8 +271,6 @@ html[data-theme="light"] .hero{background:radial-gradient(90% 62% at 50% 0%,#e9d
 .wdetail .meta{font-family:var(--mono);font-size:10.5px;line-height:2;margin:8px 0}
 .wdetail .btn{padding:10px 16px;font-size:13px}
 .wdetail video{width:100%;border-radius:12px;margin:6px 0 10px;display:block;background:#000}
-.wdetail .video-frame,.featured-card .video-frame{aspect-ratio:16/9;width:100%;margin:6px 0 10px;border-radius:12px;overflow:hidden;background:#000}
-.wdetail .video-frame iframe,.featured-card .video-frame iframe{width:100%;height:100%;border:0;display:block}
 .wempty{padding:18px 6px;color:var(--dim);font-size:13px;line-height:1.65}
 .wempty a{color:var(--pink);font-weight:700}
 .wgroup .wempty{border:1px dashed var(--line);border-radius:14px;padding:20px 16px;text-align:center}
@@ -427,12 +430,13 @@ html[data-theme="light"] .com-num{background:linear-gradient(180deg,#d81b60,var(
 .faq details{border-bottom:1px solid var(--line);padding:14px 0}
 .faq summary{cursor:pointer;font-family:var(--serif);font-size:clamp(20px,2.4vw,26px);font-weight:600}
 .faq p{color:var(--dim);font-size:14px;line-height:1.65;margin-top:10px;max-width:68ch}
-/* footer compact (revision batch item 4, owner 2026-12-14: smaller, tidy,
-   professional). Bottom padding keeps clearance above the 64px player bar. */
-footer{border-top:1px solid var(--line);padding:36px clamp(18px,4vw,56px) 88px;text-align:center}
-footer .word{font-family:var(--serif);font-weight:600;font-size:clamp(30px,3.6vw,46px);line-height:1.05;letter-spacing:.02em}
+/* footer standard compact (owner 2026-12-14: rev 4 still too big vs
+   typical websites — standard footer proportions). Bottom padding
+   keeps clearance above the 64px player bar. */
+footer{border-top:1px solid var(--line);padding:24px clamp(18px,4vw,56px) 76px;text-align:center}
+footer .word{font-family:var(--serif);font-weight:600;font-size:clamp(21px,2vw,26px);line-height:1.1;letter-spacing:.02em}
 footer .word em{color:var(--hot);font-style:italic}
-footer .fine{color:var(--dim);font-size:12px;line-height:1.65;margin:10px auto 0;max-width:880px}
+footer .fine{color:var(--dim);font-size:11.5px;line-height:1.5;margin:6px auto 0;max-width:1040px}
 /* --- player: persistent bottom bar (Alt 2's footer-bar concept, restyled).
    ONE player for the whole site; every play button drives it. --- */
 .player{position:fixed;left:0;right:0;bottom:0;height:64px;z-index:80;background:var(--bg2);border-top:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 clamp(14px,2.5vw,28px)}
@@ -621,12 +625,12 @@ main{padding:0 0 44px}
 .freebie-usage{grid-column:1/-1;color:var(--dim);font-size:13px;line-height:1.7}
 .freebie-usage summary{cursor:pointer;color:var(--ink);font-weight:700}
 /* footer link columns (live footer functions) */
-.foot-cols{display:flex;flex-wrap:wrap;gap:22px 32px;justify-content:space-between;max-width:1080px;margin:28px auto 0;text-align:left}
-.foot-cols h3{font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--pink);margin-bottom:8px}
-.foot-cols a{display:block;color:var(--dim);font-size:13px;line-height:1.95}
+.foot-cols{display:flex;flex-wrap:wrap;gap:16px 32px;justify-content:space-between;max-width:1080px;margin:16px auto 0;text-align:left}
+.foot-cols h3{font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--pink);margin-bottom:6px}
+.foot-cols a{display:block;color:var(--dim);font-size:12.5px;line-height:1.7}
 .foot-cols a:hover{color:var(--ink)}
-@media(max-width:900px){.foot-cols{gap:20px}.foot-cols a{font-size:12.5px;line-height:1.9}}
-@media(max-width:640px){footer{padding-top:28px}.foot-cols{gap:16px;justify-content:flex-start}.foot-cols a{line-height:1.95}}
+@media(max-width:900px){.foot-cols{gap:14px 20px}.foot-cols a{font-size:12.5px;line-height:1.7}}
+@media(max-width:640px){footer{padding-top:20px}.foot-cols{gap:12px 16px;justify-content:flex-start;margin-top:16px}.foot-cols a{line-height:1.8}}
 /* reveal (site-enhancements.js) */
 .js-reveal [data-reveal]{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
 .js-reveal [data-reveal].is-visible{opacity:1;transform:none}
@@ -700,7 +704,10 @@ main{padding:0 0 44px}
  box-shadow:0 -16px 42px rgba(10,4,20,.42)}
 .service-card[hidden]{display:none}
 .service-card.bundle{border-color:var(--hot);
- background:linear-gradient(150deg,rgba(255,47,125,.16),var(--panel) 52%)}
+ /* tint must composite over an opaque base: gradient alpha alone let the
+    sticky card beneath show through (owner report 2026-12-14) */
+ background:linear-gradient(150deg,rgba(255,47,125,.16),var(--panel) 52%);
+ background-color:var(--panel)}
 .service-art{display:none}
 .service-art.has-cms-art{display:block;grid-column:1/-1;grid-row:1;margin:-22px -24px 16px;height:104px;overflow:hidden;
  background:linear-gradient(135deg,var(--vio),var(--panel2))}
@@ -718,7 +725,7 @@ main{padding:0 0 44px}
 .scard-spectrum i:nth-child(11){height:44%}.scard-spectrum i:nth-child(12){height:66%}
 .service-card:nth-child(even) .scard-spectrum i{background:linear-gradient(180deg,var(--blue),var(--vio))}
 .service-card:hover .scard-spectrum i{opacity:1}
-.scard-badge{align-self:flex-start;font-family:var(--mono);font-size:10px;letter-spacing:.18em;
+.scard-badge{justify-self:start;align-self:flex-start;font-family:var(--mono);font-size:10px;letter-spacing:.18em;
  color:#fff;background:#d81b60;border-radius:999px;padding:4px 11px;margin-bottom:10px}
 .service-card h3{font-family:var(--serif);font-size:clamp(24px,2.6vw,29px);font-weight:600;line-height:1.12}
 .service-card .cms-service-summary{color:var(--dim);font-size:14px;line-height:1.65;margin-top:8px;max-width:58ch}
@@ -803,3 +810,13 @@ html[data-active-view="freebies"] .freebies-edge-tab{opacity:0;pointer-events:no
 .status-line{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--dim);margin-top:18px}
 .status-line b{color:var(--pink)}
 @media(max-width:640px){.glance-row{gap:10px}.glance-row span:first-child{font-size:17px}.glance-row small{font-size:9px}}
+
+/* --- brand icons (owner 2026-12-14: LOGO/MASCOT/PFP/LOGO_ICON in web) --- */
+.foot-logo{height:28px;width:auto;vertical-align:-6px;margin-right:8px}
+.d-head{display:flex;align-items:center;gap:14px}
+.d-logo{height:52px;width:auto;flex:none}
+.success-logo{height:64px;width:auto;display:block;margin:0 auto}
+.cta-mascot{width:min(210px,55vw);height:auto;display:block;margin:0 auto 6px}
+.empty-mascot{width:min(190px,55vw);height:auto;display:block;margin:14px auto 0}
+.wempty-icon{width:min(190px,60vw);height:auto;display:block;margin:0 auto 10px;border-radius:14px;border:1px solid var(--line)}
+@media(max-width:640px){.foot-logo{height:23px;vertical-align:-5px}.d-logo{height:44px}}
