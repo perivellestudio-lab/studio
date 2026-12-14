@@ -16,8 +16,12 @@
   function applyTheme(theme) {
     document.documentElement.dataset.theme = theme;
     $$("[data-theme-btn]").forEach(function (b) {
+      var label = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+      var icon = b.querySelector("[data-theme-icon]");
       b.setAttribute("aria-pressed", String(theme === "dark"));
-      b.setAttribute("aria-label", theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
+      b.setAttribute("aria-label", label);
+      b.title = label;
+      if (icon) icon.textContent = theme === "dark" ? "☀" : "☾";
     });
   }
   applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
@@ -279,7 +283,6 @@
       pSeek.value = String((audio.currentTime / audio.duration) * 100);
     }
     $$(".gate .vu").forEach(function (v) { v.classList.toggle("live", playing); });
-    var wave = $("[data-wave]"); if (wave) wave.classList.toggle("live", playing);
     if (!t) { pPlay.disabled = true; pPrev.disabled = true; pNext.disabled = true; pSeek.disabled = true; }
   }
   function syncVolume() {
@@ -717,9 +720,13 @@
   /* ---------- commission status ---------- */
   function applyStatus(status) {
     if (!status) return;
-    var availability = String(status.status || "Status update soon").trim();
-    var batch = String(status.batch || "Batch details will appear here").trim();
-    var slots = String(status.slots || "Check back for available slots").trim();
+    var clean = function (value, fallback) {
+      var text = String(value == null ? "" : value).trim();
+      return text || fallback;
+    };
+    var availability = clean(status.status, "Status update soon");
+    var batch = clean(status.batch, "Batch details will appear here");
+    var slots = clean(status.slots, "Check back for available slots");
     var card = $("#publicCommissionStatus");
     if (card) {
       $("#publicCommissionAvailability").textContent = availability;
@@ -728,13 +735,8 @@
       card.dataset.status = availability.toLowerCase();
       card.setAttribute("aria-label", ["Commission availability", availability, batch, slots].join(", "));
     }
-    var foot = $("[data-footer-status]");
-    if (foot) {
-      foot.dataset.status = availability.toLowerCase();
-      $("[data-footer-status-text]").textContent = availability + " · " + batch + " · " + slots;
-    }
-    var drawerStatus = $("[data-drawer-status]");
-    if (drawerStatus) drawerStatus.textContent = availability + ", " + batch + ", " + slots;
+    /* owner 2026-12-14: commission status lives ONLY in the hero
+       overlay panel — no footer/drawer/view mirrors */
   }
 
   /* ---------- config load (live endpoints, parallel) ---------- */

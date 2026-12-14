@@ -74,14 +74,20 @@
     if (field.maxLength && ["text","textarea","email","url"].includes(field.type)) {
       control.maxLength = Math.min(2000, Math.max(1, Number(field.maxLength)));
     }
-    if (field.minLength && ["text","textarea"].includes(field.type)) control.minLength = Math.min(2000, Number(field.minLength));
+    // Owner 2026-12-14 (revision batch item 11): the Project concept &
+    // creative direction field has no minimum length, even if a published
+    // CMS form schema still carries minLength for it.
+    const isConceptField = field.id === "character" || field.system === "character";
+    if (!isConceptField && field.minLength && ["text","textarea"].includes(field.type)) control.minLength = Math.min(2000, Number(field.minLength));
     if (field.min != null && field.type === "number") control.min = String(field.min);
     if (field.max != null && field.type === "number") control.max = String(field.max);
     wrap.appendChild(control);
     if (field.help) {
       const hint = document.createElement("small");
       hint.className = "cms-dynamic-field-hint";
-      hint.textContent = String(field.help);
+      hint.textContent = isConceptField
+        ? String(field.help).replace(/at least 20 characters\.?\s*/i, "").trim()
+        : String(field.help);
       wrap.appendChild(hint);
     }
     return wrap;

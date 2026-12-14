@@ -29,7 +29,6 @@
     "og song": "A song only your world could sing.",
     "lore music": "Music for the story behind the stream."
   };
-  var ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
 
   /* ---------- unified works model ---------- */
   function producersById() {
@@ -143,32 +142,6 @@
     return parts.length ? parts.join(" / ") : "";
   }
 
-  /* ---------- hero session strip ---------- */
-  function renderStrip(works) {
-    var box = $("[data-strip-clips]"); if (!box) return;
-    var clips = works.filter(function (w) { return w.featured && w.audio; }).slice(0, 4);
-    var meta = $("[data-strip-meta]");
-    if (!clips.length && settings && settings.audio_player && arr(settings.audio_player.tracks).length) {
-      clips = arr(settings.audio_player.tracks).slice(0, 4).map(function (t) {
-        return { title: clean(t.title), catName: "AUDIO PLAYER", duration: "", audio: safeHttps(t.src), cover: safeHttps(t.cover) };
-      }).filter(function (t) { return t.title && t.audio; });
-      if (meta) meta.textContent = "FROM THE AUDIO PLAYER";
-    } else if (meta) meta.textContent = "FEATURED WORKS";
-    var note = $("[data-strip-note]");
-    if (!clips.length) {
-      box.innerHTML = "";
-      if (note) note.textContent = "No playable clips yet — new sounds are on the way. Check back soon.";
-      if (meta) meta.textContent = "COMING SOON";
-      return;
-    }
-    if (note) note.textContent = "The cover says the name, the strip proves the sound. Press a clip: it drives the player bar below.";
-    box.innerHTML = clips.map(function (w, i) {
-      return '<button class="clip c' + (i + 1) + '" type="button" data-play-btn data-src="' + esc(w.audio) +
-        '" data-title="' + esc(w.title) + '" data-cover="' + esc(w.cover) + '">' + esc(w.title) +
-        "<small>" + esc(w.catName) + (w.duration ? " · " + esc(w.duration) : "") + "</small></button>";
-    }).join("");
-  }
-
   /* ---------- Selected Works storyboard (featured only) ---------- */
   function renderSelected(works) {
     var section = $("#selected"), board = $("[data-board]");
@@ -245,8 +218,13 @@
       '" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"' +
       ' referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>';
   }
-  /* ---------- Works catalog + filters + featured portfolio ---------- */
-  function workRow(w) {
+  /* ---------- Works catalog + filters + featured portfolio ----------
+     Batch item 5 (owner 2026-12-14): OLD arrangement (intro panel,
+     two filter bars, section label, featured panel, category group
+     panels in a grid with media cards) skinned in Alt 4 tokens.
+     Functions unchanged: hash-synced filters, expandable detail
+     (description/video/credits/commission), play drives player bar. */
+  function workCard(w, i) {
     var meta = ["CATEGORY — " + w.catName.toUpperCase()];
     if (w.duration) meta.push("DURATION — " + w.duration);
     if (creditLine(w)) meta.push("CREDITS — " + creditLine(w));
@@ -258,33 +236,41 @@
         : (videoEmbed(w) ||
           '<p><a href="' + esc(w.video) + '" target="_blank" rel="noopener noreferrer" style="color:var(--pink);font-weight:700">Watch the video ↗</a></p>');
     }
+    var media = '<div class="wcard-media film g' + ((i || 0) % 3 + 1) + '">' +
+      (w.cover ? '<img src="' + esc(w.cover) + '" alt="" loading="lazy">' : "") +
+      "<span>" + esc(w.title) + "</span>" +
+      (w.featured ? '<span class="tag feat">★ FEATURED</span>' : "") + "</div>";
     /* play and expand are sibling real buttons (keyboard accessible) */
-    return '<div class="witem"><div class="wrow">' +
+    return '<article class="wcard witem panel">' + media +
+      '<div class="wcard-body"><p class="wcard-cat">' + esc(w.catName.toUpperCase()) +
+      (w.duration ? " · " + esc(w.duration) : "") + "</p>" +
+      "<b>" + esc(w.title) + "</b>" +
+      (w.desc ? "<p>" + esc(w.desc) + "</p>" : "") +
+      (creditLine(w) ? '<p class="credits-line">Credits: ' + esc(creditLine(w)) + "</p>" : "") +
+      '<div class="wcard-actions">' +
       (w.audio ? playBtn(w) : '<span class="pbtn" aria-hidden="true" style="opacity:.35">▶</span>') +
-      '<button class="wexpand" type="button" data-expand aria-expanded="false" aria-label="Show details for ' + esc(w.title) + '">' +
-      '<span class="wt"><b>' + esc(w.title) + "</b><span>" + esc(w.desc || w.catName) + "</span></span>" +
-      '<span class="tag">' + esc(w.catName.toUpperCase()) + "</span>" +
-      (w.featured ? '<span class="tag feat">★ FEATURED</span>' : "") +
-      '<span class="dur">' + esc(w.duration || "—") + '</span><span class="chev" aria-hidden="true">›</span></button></div>' +
-      '<div class="wdetail">' + (w.desc ? esc(w.desc) : "") + video +
+      '<button class="wexpand" type="button" data-expand aria-expanded="false" aria-label="Show details for ' + esc(w.title) + '">Details<span class="chev" aria-hidden="true">›</span></button>' +
+      "</div>" +
+      '<div class="wdetail">' + video +
       '<div class="meta">' + meta.map(esc).join("<br>") + "</div>" +
-      '<a class="btn" href="#commission-request" data-drawer-open>Commission something like this ↗</a></div></div>';
+      '<a class="btn" href="#commission-request" data-drawer-open>Commission something like this ↗</a></div>' +
+      "</div></article>";
   }
   function renderFilters(cats, prods) {
     var svcBox = $("#portfolioServiceFilters .portfolio-filter-links");
     var artBox = $("#portfolioArtistFilters .portfolio-filter-links");
     if (svcBox) {
-      svcBox.innerHTML = '<span class="filter-label">SERVICE</span>' +
-        '<button class="chip' + (!filters.service ? " on" : "") + '" type="button" data-filter-service="">All works</button>' +
+      svcBox.innerHTML =
+        '<button class="chip' + (!filters.service ? " on" : "") + '" type="button" data-filter-service=""' + (!filters.service ? ' aria-current="true"' : "") + '>All services</button>' +
         cats.map(function (c) {
-          return '<button class="chip' + (filters.service === String(c.id) ? " on" : "") + '" type="button" data-filter-service="' + esc(c.id) + '">' + esc(c.name) + "</button>";
+          return '<button class="chip' + (filters.service === String(c.id) ? " on" : "") + '" type="button" data-filter-service="' + esc(c.id) + '"' + (filters.service === String(c.id) ? ' aria-current="true"' : "") + ">" + esc(c.name) + "</button>";
         }).join("");
     }
     if (artBox) {
-      artBox.innerHTML = '<span class="filter-label">PRODUCER</span>' +
-        '<button class="chip' + (!filters.creator ? " on" : "") + '" type="button" data-filter-creator="">Everyone</button>' +
+      artBox.innerHTML =
+        '<button class="chip' + (!filters.creator ? " on" : "") + '" type="button" data-filter-creator=""' + (!filters.creator ? ' aria-current="true"' : "") + '>All artists</button>' +
         prods.map(function (p) {
-          return '<button class="chip' + (filters.creator === String(p.id) ? " on" : "") + '" type="button" data-filter-creator="' + esc(p.id) + '">' + esc(p.name) + "</button>";
+          return '<button class="chip' + (filters.creator === String(p.id) ? " on" : "") + '" type="button" data-filter-creator="' + esc(p.id) + '"' + (filters.creator === String(p.id) ? ' aria-current="true"' : "") + ">" + esc(p.name) + "</button>";
         }).join("");
     }
   }
@@ -292,6 +278,10 @@
     var box = $("[data-catalog]"); if (!box) return;
     var cats = categories(), prods = producers();
     renderFilters(cats, prods);
+    var label = $("#worksCollectionsLabel");
+    if (label && cats.length) {
+      label.textContent = "01–" + ("0" + cats.length).slice(-2) + " / COLLECTIONS";
+    }
     /* featured portfolio block (live function) */
     var featSection = $("#featuredPortfolio"), featGrid = $("#featuredPortfolioGrid");
     var featured = works.filter(function (w) { return w.featured; });
@@ -326,25 +316,32 @@
       box.innerHTML = '<p class="wempty">The catalogue is being updated. Check back soon — or <a href="#commission-request" data-drawer-open>commission the first frame</a>.</p>';
       return;
     }
-    var html = "";
+    function groupPanel(title, note, num, cardsHtml) {
+      return '<section class="wgroup panel"><h3 class="wgroup-title">' + esc(title) +
+        '<span class="wgroup-no">' + num + " / COLLECTION</span></h3>" +
+        (note ? '<p class="wgroup-note">' + esc(note) + "</p>" : "") +
+        '<div class="wgroup-cards">' + cardsHtml + "</div></section>";
+    }
+    var groups = [];
     cats.forEach(function (cat, i) {
       if (filters.service && String(cat.id) !== filters.service) return;
       var inCat = visible.filter(function (w) { return String(w.catId) === String(cat.id); });
       var note = CHAPTER_NOTES[cat.name.toLowerCase()] || "";
-      html += '<p class="chapter"><span>' + (ROMAN[i] || i + 1) + "</span>" + esc(cat.name) +
-        (note ? "<small>" + esc(note) + "</small>" : "") + "</p>";
-      html += inCat.length ? inCat.map(workRow).join("")
-        : '<p class="wempty">No showcase work in this chapter yet' +
+      var cards = inCat.length ? inCat.map(workCard).join("")
+        : '<p class="wempty">No showcase work in this collection yet' +
           (cat.name.toLowerCase() === "sound alerts" ? " — the free alerts on the freebies shelf are the place to hear one" : "") +
           ". New works land here as they are released.</p>";
+      groups.push(groupPanel(cat.name, note, ("0" + (i + 1)).slice(-2), cards));
     });
     /* works whose category is not in the category list still show */
     var known = {}; cats.forEach(function (c) { known[String(c.id)] = true; });
     var orphans = visible.filter(function (w) { return !known[String(w.catId)]; });
     if (orphans.length && !filters.service) {
-      html += '<p class="chapter"><span>✦</span>More Works</p>' + orphans.map(workRow).join("");
+      groups.push(groupPanel("More Works", "", "✦", orphans.map(workCard).join("")));
     }
-    box.innerHTML = html || '<p class="wempty">No works match this filter yet.</p>';
+    box.innerHTML = groups.length
+      ? '<div class="wcategory-list">' + groups.join("") + "</div>"
+      : '<p class="wempty">No works match this filter yet.</p>';
   }
   function applyHashFilters() {
     var raw = (location.hash || "").slice(1);
@@ -358,6 +355,13 @@
     if (settings || cms) renderCatalog(unifiedWorks());
   };
   document.addEventListener("click", function (e) {
+    var clear = e.target.closest && e.target.closest("[data-clear-filters]");
+    if (clear) {
+      filters.service = ""; filters.creator = "";
+      history.pushState(null, "", "#portfolio");
+      renderCatalog(unifiedWorks());
+      return;
+    }
     var chip = e.target.closest && e.target.closest("[data-filter-service],[data-filter-creator]");
     if (!chip) return;
     if (chip.hasAttribute("data-filter-service")) filters.service = chip.dataset.filterService;
@@ -370,7 +374,13 @@
     renderCatalog(unifiedWorks());
   });
 
-  /* ---------- services stack decoration (CMS cards from public-cms.js) ---------- */
+  /* ---------- services cards decoration (CMS cards from public-cms.js) ----------
+     Revision batch item 8 (owner 2026-12-14: Services tab must look
+     professional, and not plain; addendum 10:41: the sticky-stack
+     card animation stays). Every card is normalised to one
+     composition — spectrum motif, name, summary, deliverables
+     checklist, delivery/revision meta, structured price, actions —
+     whether it came from the CMS or the static fallback. */
   function orderTypeFor(name) {
     var n = clean(name).toLowerCase();
     if (/bundle/.test(n)) return "VTuber Debut Bundle";
@@ -400,21 +410,38 @@
     var cmsServices = arr(settings && settings.cms_services);
     var packages = arr(settings && settings.cms_service_packages);
     var prices = arr(settings && settings.service_prices);
-    var visibleIndex = 0;
     $$(".service-card", grid).forEach(function (card) {
       if (card.hidden) return;
-      var i = visibleIndex++;
       var title = clean((card.querySelector("h3") || {}).textContent) || clean(card.dataset.serviceName);
-      if (/bundle/i.test(title)) card.classList.add("bundle");
-      if (!card.querySelector(".no")) {
-        var no = document.createElement("div");
-        no.className = "no"; no.setAttribute("aria-hidden", "true");
-        no.textContent = /bundle/i.test(title) ? "★" : String(i + 1).padStart(2, "0");
-        card.insertBefore(no, card.firstChild);
+      var isBundle = /bundle/i.test(title);
+      if (isBundle) card.classList.add("bundle");
+      /* redundant numbering retires: ghost numeral + "SERVICE 0N" eyebrow
+         (public-cms.js rewrites the eyebrow on every render, so remove
+         it here, after that render) */
+      $$(".no, p.eyebrow", card).forEach(function (el) { el.remove(); });
+      /* unwrap legacy static wrappers if any survive */
+      $$(".scard-main, .pr, .cta", card).forEach(function (wrap) {
+        while (wrap.firstChild) wrap.parentNode.insertBefore(wrap.firstChild, wrap);
+        wrap.remove();
+      });
+      /* spectrum motif: the card's music-design signature, a row of
+         frequency bars in the Alt 4 gradient (pure CSS, aria-hidden) */
+      if (!card.querySelector(".scard-spectrum")) {
+        var spec = document.createElement("div");
+        spec.className = "scard-spectrum"; spec.setAttribute("aria-hidden", "true");
+        spec.innerHTML = "<i></i>".repeat(12);
+        var art = card.querySelector(".service-art");
+        if (art && art.nextSibling) card.insertBefore(spec, art.nextSibling);
+        else card.insertBefore(spec, card.firstChild);
       }
-      /* deliverables line from CMS service/packages */
+      if (isBundle && !card.querySelector(".scard-badge")) {
+        var badge = document.createElement("span");
+        badge.className = "scard-badge"; badge.textContent = "★ BUNDLE";
+        card.insertBefore(badge, card.querySelector(".scard-spectrum").nextSibling);
+      }
       var svc = cmsServices.filter(function (s) { return clean(s.name) === title; })[0];
-      if (svc && !card.querySelector(".deliv")) {
+      /* deliverables checklist from CMS service/packages */
+      if (svc && !card.querySelector(".deliv-list")) {
         var items = arr(svc.deliverables).map(function (d) {
           return typeof d === "string" ? d : clean(d && (d.label || d.name || d.title));
         }).filter(Boolean);
@@ -423,47 +450,91 @@
             .map(function (p) { return clean(p.name); }).filter(Boolean);
         }
         if (items.length) {
-          var deliv = document.createElement("p");
-          deliv.className = "deliv";
-          deliv.innerHTML = "<b>DELIVERABLES</b> — " + esc(items.join(" · "));
-          var price = card.querySelector(".starting");
-          if (price) card.insertBefore(deliv, price); else card.appendChild(deliv);
+          var list = document.createElement("ul");
+          list.className = "deliv-list";
+          list.innerHTML = items.map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("");
+          var summary = card.querySelector(".cms-service-summary");
+          if (summary && summary.nextSibling) card.insertBefore(list, summary.nextSibling);
+          else card.appendChild(list);
+        }
+      }
+      /* delivery / revisions meta chips, only when the CMS carries them */
+      if (svc && !card.querySelector(".scard-meta")) {
+        var meta = [];
+        if (svc.estimated_delivery_days != null)
+          meta.push("DELIVERY ~" + svc.estimated_delivery_days + " DAYS");
+        if (svc.included_revisions != null)
+          meta.push(svc.included_revisions + (Number(svc.included_revisions) === 1 ? " REVISION" : " REVISIONS") + " INCLUDED");
+        if (meta.length) {
+          var metaEl = document.createElement("p");
+          metaEl.className = "scard-meta";
+          metaEl.innerHTML = meta.map(function (m) { return "<span>" + esc(m) + "</span>"; }).join("");
+          var deliv = card.querySelector(".deliv-list");
+          if (deliv && deliv.nextSibling) card.insertBefore(metaEl, deliv.nextSibling);
+          else card.appendChild(metaEl);
         }
       }
       /* price fallback from service_prices when CMS services absent */
       if (!cmsServices.length && prices.length) {
         var match = prices.filter(function (p) { return clean(p.name).toLowerCase() === title.toLowerCase(); })[0];
-        var priceNode = card.querySelector(".starting");
-        if (match && match.price && priceNode) priceNode.textContent = "STARTING AT · " + match.price;
+        var priceNode0 = card.querySelector(".starting");
+        if (match && match.price && priceNode0 && !priceNode0.querySelector("b"))
+          priceNode0.textContent = "STARTING AT · " + match.price;
       }
       /* actions: Explore (public-cms dialog) + drawer CTA preselected.
          commission-cms.js replaces #orderType options with CMS services
          (value = service_id), so preselect by id when CMS data exists;
          static fallback cards keep live option names. */
       var explore = card.querySelector(".cms-service-details-button");
-      /* static fallback cards already carry a drawer CTA in .cta —
-         reuse it instead of adding a second one (API-failure path) */
-      var existingCta = card.querySelector("[data-service-cta], .cta a[data-drawer-open]");
+      var existingCta = card.querySelector("[data-service-cta], a[data-drawer-open]");
       if (existingCta) {
         existingCta.setAttribute("data-service-cta", "");
+        existingCta.classList.add("scard-cta");
         if (svc) existingCta.dataset.service = svc.service_id;
+        existingCta.textContent = "Start commission ↗";
+        existingCta.setAttribute("aria-label", "Start a commission for " + title);
       }
       if (!existingCta) {
-        var actions = document.createElement("div");
-        actions.className = explore ? "scard-actions" : "cta";
         var cta = document.createElement("a");
+        cta.className = "scard-cta";
         cta.href = "#commission-request";
         cta.setAttribute("data-drawer-open", "");
         cta.setAttribute("data-service-cta", "");
         cta.dataset.service = svc ? svc.service_id : orderTypeFor(title);
-        cta.textContent = "Start with " + title + " ↗";
-        if (explore) { explore.parentNode.insertBefore(actions, explore); actions.appendChild(explore); }
-        actions.appendChild(cta);
-        if (!explore) {
-          var main = card.querySelector(".scard-main") || card;
-          main.appendChild(actions);
-        }
+        cta.textContent = "Start commission ↗";
+        cta.setAttribute("aria-label", "Start a commission for " + title);
+        card.appendChild(cta);
+        existingCta = cta;
       }
+      /* footer row: structured price left, actions right, pinned to the
+         card bottom so every card in a row aligns */
+      var foot = card.querySelector(".scard-foot");
+      if (!foot) {
+        foot = document.createElement("div");
+        foot.className = "scard-foot";
+        card.appendChild(foot);
+      }
+      var priceNode = card.querySelector(".starting");
+      if (priceNode) {
+        if (!priceNode.querySelector("b")) {
+          var raw = clean(priceNode.textContent);
+          var split = raw.split("·").map(clean).filter(Boolean);
+          if (split.length >= 2)
+            priceNode.innerHTML = "<small>" + esc(split[0]) + "</small><b>" +
+              esc(split.slice(1).join(" · ")) + "</b>";
+          else
+            priceNode.innerHTML = "<b>" + esc(raw) + "</b>";
+        }
+        foot.insertBefore(priceNode, foot.firstChild);
+      }
+      var actions = card.querySelector(".scard-actions");
+      if (!actions) {
+        actions = document.createElement("div");
+        actions.className = "scard-actions";
+        foot.appendChild(actions);
+      }
+      if (explore) actions.appendChild(explore);
+      actions.appendChild(existingCta);
     });
   }
 
@@ -506,22 +577,7 @@
           '<p class="bio team-bio">' + esc(clean(p.bio) || "Biography coming soon.") + "</p></article>";
       }).join("");
     }
-    var strip = $("[data-avatar-strip]");
-    if (strip) {
-      var list = prods.length ? prods : [{ id: "bybi", name: "bybi" }, { id: "rei", name: "rei" }, { id: "yoz", name: "yoz" }];
-      strip.innerHTML = list.map(function (p) {
-        return '<button class="pv-team-avatar" type="button" data-avatar-producer="' + esc(p.id) + '">' +
-          '<img src="' + esc(safeHttps(p.photo) || "pfp.webp") + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'pfp.webp\'">' +
-          "<span>" + esc(p.name) + "</span></button>";
-      }).join("");
-    }
   }
-  document.addEventListener("click", function (e) {
-    var av = e.target.closest && e.target.closest("[data-avatar-producer]");
-    if (av) { location.hash = "#team"; return; } /* router: #team -> Studio view, producers anchor */
-    var card = e.target.closest && e.target.closest(".team-card[data-producer-id]");
-    if (card && e.type === "keydown") return;
-  });
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Enter" && e.key !== " ") return;
     var card = e.target.closest && e.target.closest(".team-card[data-producer-id]");
@@ -583,14 +639,11 @@
     }
   };
 
-  /* ---------- status mirrors, studio links, TOS ---------- */
+  /* ---------- studio links, TOS ----------
+     (commission status mirrors removed 2026-12-14: status lives ONLY
+     in the hero overlay panel, written by the shell) */
   function applyMirrors() {
     if (!settings) return;
-    var st = settings.commission_status || {};
-    var line = [st.status, st.batch, st.slots].map(clean).filter(Boolean).join(" · ");
-    if (line) {
-      $$("[data-studio-status],[data-commission-status]").forEach(function (el) { el.textContent = line; });
-    }
     var links = settings.studio_links || {};
     var any = false;
     $$("[data-studio-link]").forEach(function (a) {
@@ -629,7 +682,6 @@
   /* ---------- render orchestration ---------- */
   function renderAll() {
     var works = unifiedWorks();
-    renderStrip(works);
     renderSelected(works);
     applyHashFilters();
     renderCatalog(works);
@@ -646,7 +698,7 @@
     if (!cms && window.perivellePublicCmsData) cms = window.perivellePublicCmsData;
     renderAll();
   });
-  /* static-first paint: avatar strip + honest strip note before CMS arrives */
+  /* static-first paint: avatar strip before CMS arrives */
   renderTeam();
   if (window.perivelleSiteSettings) {
     settings = window.perivelleSiteSettings;
