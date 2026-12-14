@@ -66,8 +66,20 @@ button{font-family:inherit}
 .topbar .tb-actions{display:flex;gap:8px;margin-left:auto;flex:none}
 .topbar .tb-btn{font:700 11px var(--body);letter-spacing:.08em;background:var(--panel2);border:1px solid var(--line);color:var(--ink);padding:9px 13px;border-radius:999px;cursor:pointer;white-space:nowrap}
 .topbar .tb-btn.hot{background:var(--hot);border-color:var(--hot);color:#fff}
-.topbar .theme-toggle{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none}
-.topbar .theme-toggle [data-theme-icon]{font-size:14px;line-height:1}
+/* Theme toggle (owner 2026-12-14: simpler, more modern): fixed 40px
+   circular icon button, sun/moon SVG crossfade+rotate. Icon shows the
+   mode you switch TO (dark -> sun, light -> moon), as before. Fixed
+   size at every width = no navbar shift on toggle or resize. */
+.topbar .theme-toggle{flex:none;width:40px;height:40px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:background .25s ease,border-color .25s ease,transform .25s ease}
+.topbar .theme-toggle:hover{border-color:var(--lav);background:var(--panel)}
+.topbar .theme-toggle:active{transform:scale(.94)}
+.theme-toggle-icon{position:relative;width:19px;height:19px;display:block}
+.theme-toggle-icon svg{position:absolute;inset:0;width:100%;height:100%;transition:opacity .35s ease,transform .45s cubic-bezier(.2,.8,.2,1)}
+.theme-toggle-icon .tt-sun{opacity:1;transform:rotate(0deg) scale(1)}
+.theme-toggle-icon .tt-moon{opacity:0;transform:rotate(-70deg) scale(.6)}
+html[data-theme="light"] .theme-toggle-icon .tt-sun{opacity:0;transform:rotate(70deg) scale(.6)}
+html[data-theme="light"] .theme-toggle-icon .tt-moon{opacity:1;transform:rotate(0deg) scale(1)}
+@media(prefers-reduced-motion:reduce){.theme-toggle-icon svg,.topbar .theme-toggle{transition:none}}
 /* Rev 3 (2026-12-11) + batch item 7 (2026-12-14): the banner runs under
    the topbar at scroll 0, so light-theme chrome uses near-white text.
    But that state also applies at the top of non-hero views, where the
@@ -82,7 +94,7 @@ html[data-theme="light"] .topbar:not(.scrolled){color:#f5effc;background:rgba(26
 html[data-theme="light"] .topbar:not(.scrolled) .brand small,html[data-theme="light"] .topbar:not(.scrolled) nav a{color:#e6d9f5}
 html[data-theme="dark"] .topbar:not(.scrolled) nav a{color:#e6d9f5}
 html[data-theme="light"] .topbar:not(.scrolled) nav a:hover,html[data-theme="light"] .topbar:not(.scrolled) nav a.on{background:rgba(255,255,255,.16);color:#fff}
-html[data-theme="light"] .topbar:not(.scrolled) .tb-btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:#fff}
+html[data-theme="light"] .topbar:not(.scrolled) .tb-btn,html[data-theme="light"] .topbar:not(.scrolled) .theme-toggle{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:#fff}
 html[data-theme="light"] .topbar:not(.scrolled) .tb-btn.hot{background:#d81b60;border-color:#d81b60;color:#fff} /* white on --hot is 3.53:1; this pink reads 4.95:1 */
 html[data-theme="light"] .topbar.scrolled .tb-btn.hot{background:#d81b60;border-color:#d81b60;color:#fff}
 html[data-theme="light"] .topbar:not(.scrolled) .burger{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:#fff}
@@ -92,7 +104,7 @@ html[data-theme="light"] .topbar:not(.scrolled) .burger{background:rgba(255,255,
 .mmenu a{display:block;padding:12px 6px;border-bottom:1px solid var(--line);font-size:15px}
 .mmenu .m-btn{display:none;width:100%;padding:13px;border-radius:8px;font:700 13px var(--body);letter-spacing:.06em;cursor:pointer;margin-top:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
 .mmenu .m-btn.hot{background:var(--hot);border-color:var(--hot);color:#fff}
-.mmenu .m-theme{display:block}
+.mmenu .m-theme{display:none;align-items:center;justify-content:center;gap:9px}
 /* --- commission drawer (Rev 1): 3SECOND cart drawer, adapted. Right
    slide-in panel: header with title + X, body holds the commission form,
    dimmed backdrop. Closes on X, backdrop click, Esc. --- */
@@ -466,9 +478,9 @@ footer .fine{color:var(--dim);font-size:11.5px;line-height:1.5;margin:4px auto 0
 @media(max-width:640px){
  .topbar .brand small{display:none}
  .topbar .tb-actions{display:none}
- .topbar .theme-toggle{margin-left:auto;width:40px;height:40px;padding:0;border-radius:8px}
- .topbar .theme-toggle-label{display:none}
+ .topbar .theme-toggle{margin-left:auto}
  .mmenu .m-btn{display:block}
+ .mmenu .m-theme{display:flex}
  .frame{flex-basis:300px}
  .frame .film{height:160px}
  .com-form .row{grid-template-columns:1fr}
