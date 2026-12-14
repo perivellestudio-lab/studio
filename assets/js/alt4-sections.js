@@ -214,7 +214,8 @@
   /* Card media frame (owner 2026-12-14: old UI showed the embedded
      video on each card): a work with a YouTube/Vimeo embed URL from
      the admin CMS (works.video_url) shows that video in the card's
-     16/9 media frame; works without one keep cover/gradient + title.
+     16/9 media frame. Works without an embed never reach a card
+     (hidden in renderCatalog); the cover branch below is defensive.
      loading=lazy keeps offscreen iframes from loading until near the
      viewport; a broken/private video errors inside the fixed frame. */
   function cardMedia(work, i, cls, tag) {
@@ -226,9 +227,11 @@
         ' referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>' +
         (tag || "") + "</div>";
     }
+    /* no title text on the frame either (owner 2026-12-14: card
+       carries no text block; title lives in aria-labels only) */
     return '<div class="' + cls + ' g' + ((i || 0) % 3 + 1) + '">' +
       (work.cover ? '<img src="' + esc(work.cover) + '" alt="" loading="lazy">' : "") +
-      "<span>" + esc(work.title) + "</span>" + (tag || "") + "</div>";
+      (tag || "") + "</div>";
   }
   /* ---------- Works catalog + filters + featured portfolio ----------
      Batch item 5 (owner 2026-12-14): OLD arrangement (intro panel,
@@ -237,36 +240,15 @@
      Functions unchanged: hash-synced filters, expandable detail
      (description/video/credits/commission), play drives player bar. */
   function workCard(w, i) {
-    var meta = ["CATEGORY — " + w.catName.toUpperCase()];
-    if (w.duration) meta.push("DURATION — " + w.duration);
-    if (creditLine(w)) meta.push("CREDITS — " + creditLine(w));
-    meta.push("FORMAT — WAV + MP3");
-    /* embed lives on the card media frame; Details keeps only the
-       non-embed paths (direct video file, external watch link) so
-       the same video never renders twice */
-    var video = "";
-    if (w.video && !embedUrl(w.video)) {
-      video = /\.(mp4|webm)(\?|$)/i.test(w.video)
-        ? '<video controls preload="none" src="' + esc(w.video) + '"' + (w.cover ? ' poster="' + esc(w.cover) + '"' : "") + ' aria-label="Video preview of ' + esc(w.title) + '"></video>'
-        : '<p><a href="' + esc(w.video) + '" target="_blank" rel="noopener noreferrer" style="color:var(--pink);font-weight:700">Watch the video ↗</a></p>';
-    }
+    /* owner 2026-12-14 (superseding): "hilangkan semua karena itu
+       embed youtube" — card is the embed frame ONLY: no
+       category/title/description, no play button, no Details.
+       Non-embed works are hidden before this point (renderCatalog).
+       Title survives only as aria-label + iframe title. */
     var media = cardMedia(w, i, "wcard-media film",
       w.featured ? '<span class="tag feat">★ FEATURED</span>' : "");
-    /* play and expand are sibling real buttons (keyboard accessible) */
-    return '<article class="wcard witem panel">' + media +
-      '<div class="wcard-body"><p class="wcard-cat">' + esc(w.catName.toUpperCase()) +
-      (w.duration ? " · " + esc(w.duration) : "") + "</p>" +
-      "<b>" + esc(w.title) + "</b>" +
-      (w.desc ? "<p>" + esc(w.desc) + "</p>" : "") +
-      (creditLine(w) ? '<p class="credits-line">Credits: ' + esc(creditLine(w)) + "</p>" : "") +
-      '<div class="wcard-actions">' +
-      (w.audio ? playBtn(w) : '<span class="pbtn" aria-hidden="true" style="opacity:.35">▶</span>') +
-      '<button class="wexpand" type="button" data-expand aria-expanded="false" aria-label="Show details for ' + esc(w.title) + '">Details<span class="chev" aria-hidden="true">›</span></button>' +
-      "</div>" +
-      '<div class="wdetail">' + video +
-      '<div class="meta">' + meta.map(esc).join("<br>") + "</div>" +
-      '<a class="btn" href="#commission-request" data-drawer-open>Commission something like this ↗</a></div>' +
-      "</div></article>";
+    return '<article class="wcard witem panel" aria-label="' + esc(w.title) + '">' +
+      media + "</article>";
   }
   function renderFilters(cats, prods) {
     var svcBox = $("#portfolioServiceFilters .portfolio-filter-links");
@@ -288,6 +270,14 @@
   }
   function renderCatalog(works) {
     var box = $("[data-catalog]"); if (!box) return;
+    /* owner 2026-12-14: "work yang tidak embed dihidden saja,nanti
+       setelah diberi embed baru muncul" — works without a valid
+       YouTube/Vimeo embed are hidden entirely from the category
+       panels and Featured Portfolio; adding an embed in the CMS
+       makes them appear automatically. Categories left with only
+       non-embed works keep their panel with the honest empty state.
+       Home Selected Works storyboard is untouched. */
+    works = works.filter(function (w) { return !!embedUrl(w.video); });
     var cats = categories(), prods = producers();
     renderFilters(cats, prods);
     var label = $("#worksCollectionsLabel");
@@ -300,12 +290,10 @@
     if (featSection && featGrid) {
       featSection.hidden = !featured.length;
       featGrid.innerHTML = featured.map(function (w, i) {
-        return '<article class="featured-card panel">' + cardMedia(w, i, "film") +
-          '<div class="fb"><span class="cat" style="font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--pink)">' +
-          esc(w.catName.toUpperCase()) + ' <span class="feat">★ FEATURED</span></span><b>' + esc(w.title) + "</b>" +
-          (w.desc ? "<p>" + esc(w.desc) + "</p>" : "") +
-          '<div class="frow" style="display:flex;align-items:center;gap:14px;margin-top:14px">' + playBtn(w) +
-          '<a href="#commission-request" data-drawer-open style="color:var(--pink);font-weight:700;font-size:13px">Commission something like this ↗</a></div></div></article>';
+        /* owner 2026-12-14 (superseding): featured card is the
+           embed/cover frame only, same as category cards */
+        return '<article class="featured-card panel" aria-label="' + esc(w.title) + '">' +
+          cardMedia(w, i, "film") + "</article>";
       }).join("");
     }
     var visible = works.filter(function (w) {
