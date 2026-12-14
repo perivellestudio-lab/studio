@@ -231,8 +231,12 @@ html[data-theme="light"] .hero{background:radial-gradient(90% 62% at 50% 0%,#e9d
 .works-section-label span:first-child{color:var(--pink)}
 #featuredPortfolio{padding:clamp(18px,2.5vw,26px);border-radius:24px;margin-bottom:18px}
 #featuredPortfolio .lede{margin-top:8px}
-.featured-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
-.featured-card{overflow:hidden;border-radius:18px}
+/* Featured is a one-embed rail too, but HORIZONTAL (owner
+   2026-12-14: "kalau yang Featured Portfolio scroll kesamping
+   saja"): same column width as the old 3-col grid, centred,
+   scroll sideways for the next embed. */
+.featured-grid{display:flex;gap:14px;margin:16px auto 0;width:calc((100% - 32px)/3);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:auto}
+.featured-card{overflow:hidden;border-radius:18px;border:0;flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
 .featured-card .film{aspect-ratio:16/9;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 20px}
 .featured-card .film span{font-family:var(--serif);font-style:italic;font-weight:600;font-size:25px;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.35)}
 .wcategory-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
@@ -241,36 +245,30 @@ html[data-theme="light"] .hero{background:radial-gradient(90% 62% at 50% 0%,#e9d
 .wgroup-title::before{content:"";display:block;width:6px;height:24px;border-radius:8px;background:linear-gradient(180deg,var(--pink),var(--lav));flex:none}
 .wgroup-no{margin-left:auto;font-family:var(--mono);font-weight:400;font-size:9.5px;letter-spacing:.16em;color:var(--dim);white-space:nowrap}
 .wgroup-note{color:var(--dim);font-size:12.5px;margin:7px 0 0 17px;line-height:1.5}
-/* Scrollable category panels (owner 2026-12-14: "card works jangan
-   dibuat memanjang dibuat saja discroll seperti tampilan UI yang
-   sebelumnya"). Old UI behaviour (evidence/old-live-index-4a003c44.html):
-   .portfolio-video-rail was a vertical rail, aspect-ratio 16/9 (one
-   video visible), overflow-y:auto, scroll-snap-type:y mandatory with
-   snap-stop:always per frame, hidden scrollbar, and a "↓ Scroll to
-   explore" hint only for categories with multiple videos (hint fades
-   after scrollTop>24). Alt 4 adaptation: the whole card (media + body
-   + Details) scrolls inside a bounded panel instead of only the video
-   frame, so panel height no longer grows with the number of works.
-   Snap is proximity, not mandatory: an expanded Details card can be
-   taller than the rail and mandatory snap would fight reading it.
-   Scrollbar stays thin/visible (Alt 4 board language) for discovery.
-   overscroll-behavior-y:auto lets the page take over at the rail ends
-   (no mobile scroll trap); data-lenis-prevent (set in JS) keeps Lenis
-   from hijacking wheel over the rail. */
-.wgroup-cards{display:grid;gap:14px;margin-top:16px;max-height:min(470px,72svh);overflow-y:auto;overflow-x:hidden;scroll-snap-type:y proximity;scrollbar-width:thin;scrollbar-color:var(--pink) var(--panel2);padding-right:6px;overscroll-behavior-y:auto}
-.wgroup-cards::-webkit-scrollbar{width:6px}
-.wgroup-cards::-webkit-scrollbar-thumb{background:var(--pink);border-radius:99px}
-.wgroup-cards::-webkit-scrollbar-track{background:var(--panel2);border-radius:99px}
-.wgroup-cards .wcard{scroll-snap-align:start}
+/* One-embed scroll panels (owner 2026-12-14: "card worksnya jangan
+   ikut memanjang cukup menampilkan 1 embed, jika ingin lihat embed
+   selanjutnya scroll"). Rail height = exactly one 16/9 embed card
+   (aspect-ratio on the rail; card is borderless so heights match),
+   scroll-snap mandatory + snap-stop per embed like the old UI rail
+   (.portfolio-video-rail: one video visible, snap mandatory, hidden
+   scrollbar, "Scroll to explore" hint multi only, fades after
+   scrollTop>24). Hidden scrollbar also keeps the 16/9 math exact.
+   overscroll-behavior-y:auto + wheel forwarding in JS: no scroll
+   trap at the rail ends; data-lenis-prevent keeps Lenis off the rail. */
+.wgroup-cards{display:grid;grid-auto-rows:max-content;align-content:start;gap:14px;margin-top:16px;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior-y:auto}
+.wgroup-cards[data-scroll-rail]{aspect-ratio:16/9}
+.wgroup-cards::-webkit-scrollbar,.featured-grid::-webkit-scrollbar{display:none}
+.wgroup-cards .wcard{scroll-snap-align:start;scroll-snap-stop:always}
 /* beat the shell's [data-lenis-prevent] overscroll:contain so wheel/
    touch chains to the page once the rail reaches its end */
 html.lenis .wgroup-cards[data-scroll-rail]{overscroll-behavior-y:auto}
-.wgroup-cards:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+html.lenis .featured-grid[data-scroll-rail]{overscroll-behavior-x:auto}
+.wgroup-cards:focus-visible,.featured-grid:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .wscroll-hint{display:flex;align-items:center;justify-content:center;gap:7px;padding-top:10px;font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);opacity:1;transition:opacity .25s ease}
 .wscroll-hint-icon{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border:1px solid var(--lav);border-radius:50%;color:var(--pink);font-size:11px;line-height:1}
 .wscroll-hint.is-hidden{opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.wscroll-hint{transition:none}}
-.wcard{overflow:hidden;border-radius:16px;background:var(--bg2)}
+.wcard{overflow:hidden;border-radius:16px;background:var(--bg2);border:0}
 .wcard-media{aspect-ratio:16/9;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 18px}
 .wcard-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .wcard-media .tag.feat{position:absolute;top:10px;right:10px;z-index:2;pointer-events:none}
@@ -284,17 +282,15 @@ html.lenis .wgroup-cards[data-scroll-rail]{overscroll-behavior-y:auto}
 .wempty{padding:18px 6px;color:var(--dim);font-size:13px;line-height:1.65}
 .wempty a{color:var(--pink);font-weight:700}
 .wgroup .wempty{border:1px dashed var(--line);border-radius:14px;padding:20px 16px;text-align:center}
-@media(max-width:1100px){.wcategory-list,.featured-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1100px){.wcategory-list{grid-template-columns:repeat(2,minmax(0,1fr))}.featured-grid{width:calc((100% - 16px)/2)}}
 @media(max-width:700px){
  .works-intro{display:block;padding:26px 22px}
  .works-mark{width:118px;height:118px;flex-basis:118px;margin:24px auto 4px}
  .works-mark small{bottom:15px;font-size:7px}
  .filter-bar{display:block;padding:15px 17px}
  .filter-copy{margin-bottom:11px}
- .wcategory-list,.featured-grid{grid-template-columns:1fr}
- /* bounded rail stays well under the viewport so page scroll areas
-    remain around it on phones (no scroll trap) */
- .wgroup-cards{max-height:min(470px,70svh)}
+ .wcategory-list{grid-template-columns:1fr}
+ .featured-grid{width:100%}
 }
 /* --- selected works (Rev 7): Alt 3 Scene 02 storyboard grafted into
    Alt 4's language — horizontal film frames with sprocket holes, but
