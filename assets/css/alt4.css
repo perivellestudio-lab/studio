@@ -153,17 +153,6 @@ html[data-theme="light"] .topbar:not(.scrolled) .burger{background:rgba(255,255,
 .mmenu a{display:block;padding:12px 6px;border-bottom:1px solid var(--line);font-size:15px}
 .mmenu .m-btn{display:none;width:100%;padding:13px;border-radius:8px;font:700 13px var(--body);letter-spacing:.06em;cursor:pointer;margin-top:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
 .mmenu .m-btn.hot{background:var(--hot);border-color:var(--hot);color:#fff}
-/* Mobile theme segmented control (owner screenshot 2026-12-15): one
-   Dark/Light pill track inside the burger menu replaces the full-width
-   "Light mode" button; the navbar sun is hidden at this width so the
-   control is not duplicated. Selected half = --hot pill, white label
-   (dark #d81b60 4.95:1, light #c2185b higher). */
-.mmenu .m-theme-seg{display:none;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--panel2)}
-.mmenu .m-theme-opt{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:9px 12px;border:0;border-radius:999px;background:transparent;color:var(--dim);font:700 13px var(--body);letter-spacing:.04em;cursor:pointer;transition:background .25s ease,color .25s ease}
-.mmenu .m-theme-opt svg{width:17px;height:17px;flex:none}
-.mmenu .m-theme-opt[aria-pressed="true"]{background:var(--hot);color:#fff;box-shadow:0 4px 14px rgba(216,27,96,.32)}
-.mmenu .m-theme-opt:not([aria-pressed="true"]):hover{color:var(--ink)}
-@media(prefers-reduced-motion:reduce){.mmenu .m-theme-opt{transition:none}}
 /* --- commission drawer (Rev 1): 3SECOND cart drawer, adapted. Right
    slide-in panel: header with title + X, body holds the commission form,
    dimmed backdrop. Closes on X, backdrop click, Esc. --- */
@@ -611,10 +600,10 @@ footer .fine{color:var(--dim);font-size:11.5px;line-height:1.5;margin:4px auto 0
 @media(max-width:640px){
  .topbar .brand small{display:none}
  .topbar .tb-actions{display:none}
- .topbar .theme-toggle{display:none} /* segmented control in burger menu owns theme on phones */
- .burger{margin-left:auto}
+ .topbar{gap:10px}
+ .topbar .theme-toggle{margin-left:auto} /* owner 2026-12-15: navbar sun beside burger is the sole mobile theme control; no Dark/Light in hamburger */
+ .burger{margin-left:0}
  .mmenu .m-btn{display:block}
- .mmenu .m-theme-seg{display:grid}
  .frame{flex-basis:300px}
  .frame .film{height:160px}
  .com-form .row{grid-template-columns:1fr}
@@ -792,7 +781,7 @@ main{padding:0 0 44px}
 .foot-cols{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;max-width:1080px;margin:12px auto 0;text-align:left}
 .foot-cols h3{font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--pink);margin-bottom:4px}
 .foot-cols a{display:block;color:var(--dim);font-size:12.5px;line-height:1.6}
-.foot-cols a[hidden]{display:none}
+.foot-cols>div a[hidden]{display:none}
 .foot-cols a:hover{color:var(--ink)}
 @media(max-width:900px){.foot-cols{gap:12px 20px}.foot-cols a{font-size:12.5px;line-height:1.6}}
 @media(max-width:640px){footer{padding-top:16px}.foot-cols{gap:10px 16px;justify-content:flex-start;margin-top:12px}.foot-cols a{line-height:1.75}}
@@ -1281,3 +1270,34 @@ html.footer-visible .freebies-edge-tab{opacity:0;pointer-events:none;transform:t
   .to-top{right:12px;bottom:12px}
 }
 @media(prefers-reduced-motion:reduce){html.footer-visible .freebies-edge-tab{transition:none}}
+
+/* Mobile footer best (owner HP light screenshot 2026-12-15: equal 3-col
+   grid starved SERVICES long labels into 2-line wraps, MORE void, empty
+   third cell row 2, aurora lines crossing text, 22px link targets).
+   Weighted 2-col areas: Explore|Services, More|Company, Get-in-touch
+   full-width inline; solid footer surface; calmer rhythm. Desktop untouched. */
+@media(max-width:640px){
+  footer{background:var(--bg2);border-top:1px solid var(--line);
+    padding:22px 22px calc(18px + env(safe-area-inset-bottom,0px));text-align:center}
+  footer .word{font-size:20px}
+  footer .fine{max-width:300px;margin:6px auto 0;padding:0;font-size:11.5px;line-height:1.55}
+  .foot-cols{display:grid;grid-template-columns:.82fr 1.18fr;
+    grid-template-areas:"explore services" "more company" "get get";
+    gap:20px 26px;max-width:460px;margin:18px auto 0;padding-top:18px;
+    border-top:1px solid var(--line);text-align:left}
+  .foot-cols>div:nth-child(1){grid-area:explore}
+  .foot-cols>div:nth-child(2){grid-area:more}
+  .foot-cols>div:nth-child(3){grid-area:services}
+  .foot-cols>div:nth-child(4){grid-area:company}
+  .foot-cols>div:nth-child(5){grid-area:get;padding-top:16px;border-top:1px solid var(--line)}
+  .foot-cols h3{font-size:10px;letter-spacing:.2em;margin-bottom:8px}
+  .foot-cols a{font-size:12.5px;line-height:1.4;padding:3.5px 0;color:var(--dim)}
+  .foot-cols>div:nth-child(5) a{display:inline-block;padding:3.5px 0;margin-right:18px}
+  .foot-cols>div a[hidden]{display:none}
+  .foot-cols>div:nth-child(5) a:last-of-type{margin-right:0}
+  footer>p.fine:last-of-type{display:flex;flex-direction:column;align-items:center;gap:7px;
+    max-width:none;margin:18px auto 0;padding:14px 52px 0;border-top:1px solid var(--line);
+    font-size:11px}
+  .foot-sig{width:104px;margin-left:0}
+  .to-top{right:16px;bottom:18px;background:var(--panel2)}
+}
