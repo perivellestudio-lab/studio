@@ -260,11 +260,16 @@ html[data-theme="light"] .hero{background:#6e3acc}
   .hero-banner .hero-overlay .status{font-size:14px}
 }
 @media(max-width:640px){
-  /* Whole 16/9 art at natural ratio, status panel in flow below it
-     on the same purple: mascot never cropped, never covered. */
+  /* Whole 16/9 art at natural ratio, mascot never cropped or
+     distorted. The artwork's own bottom purple band below the
+     paws is ~19.7vw tall on mobile; placing the status panel
+     after the full image left that whole band empty (owner
+     2026-12-15: gap ~77px at 390). Pull the panel up 14vw
+     into that empty band only: panel top stays below the
+     mascot, hero shortens by the same amount. */
   .hero-banner{height:auto}
   .hero-banner img{height:auto;object-fit:contain;object-position:50% 50%}
-  .hero-overlay{position:relative;bottom:auto;left:auto;transform:none;margin:0 auto 12px;width:calc(100% - 24px);padding:9px 14px 8px;border-radius:14px}
+  .hero-overlay{position:relative;bottom:auto;left:auto;transform:none;margin:-14vw auto 12px;width:calc(100% - 24px);padding:9px 14px 8px;border-radius:14px}
   .hero-banner .hero-overlay .status{font-size:12.5px;line-height:1.4}
   .hero-banner .hero-banner .hero-overlay .status-label{font-size:9px;margin-bottom:2px}
 }
