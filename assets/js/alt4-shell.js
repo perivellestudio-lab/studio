@@ -385,8 +385,16 @@
   function saveVolume() {
     try { localStorage.setItem("pv_audio_volume", JSON.stringify({ volume: volumeLevel, muted: isMuted })); } catch (e) {}
   }
-  /* analyser bars on the live canvas id */
-  var analyser = null, audioCtx = null, rafId = 0;
+  /* Stage 3: ONE audio-reactive loop, owned by this player module.
+     The existing analyser is the only chain (no second AudioContext /
+     MediaElementSource); the CTA ribbon registers as a consumer gated
+     by viewport + document visibility. Reduced motion: analyser never
+     created, ribbon stays static. */
+  var analyser = null, audioCtx = null, rafId = 0, freqData = null;
+  var ribbon = $(".cta-ribbon"), ribbonTicks = ribbon ? $$("rect", ribbon) : [];
+  var ribbonBase = ribbonTicks.map(function (t) { return parseFloat(t.getAttribute("height")) || 8; });
+  var ribbonScale = ribbonTicks.map(function () { return 1; });
+  var ribbonInView = false, ribbonLive = false, ribbonUnavailable = false;
   function setupAnalyser() {
     if (analyser || reduced) return;
     try {
@@ -397,27 +405,68 @@
       analyser = audioCtx.createAnalyser();
       analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.78;
       source.connect(analyser); analyser.connect(audioCtx.destination);
-    } catch (e) { analyser = null; }
+      freqData = new Uint8Array(analyser.frequencyBinCount);
+    } catch (e) { analyser = null; freqData = null; }
   }
+  function resetRibbon() {
+    if (!ribbonLive) return;
+    ribbonLive = false;
+    ribbon.classList.remove("is-live");
+    ribbonTicks.forEach(function (t, i) { t.style.transform = ""; ribbonScale[i] = 1; });
+  }
+  function drawRibbon(data) {
+    if (!ribbon || !data) { resetRibbon(); return; }
+    if (!ribbonLive) { ribbonLive = true; ribbon.classList.add("is-live"); }
+    var stride = innerWidth <= 820 ? 2 : 1; /* mobile: fewer ticks updated */
+    for (var i = 0; i < ribbonTicks.length; i += stride) {
+      var bin = Math.floor(1 + Math.pow(i / Math.max(1, ribbonTicks.length - 1), 1.2) * 36);
+      var v = ((data[bin] || 0) + (data[bin + 1] || 0) + (data[bin + 2] || 0)) / 765;
+      var target = 0.6 + Math.pow(v, 0.6) * 1.0;
+      target = Math.max(0.3, Math.min(target, 1.5, 148 / ribbonBase[i]));
+      ribbonScale[i] += (target - ribbonScale[i]) * 0.35;
+      ribbonTicks[i].style.transform = "scaleY(" + ribbonScale[i].toFixed(3) + ")";
+    }
+  }
+  function loopWanted() {
+    if (reduced || audio.paused || audio.ended || document.hidden) return false;
+    var canvasVisible = innerWidth > 900 && !dock.classList.contains("is-hidden");
+    return ribbonInView || canvasVisible;
+  }
+  function stopLoop() { if (rafId) cancelAnimationFrame(rafId); rafId = 0; }
+  function startLoop() { if (!rafId && loopWanted()) rafId = requestAnimationFrame(drawBars); }
   function drawBars() {
+    rafId = 0;
     var canvas = $("#pvBeatWaveOverlay");
-    if (!canvas) return;
-    var ctx = canvas.getContext("2d");
-    var bars = 18, w = canvas.width, h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
     var data = null;
-    if (analyser && !audio.paused) {
-      data = new Uint8Array(analyser.frequencyBinCount);
-      analyser.getByteFrequencyData(data);
+    if (analyser && !audio.paused && freqData) {
+      analyser.getByteFrequencyData(freqData);
+      data = freqData;
     }
-    for (var i = 0; i < bars; i++) {
-      var v = data ? data[Math.floor(i * data.length / bars / 2)] / 255 : 0.12;
-      var bh = Math.max(3, v * h);
-      ctx.fillStyle = i % 3 === 0 ? "#ff5093" : "#b87bd8";
-      ctx.fillRect(i * (w / bars) + 1, h - bh, w / bars - 3, bh);
+    if (canvas) {
+      var ctx = canvas.getContext("2d");
+      var bars = 18, w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      for (var i = 0; i < bars; i++) {
+        var v = data ? data[Math.floor(i * data.length / bars / 2)] / 255 : 0.12;
+        var bh = Math.max(3, v * h);
+        ctx.fillStyle = i % 3 === 0 ? "#ff5093" : "#b87bd8";
+        ctx.fillRect(i * (w / bars) + 1, h - bh, w / bars - 3, bh);
+      }
     }
-    if (!audio.paused) rafId = requestAnimationFrame(drawBars);
+    /* ribbon consumer: only while CTA in view; otherwise static envelope */
+    if (ribbonInView && data && !reduced && !ribbonUnavailable) drawRibbon(data); else resetRibbon();
+    if (loopWanted()) rafId = requestAnimationFrame(drawBars);
   }
+  if (ribbon && "IntersectionObserver" in window) {
+    new IntersectionObserver(function (entries) {
+      ribbonInView = entries[0].isIntersecting;
+      if (!ribbonInView) resetRibbon();
+      startLoop();
+    }, { threshold: 0.12 }).observe($(".cta-band") || ribbon);
+  } else if (ribbon) { ribbonInView = true; }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { stopLoop(); resetRibbon(); } else startLoop();
+  });
   function loadTrack(index, autoplay) {
     if (!tracks.length) return;
     current = ((index % tracks.length) + tracks.length) % tracks.length;
@@ -519,19 +568,22 @@
   audio.addEventListener("play", function () {
     setupAnalyser();
     if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(function () {});
-    cancelAnimationFrame(rafId); drawBars(); syncPlayer();
+    startLoop(); syncPlayer();
   });
-  audio.addEventListener("pause", syncPlayer);
+  audio.addEventListener("pause", function () { stopLoop(); resetRibbon(); drawBars(); syncPlayer(); });
+  audio.addEventListener("emptied", function () { stopLoop(); resetRibbon(); });
   audio.addEventListener("timeupdate", syncPlayer);
   audio.addEventListener("loadedmetadata", syncPlayer);
   audio.addEventListener("ended", function () {
+    stopLoop(); resetRibbon();
     if (tracks.length > 1 && !audio.loop) loadTrack(current + 1, true);
+    else drawBars();
     syncPlayer();
   });
   var corsRetried = false;
   audio.addEventListener("error", function () {
     if (currentTrack() && audio.crossOrigin === "anonymous" && !corsRetried) {
-      corsRetried = true;
+      corsRetried = true; ribbonUnavailable = true; resetRibbon();
       var source = audio.src;
       audio.removeAttribute("crossorigin");
       audio.src = source; audio.load();
@@ -618,14 +670,23 @@
 
   /* ---------- commission submit (exact live wiring) ---------- */
   var form = $("#customForm");
+  var commissionSending = false;
+  function setSubmitState(button, state, label) {
+    button.dataset.state = state;
+    button.setAttribute("aria-busy", state === "sending" ? "true" : "false");
+    button.innerHTML = '<span class="submit-morph-icon" aria-hidden="true"></span><span class="submit-morph-label"></span>';
+    button.querySelector(".submit-morph-label").textContent = label;
+  }
   form.addEventListener("submit", async function (e) {
     e.preventDefault();
+    if (commissionSending) return;
     var f = e.currentTarget;
     if (!f.reportValidity()) return;
     var button = $("#submitCommission"), status = $("#customStatus");
     var data = Object.fromEntries(new FormData(f).entries());
+    commissionSending = true;
     button.disabled = true;
-    button.textContent = "Sending request…";
+    setSubmitState(button, "sending", "Sending request…");
     status.textContent = "Sending your commission request securely to Perivelle…";
     try {
       var response = await fetch("/api/commission", {
@@ -643,16 +704,22 @@
       if (successCopy) successCopy.textContent = result.notificationPending
         ? "Your brief has been saved successfully. Our team’s notification is delayed, but your Request ID is ready for tracking."
         : "Thank you for choosing Perivelle. We’ve received your brief and will contact you on Discord after reviewing it.";
+      setSubmitState(button, "sent", "Request received ✓");
+      status.textContent = "Request received. Your Request ID is " + requestId + ".";
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+        await new Promise(function (resolve) { setTimeout(resolve, 700); });
       f.reset();
       closeDrawer();
       var successDialog = document.getElementById("commissionSuccessDialog");
       if (successDialog && typeof successDialog.showModal === "function") successDialog.showModal();
       else status.textContent = "✦ Request sent successfully! Your Request ID is " + requestId + " · Status: " + requestStatus + ". Keep this ID for any follow-up. The Perivelle team will contact you on Discord.";
     } catch (error) {
+      setSubmitState(button, "error", "Try again");
       status.textContent = error.message || "Something went wrong. Please try again later.";
     } finally {
+      commissionSending = false;
       button.disabled = false;
-      button.textContent = "Send commission request";
+      if (button.dataset.state === "sent") setSubmitState(button, "idle", "Send commission request");
     }
   });
   $("#copySuccessRequestId").addEventListener("click", async function () {
