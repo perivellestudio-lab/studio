@@ -15,22 +15,26 @@
    numbers in the chrome), nothing is a magazine page (every section
    plays), nothing is a film scene (no 100svh scenes, no chapter rail).
    ============================================================ */
-/* MOTION BUDGET (antislop fix 2026-12-14, dial MOTION 2):
-   One ambient layer + one focus motion per view, never a stack.
-   - Ambience background: fixed mesh/aurora/starfield, STATIC
-     (twinkle retired); identity comes from colour, not movement.
-   - Hero: STATIC full-screen artwork (owner 2026-12-15, mascot
-     must never move); Ken Burns retired, no motion on Home top.
-   - Services: sticky settle (scroll-linked) + wave drift on the
-     ONE focused card only; covered cards hold still.
-   - Reveals: 10px / .5s once, then done. No hover lift anywhere.
-   - Functional motion only elsewhere: drawer, dialog, player,
-     gate VU, storyboard progress.
-   - prefers-reduced-motion: all of the above off.
-   Adding a new animation means retiring one of these. */
+/* MOTION SYSTEM (owner-approved 2026-12-15, research
+   evidence/motion-design-research-20261215.md): one motif "track"
+   (waveform ribbon / ruler ticks / sparkle), one easing family,
+   one signature moment per view, calm, never dizzy.
+   - Tokens: --ease-out expo, --ease-spring (small snap-back only),
+     durations 240/400/750/1200ms, stagger 70ms.
+   - Hero: STATIC owner artwork, mascot never moves.
+   - Headline line-rise: section h2 segments rise from mask once
+     on reveal (750ms expo, 70ms stagger); body text never splits.
+   - Tab switch: soft clip wipe reveal 450ms, same family as the
+     circular theme reveal; no scroll hijack, no preloader.
+   - Studio: producer session cards, hover lift 6px spring +
+     accent glow + portrait scale; modal unchanged.
+   - Services sticky settle + CTA ribbon signatures retained.
+   - prefers-reduced-motion: reveals/wipe/lift all off, content
+     visible immediately. No GSAP/WebGL deps added. */
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#120b1a;--bg2:#1a1024;--panel:#1f152c;--panel2:#2a1c3a;--line:rgba(244,238,252,.14);
 --ink:#f5effc;--dim:#bfaed2;--pink:#ff5093;--hot:#d81b60;--lav:#b87bd8;--lavb:#cdb2f2;--blue:#8fb8e8;--vio:#6e3acc;
+--ease-out:cubic-bezier(.16,1,.3,1);--ease-spring:cubic-bezier(.34,1.35,.64,1);--dur-1:240ms;--dur-2:400ms;--dur-3:750ms;--dur-4:1200ms;--stagger:70ms;
 --serif:"Fraunces",Georgia,serif;--body:"Space Grotesk",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
 html[data-theme="light"]{--bg:#f4e8ff;--bg2:#fdf8ff;--panel:#ffffff;--panel2:#efe0ff;--line:#ddc6f2;--ink:#2a1c33;--dim:#665673;--pink:#c2185b;--hot:#c2185b}
 html{scrollbar-color:var(--pink) var(--bg);scroll-behavior:smooth}
@@ -179,8 +183,22 @@ h2{font-size:clamp(32px,4.6vw,58px)}
 .pbtn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--hot);color:#fff;border:0;cursor:pointer;flex:none;font-size:14px;line-height:1}
 .pbtn.playing{background:var(--vio)}
 /* scroll reveal — the Alt 3 gift, disciplined: one reveal, same for all sections */
-.rv{opacity:0;transform:translateY(10px);transition:opacity .5s ease,transform .5s ease}
+.rv{opacity:0;transform:translateY(14px);transition:opacity var(--dur-3) var(--ease-out),transform var(--dur-3) var(--ease-out)}
 .rv.in{opacity:1;transform:none}
+/* headline line-rise: JS wraps h2 segments in .hl-mask>.hl-in;
+   segments rise from mask once when section reveals. Padding/
+   negative margin keeps descenders + italic overhang unclipped. */
+.hl-mask{display:inline-block;overflow:hidden;vertical-align:bottom;padding:.08em .06em .14em 0;margin:-.08em -.06em -.14em 0}
+.hl-in{display:inline-block;transform:translateY(110%);transition:transform var(--dur-3) var(--ease-out);transition-delay:calc(var(--i,0)*var(--stagger))}
+.rv.in .hl-in{transform:none}
+/* tab switch wipe: incoming view reveals top-down soft clip,
+   same family as theme circular reveal; class removed by JS. */
+.page-view.view-enter{animation:viewWipe 450ms var(--ease-out)}
+@keyframes viewWipe{from{clip-path:inset(0 0 100% 0);opacity:.4;transform:translateY(10px)}to{clip-path:inset(0 0 0 0);opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.hl-in{transform:none;transition:none}.page-view.view-enter{animation:none}}
+/* route-change heading focus (site-enhancements a11y) is programmatic,
+   not keyboard: no visible outline box around section headlines */
+.sec h2[tabindex="-1"]:focus{outline:none}
 /* --- hero (owner 2026-12-15): owner 2560x1440 artwork as-is (no recompose), sleeping
    mascot centre on purple #6e3acc. Desktop hero is exactly one
    screen (100svh) on open; object-fit:cover full-bleed width, so
@@ -392,44 +410,62 @@ html.lenis .featured-grid[data-scroll-rail]{overscroll-behavior-x:auto}
    arch portrait overlapping the band edge, oversized serif name, mono
    role, bio, profile affordance pinned to the card foot. Middle plate
    staggered on desktop for an editorial rhythm. --- */
-.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(16px,2.5vw,26px);margin-top:26px;align-items:start}
-.person{--acc:#ff5093;position:relative;overflow:hidden;padding:0 26px 24px;text-align:left;
- border-radius:22px 22px 22px 8px;
- background:linear-gradient(172deg,var(--panel2),var(--panel) 58%);
- box-shadow:0 18px 38px rgba(18,8,32,.28),inset 0 1px 0 rgba(255,255,255,.08);
- transition:transform .25s ease,box-shadow .25s ease}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(20px,3vw,36px);margin-top:30px;align-items:start}
+/* Producer session cards (owner 2026-12-15, Continuance anatomy
+   adapted to music studio): floating plum panel, mono session
+   label, dominant arch portrait on spectrum stage, ruler footer.
+   Real CMS data only: no status dot/tags invented. */
+.person{--acc:#ff5093;position:relative;overflow:hidden;padding:0 0 22px;text-align:left;
+ border-radius:20px;border:1px solid rgba(205,178,242,.28);
+ background:linear-gradient(172deg,#2a1c3a,#1a1024 58%);
+ box-shadow:0 24px 48px rgba(10,4,22,.42),inset 0 1px 0 rgba(255,255,255,.08);
+ transition:transform var(--dur-2) var(--ease-spring),box-shadow var(--dur-2) var(--ease-out),border-color var(--dur-1) ease}
 .person:nth-child(2){--acc:#b87bd8}
 .person:nth-child(3){--acc:#8fb8e8}
 @media(min-width:901px){.person:nth-child(2){margin-top:34px}}
-.person::before{content:"";position:absolute;top:0;left:0;right:0;height:172px;
+.person::before{content:"";position:absolute;top:0;left:0;right:0;height:300px;
  background:
-  repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 3px,transparent 3px 11px),
-  radial-gradient(420px 200px at 82% -30%,var(--acc) 0%,transparent 62%),
-  linear-gradient(150deg,#3a1c63,#1d102e 72%)}
+  repeating-linear-gradient(90deg,rgba(255,255,255,.13) 0 3px,transparent 3px 11px),
+  radial-gradient(420px 240px at 82% -20%,var(--acc) 0%,transparent 62%),
+  linear-gradient(150deg,#3a1c63,#1d102e 72%);
+ opacity:.85;transition:opacity var(--dur-2) ease}
 .person:nth-child(2)::before{background:
-  repeating-linear-gradient(90deg,rgba(255,255,255,.13) 0 5px,transparent 5px 17px),
-  radial-gradient(420px 200px at 12% -30%,var(--acc) 0%,transparent 62%),
+  repeating-linear-gradient(90deg,rgba(255,255,255,.11) 0 5px,transparent 5px 17px),
+  radial-gradient(420px 240px at 12% -20%,var(--acc) 0%,transparent 62%),
   linear-gradient(210deg,#46206e,#1d102e 72%)}
 .person:nth-child(3)::before{background:
-  repeating-linear-gradient(90deg,rgba(255,255,255,.15) 0 2px,transparent 2px 8px),
-  radial-gradient(420px 200px at 50% -40%,var(--acc) 0%,transparent 62%),
+  repeating-linear-gradient(90deg,rgba(255,255,255,.12) 0 2px,transparent 2px 8px),
+  radial-gradient(420px 240px at 50% -30%,var(--acc) 0%,transparent 62%),
   linear-gradient(180deg,#2c2a5e,#1d102e 74%)}
-.person::after{content:"View profile";display:block;margin-top:20px;padding-top:16px;
- border-top:1px solid var(--line);font:700 13px var(--body);letter-spacing:.04em;color:var(--pink)}
-.person:hover{transform:translateY(-4px);box-shadow:0 26px 48px rgba(18,8,32,.34),inset 0 1px 0 rgba(255,255,255,.1)}
+.team-session-head{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;
+ padding:16px 22px 12px;font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:#e6d9f5}
+.team-session-head .tick{color:var(--acc);letter-spacing:0}
+.person::after{content:"View profile \2192";display:block;margin:20px 22px 0;padding-top:22px;
+ border-top:1px solid var(--line);
+ background:repeating-linear-gradient(90deg,rgba(205,178,242,.5) 0 1px,transparent 1px 14px) top left/100% 8px no-repeat;
+ font:700 13px var(--body);letter-spacing:.04em;color:var(--pink);
+ transition:color var(--dur-1) ease}
+.person:hover,.person:focus-visible{transform:translateY(-6px);border-color:var(--acc);
+ box-shadow:0 34px 64px rgba(10,4,22,.5),0 0 0 1px var(--acc),0 18px 44px -12px var(--acc),inset 0 1px 0 rgba(255,255,255,.12)}
+.person:hover::before{opacity:1}
 .person:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
-.team-avatar{position:relative;z-index:1;padding-top:30px}
-.person img,.team-initial{width:148px;height:176px;border-radius:999px 999px 20px 20px;object-fit:cover;
- border:3px solid rgba(255,255,255,.85);box-shadow:0 16px 30px rgba(10,4,22,.45);
- transition:transform .3s ease}
-.person:hover img{transform:scale(1.03)}
-.person h3{position:relative;z-index:1;font-family:var(--serif);font-size:42px;font-weight:600;line-height:1.02;margin:18px 0 6px;letter-spacing:-.01em}
+.team-avatar{position:relative;z-index:1;margin:0 22px;overflow:hidden;border-radius:999px 999px 18px 18px;
+ border:1px solid rgba(255,255,255,.35);box-shadow:0 18px 34px rgba(10,4,22,.45)}
+.person img,.team-initial{display:block;width:100%;height:300px;border-radius:999px 999px 18px 18px;object-fit:cover;
+ transition:transform var(--dur-3) var(--ease-out)}
+.person:hover img,.person:focus-visible img{transform:scale(1.03)}
+.team-info,.person .tags,.person .bio,.person .team-placeholder{padding-left:22px;padding-right:22px}
+.person h3{position:relative;z-index:1;font-family:var(--serif);font-size:40px;font-weight:600;line-height:1.02;margin:20px 0 6px;letter-spacing:-.01em}
 .person .role{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--pink)}
 .person .tags{font-size:12.5px;color:var(--dim);line-height:1.8;margin-top:10px}
-.person .bio{font-size:14.5px;color:var(--dim);margin-top:12px;line-height:1.65;max-width:34ch}
-html[data-theme="light"] .person{background:linear-gradient(172deg,#f6ecff,#fff 60%);
- box-shadow:0 18px 38px rgba(74,36,120,.16),inset 0 1px 0 #fff}
-html[data-theme="light"] .person:hover{box-shadow:0 26px 48px rgba(74,36,120,.22),inset 0 1px 0 #fff}
+.person .bio{font-size:14.5px;color:var(--dim);margin-top:12px;line-height:1.65;
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html[data-theme="light"] .person{background:linear-gradient(172deg,#f6ecff,#fff 60%);border-color:#d9bdf0;
+ box-shadow:0 24px 48px rgba(74,36,120,.18),inset 0 1px 0 #fff}
+html[data-theme="light"] .person:hover,html[data-theme="light"] .person:focus-visible{border-color:var(--acc);
+ box-shadow:0 34px 64px rgba(74,36,120,.26),0 0 0 1px var(--acc),0 18px 44px -14px var(--acc),inset 0 1px 0 #fff}
+@media(max-width:900px){.person img,.team-initial{height:280px}}
+@media(prefers-reduced-motion:reduce){.person,.person img,.person::before{transition:none}.person:hover{transform:none}.person:hover img{transform:none}}
 /* --- track order: ONE lookup card, not a queue table (decluttered Alt 1) --- */
 .track-card{max-width:640px;margin:20px auto 0;padding:26px;text-align:left}
 .track-card label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--dim);margin-bottom:6px}
@@ -789,7 +825,7 @@ main{padding:0 0 44px}
 .frame .film span,.featured-card .film span{position:relative;z-index:1}
 /* team cards are buttons into producer modal */
 .team-card{cursor:pointer}
-.team-initial{background:linear-gradient(160deg,var(--vio),#2a1c3a);color:#fff;display:grid;place-items:center;font-family:var(--serif);font-size:56px;font-weight:600}
+.team-initial{background:linear-gradient(160deg,var(--vio),#2a1c3a);color:#fff;display:grid;place-items:center;font-family:var(--serif);font-size:96px;font-weight:600}
 .team-placeholder{color:var(--dim);font-size:13.5px;font-style:italic;margin-top:12px}
 /* freebies singles */
 #freebiesGrid.singles{margin-top:20px}
