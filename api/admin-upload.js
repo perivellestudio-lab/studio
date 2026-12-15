@@ -142,9 +142,16 @@ export default async function handler(req, res) {
   if (body.assetType === "image") {
     const fileName=String(body.fileName||"").trim(),mimeType=String(body.mimeType||"").toLowerCase(),fileSize=Number(body.fileSize),category=String(body.category||"");
     const allowedTypes=new Set(["image/jpeg","image/png","image/webp","image/avif"]);
-    if(!["producers","portfolio","featured-portfolio"].includes(category))return send(res,400,{ok:false,message:"Choose a valid image destination."});
+    if(!["producers","portfolio","featured-portfolio","identity"].includes(category))return send(res,400,{ok:false,message:"Choose a valid image destination."});
     if(!fileName||!allowedTypes.has(mimeType))return send(res,400,{ok:false,message:"Use a JPG, PNG, WebP, or AVIF image."});
     if(!Number.isSafeInteger(fileSize)||fileSize<=0||fileSize>10*1024*1024)return send(res,400,{ok:false,message:"Images must be between 1 byte and 10 MB."});
+    if(category==="identity"){
+      const slots={"brand_icon_url":{max:512*1024,types:["image/png","image/webp","image/jpeg","image/avif"]},"favicon_url":{max:512*1024,types:["image/png","image/webp"]},"apple_touch_url":{max:256*1024,types:["image/png"]},"logo_mark_url":{max:1024*1024,types:["image/png","image/webp","image/avif"]},"gate_icon_url":{max:1024*1024,types:["image/png","image/webp","image/avif"]},"cta_mascot_url":{max:1024*1024,types:["image/png","image/webp","image/avif"]}};
+      const slot=slots[String(body.slot||"")];
+      if(!slot)return send(res,400,{ok:false,message:"Choose a valid identity image slot."});
+      if(!slot.types.includes(mimeType))return send(res,400,{ok:false,message:"That image format is not allowed for this slot. Transparent slots need PNG or WebP."});
+      if(fileSize>slot.max)return send(res,400,{ok:false,message:"That image is too large for this slot."});
+    }
     try{
       const bucket="studio-assets",bucketUrl=url+"/storage/v1/bucket/"+bucket;
       let check=await fetch(bucketUrl,{headers:supabaseHeaders(key)});
