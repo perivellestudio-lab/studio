@@ -22,6 +22,7 @@
     dialog = make("dialog", "producer-profile-dialog");
     dialog.id = "producerProfileDialog";
     dialog.setAttribute("aria-labelledby", "producerProfileName");
+    dialog.setAttribute("aria-modal", "true");
     // Let the modal scroll natively: Lenis (smooth scroll) must not hijack
     // wheel events over this dialog, or the page behind scrolls instead.
     dialog.setAttribute("data-lenis-prevent", "");
@@ -39,6 +40,33 @@
     dialog.appendChild(close);
     dialog.addEventListener("click", event => {
       if (event.target === dialog) dialog.close();
+    });
+    /* Explicit focus trap: native showModal alone let Tab land on
+       <body> between cycles in verification; wrap deterministically. */
+    dialog.addEventListener("keydown", event => {
+      if (event.key !== "Tab") return;
+      const items = Array.from(dialog.querySelectorAll(
+        "a[href],button:not([disabled]),input,select,textarea,[tabindex]:not([tabindex='-1'])"))
+        .filter(el => el.offsetParent !== null || el === document.activeElement);
+      if (!items.length) { event.preventDefault(); return; }
+      const first = items[0], last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault(); first.focus();
+      }
+    });
+    dialog.addEventListener("close", () => {
+      document.body.classList.remove("producer-modal-open");
+      if (window.__perivelleLenis && window.__perivelleLenis.start) { try { window.__perivelleLenis.start(); } catch (_) {} }
+      const trigger = dialog._trigger, suppress = dialog._suppressFocusReturn;
+      dialog._trigger = null; dialog._suppressFocusReturn = false;
+      if (suppress) return;
+      if (trigger && trigger.isConnected) trigger.focus({ preventScroll: true });
+      else {
+        const head = document.querySelector("[data-page='studio'] h2, #team h2");
+        if (head) { head.setAttribute("tabindex", "-1"); head.focus({ preventScroll: true }); }
+      }
     });
     document.body.appendChild(dialog);
     return dialog;
@@ -96,7 +124,7 @@
     const heading = make("div");
     heading.append(
       make("p", "producer-profile-eyebrow", "PERIVELLE SOUND COLLECTIVE"),
-      make("h2", "producer-profile-name", clean(producer.name) || "Producer Name"),
+      Object.assign(make("h2", "producer-profile-name", clean(producer.name) || "Producer Name"), { id: "producerProfileName" }),
       make("p", "producer-profile-role", clean(producer.role) || "Music Producer · Role placeholder")
     );
     header.append(avatar, heading);
@@ -124,7 +152,7 @@
       projects.forEach(({work,category,role}) => {
         const link = make("a", "producer-profile-work");
         link.href = "#portfolio?creator=" + encodeURIComponent(producer.id);
-        link.addEventListener("click", () => { if (dialog.open) dialog.close(); });
+        link.addEventListener("click", () => { dialog._suppressFocusReturn = true; if (dialog.open) dialog.close(); });
         const copy = make("span");
         copy.append(make("strong", "", clean(work.title) || "Untitled work"),
           make("small", "", category + (role ? " · " + role : "")));
@@ -139,14 +167,35 @@
     const worksLink = make("a", "", "Explore portfolio ↗");
     worksLink.href = "#portfolio?creator=" + encodeURIComponent(producer.id);
     // Close the profile first, then let the existing SPA/hash navigation run normally.
-    worksLink.addEventListener("click", () => { if (dialog.open) dialog.close(); });
+    worksLink.addEventListener("click", () => { dialog._suppressFocusReturn = true; if (dialog.open) dialog.close(); });
     actions.appendChild(worksLink);
     inner.appendChild(actions);
 
+    const fromRect = card && card.getBoundingClientRect ? card.getBoundingClientRect() : null;
+    dialog._trigger = card || document.activeElement;
+    dialog._suppressFocusReturn = false;
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
     // The dialog is reused: always open it scrolled to the top.
     dialog.scrollTop = 0;
+    document.body.classList.add("producer-modal-open");
+    if (window.__perivelleLenis && window.__perivelleLenis.stop) { try { window.__perivelleLenis.stop(); } catch (_) {} }
+    const closeBtn = dialog.querySelector(".producer-profile-close");
+    if (closeBtn) closeBtn.focus({ preventScroll: true });
+    /* Shared-element expansion: card rect -> modal rect (WAAPI FLIP).
+       No clone, so no iframe/image reload. Reduced-motion: instant. */
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduced && fromRect && dialog.animate) {
+      const to = dialog.getBoundingClientRect();
+      if (to.width && fromRect.width) {
+        dialog.animate([
+          { transform: "translate(" + (fromRect.left - to.left) + "px," + (fromRect.top - to.top) +
+              "px) scale(" + (fromRect.width / to.width) + "," + (fromRect.height / to.height) + ")",
+            opacity: .55, transformOrigin: "top left" },
+          { transform: "none", opacity: 1, transformOrigin: "top left" }
+        ], { duration: 450, easing: "cubic-bezier(.16,1,.3,1)" });
+      }
+    }
   }
 
   // Capture the click before the site's hash/SPA navigation handler can route to Works.
