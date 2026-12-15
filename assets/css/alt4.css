@@ -28,6 +28,11 @@
      circular theme reveal; no scroll hijack, no preloader.
    - Studio: producer session cards, hover lift 6px spring +
      accent glow + portrait scale; modal unchanged.
+   - Services index (Home): ruler-list — ticks at left, hovered/
+     focused name shifts right making room for the arrow marker,
+     tick swells, other rows fade graded (premotio, calm version).
+   - Commission button tug (ONE signature button): arrow pulls
+     5px, pill follows 2px, spring snap-back on release/leave.
    - Services sticky settle + CTA ribbon signatures retained.
    - prefers-reduced-motion: reveals/wipe/lift all off, content
      visible immediately. No GSAP/WebGL deps added. */
@@ -86,6 +91,16 @@ html[data-theme="light"] .topbar.scrolled{background:rgba(250,244,255,.92);borde
 .topbar .tb-actions{display:flex;gap:8px;margin-left:auto;flex:none}
 .topbar .tb-btn{font:700 11px var(--body);letter-spacing:.08em;background:var(--panel2);border:1px solid var(--line);color:var(--ink);padding:9px 13px;min-height:44px;border-radius:999px;cursor:pointer;white-space:nowrap}
 .topbar .tb-btn.hot{background:var(--hot);border-color:var(--hot);color:#fff}
+/* Commission tug (motion phase 3, premotio calm version): the arrow
+   pulls, the pill follows a little, spring snap-back. Transform only,
+   no layout shift in the bar; drawer behaviour untouched. */
+.tb-btn.hot,.m-btn.hot{transition:transform var(--dur-2) var(--ease-spring),box-shadow var(--dur-1) var(--ease-out)}
+.tug-arrow{display:inline-block;margin-left:7px;transition:transform var(--dur-2) var(--ease-spring)}
+.tb-btn.hot:hover,.tb-btn.hot:focus-visible,.m-btn.hot:hover,.m-btn.hot:focus-visible{transform:translateX(2px);box-shadow:0 6px 18px rgba(216,27,96,.35)}
+.tb-btn.hot:hover .tug-arrow,.tb-btn.hot:focus-visible .tug-arrow,.m-btn.hot:hover .tug-arrow,.m-btn.hot:focus-visible .tug-arrow{transform:translateX(5px)}
+.tb-btn.hot:active,.m-btn.hot:active{transform:translateX(0);transition-duration:120ms}
+.tb-btn.hot:active .tug-arrow,.m-btn.hot:active .tug-arrow{transform:translateX(1px);transition-duration:120ms}
+@media(prefers-reduced-motion:reduce){.tb-btn.hot,.m-btn.hot,.tug-arrow{transition:none}.tb-btn.hot:hover,.tb-btn.hot:focus-visible,.m-btn.hot:hover,.m-btn.hot:focus-visible{transform:none}.tb-btn.hot:hover .tug-arrow,.tb-btn.hot:focus-visible .tug-arrow,.m-btn.hot:hover .tug-arrow,.m-btn.hot:focus-visible .tug-arrow{transform:none}}
 /* Theme toggle (owner 2026-12-14: simpler, more modern): fixed 40px
    circular icon button, sun/moon SVG crossfade+rotate. Icon shows the
    mode you switch TO (dark -> sun, light -> moon), as before. Fixed
@@ -1057,14 +1072,37 @@ html[data-active-view="freebies"] .freebies-edge-tab{opacity:0;pointer-events:no
    Home preview funnel + dedicated views; Home-only Movement
    numbering; Freebies easter egg (left edge tab only, no navbar/burger/footer link).
    ============================================================ */
-.glance-list{margin-top:20px;border-top:1px solid var(--line)}
-.glance-row{display:flex;align-items:baseline;gap:18px;padding:15px 6px;border-bottom:1px solid var(--line);color:var(--ink)}
-.glance-row:hover{background:var(--panel);border-radius:8px}
-.glance-row span:first-child{font-family:var(--serif);font-size:20px;font-weight:600;flex:1;min-width:0}
+/* Services index ruler-list (motion phase 3, premotio adapted):
+   ruler ticks run down the left edge like a track timeline; the
+   hovered/focused row's tick swells pink, its name shifts right
+   making room for the arrow marker, the other rows fade graded.
+   CMS rows and static fallback share the markup, so both inherit
+   this with no JS change; link target/function untouched. */
+.glance-list{margin-top:20px;border-top:1px solid var(--line);
+ background-image:linear-gradient(to bottom,var(--lav) 0 2px,transparent 2px),linear-gradient(to bottom,var(--lav) 0 2px,transparent 2px);
+ background-size:8px 14px,16px 70px;background-repeat:repeat-y;background-position:0 7px,0 7px}
+.glance-row{position:relative;display:flex;align-items:baseline;gap:18px;padding:15px 6px 15px 38px;border-bottom:1px solid var(--line);color:var(--ink);min-height:44px;
+ transition:opacity var(--dur-2) var(--ease-out),background var(--dur-1) var(--ease-out)}
+.glance-row::before{content:"";position:absolute;left:0;top:50%;width:10px;height:2px;margin-top:-1px;border-radius:2px;background:var(--pink);
+ transform:scaleX(.4);transform-origin:left center;opacity:0;transition:transform var(--dur-2) var(--ease-spring),opacity var(--dur-1) var(--ease-out)}
+.glance-row::after{content:"→";position:absolute;left:18px;top:50%;translate:0 -50%;font-size:17px;font-weight:700;line-height:1;color:var(--pink);
+ opacity:0;transform:translateX(-6px);transition:transform var(--dur-2) var(--ease-spring),opacity var(--dur-1) var(--ease-out)}
+.glance-row:hover,.glance-row:focus-visible{background:var(--panel);border-radius:8px}
+.glance-row:hover::before,.glance-row:focus-visible::before{transform:scaleX(1.6);opacity:1}
+.glance-row:hover::after,.glance-row:focus-visible::after{opacity:1;transform:translateX(0)}
+.glance-list:hover .glance-row:not(:hover),.glance-list:focus-within .glance-row:not(:focus-visible){opacity:.45}
+.glance-row span:first-child{font-family:var(--serif);font-size:20px;font-weight:600;flex:1;min-width:0;
+ transition:transform var(--dur-2) var(--ease-spring)}
+.glance-row:hover span:first-child,.glance-row:focus-visible span:first-child{transform:translateX(14px)}
 .glance-row small{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--pink);white-space:nowrap;margin-left:auto}
 .status-line{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--dim);margin-top:18px}
 .status-line b{color:var(--pink)}
-@media(max-width:640px){.glance-row{gap:10px}.glance-row span:first-child{font-size:17px}.glance-row small{font-size:9px}}
+@media(max-width:640px){.glance-row{gap:10px;padding-left:30px}.glance-row::after{left:12px;font-size:13px}
+ .glance-row:hover span:first-child,.glance-row:focus-visible span:first-child,.glance-row:active span:first-child{transform:translateX(8px)}
+ .glance-row span:first-child{font-size:17px}.glance-row small{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.glance-row,.glance-row::before,.glance-row::after,.glance-row span:first-child{transition:none}
+ .glance-row:hover span:first-child,.glance-row:focus-visible span:first-child{transform:none}
+ .glance-list:hover .glance-row:not(:hover),.glance-list:focus-within .glance-row:not(:focus-visible){opacity:1}}
 
 /* --- brand icons (owner 2026-12-14: LOGO/MASCOT/PFP/LOGO_ICON in web) --- */
 .foot-logo{height:24px;width:auto;vertical-align:-5px;margin-right:7px}
