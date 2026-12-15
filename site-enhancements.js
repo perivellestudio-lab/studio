@@ -78,27 +78,44 @@
     if(heading){heading.setAttribute("tabindex","-1");heading.focus({preventScroll:true})}
   }).observe(root,{attributes:true,attributeFilter:["data-active-view"]});
 
-  /* 6. Smooth scroll (Lenis): inertial wheel scrolling.
-        Lenis loads from CDN; if the CDN is unreachable or the
-        user prefers reduced motion, nothing changes — the CSS
-        scroll-behavior:smooth fallback stays active. */
+  /* 6. Smooth scroll (Lenis 1.1.14, vendored locally in
+        assets/js/lenis.min.js with SRI in index.html — no CDN).
+        Native scrolling is the baseline; Lenis is only an
+        enhancement on top of it. Every failure mode (script
+        blocked/SRI mismatch, constructor throws, runtime error
+        in the rAF loop, reduced motion) falls back to plain
+        native scroll for the rest of the session: instance
+        destroyed, rAF cancelled, lenis classes removed, no
+        locked scroll, no duplicate handlers, one init attempt. */
   (function(){
     if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-    function start(){
-      if(typeof Lenis==="undefined")return;
-      try{
-        var lenis=new Lenis({duration:1.15,smoothWheel:true});
-        window.__perivelleLenis=lenis;
-        var raf=function(time){lenis.raf(time);requestAnimationFrame(raf)};
-        requestAnimationFrame(raf);
-      }catch(err){/* fall back to CSS smooth scroll */}
+    if(window.__perivelleLenis)return;
+    if(typeof Lenis==="undefined"){
+      if(window.console&&console.warn)console.warn("[perivelle] Lenis unavailable; native scroll.");
+      return;
     }
-    if(typeof Lenis!=="undefined"){start();return;}
-    var s=document.createElement("script");
-    s.src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js";
-    s.defer=true;
-    s.onload=start;
-    document.head.appendChild(s);
+    var lenis=null,rafId=0,dead=false;
+    function teardown(){
+      if(dead)return;dead=true;
+      if(rafId)cancelAnimationFrame(rafId);
+      rafId=0;
+      try{if(lenis&&lenis.destroy)lenis.destroy()}catch(err){}
+      lenis=null;
+      if(window.__perivelleLenis)delete window.__perivelleLenis;
+      var root=document.documentElement;
+      root.classList.remove("lenis","lenis-smooth","lenis-scrolling","lenis-stopped","lenis-locked");
+      if(window.console&&console.warn)console.warn("[perivelle] Lenis disabled; native scroll.");
+    }
+    try{
+      lenis=new Lenis({duration:1.15,smoothWheel:true});
+      window.__perivelleLenis=lenis;
+      var raf=function(time){
+        if(dead)return;
+        try{lenis.raf(time)}catch(err){teardown();return}
+        rafId=requestAnimationFrame(raf);
+      };
+      rafId=requestAnimationFrame(raf);
+    }catch(err){teardown()}
   })();
 
   /* 7. Reveal on scroll: cards and section heads fade/slide in when
