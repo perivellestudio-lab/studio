@@ -134,6 +134,17 @@ input::placeholder,textarea::placeholder{color:#9b90aa}
 .wide{grid-column:1/-1}
 .save-row{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:12px}
 .save-row .btn{min-height:40px}
+.custom-links{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.custom-links-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.custom-links-head h3{margin:0 0 4px;font-size:1rem}
+.custom-links-head p{margin:0;color:var(--muted);font-size:.82rem}
+.custom-link-row{display:grid;grid-template-columns:minmax(140px,.8fr) minmax(220px,1.6fr) auto;gap:10px;align-items:end;margin-top:12px}
+.custom-link-row label{display:grid;gap:6px;min-width:0;font-size:.82rem;font-weight:650}
+.custom-link-row input{width:100%;min-width:0;min-height:42px}
+.custom-link-controls{display:flex;gap:6px}
+.custom-link-controls button{width:42px;height:42px;min-height:42px;padding:0;border-radius:11px}
+.custom-links-empty{margin-top:12px;padding:14px;border:1px dashed #51445f;border-radius:12px;color:var(--muted);font-size:.84rem}
+@media(max-width:760px){.custom-link-row{grid-template-columns:1fr}.custom-link-controls{justify-content:flex-end}}
 .empty{padding:35px;text-align:center;border:1px dashed #51445f;border-radius:16px;color:var(--muted)}
 
 /* CMS resource nav — group labels (the nav itself is styled by admin-cms.css). */
@@ -383,7 +394,7 @@ input::placeholder,textarea::placeholder{color:#9b90aa}
 <section id="settingsPanel" class="hidden">
 <section id="commissionStatusPanel" class="panel"><h2>Public commission status</h2><p>Control the commission availability shown on the public Home page.</p><div class="settings-grid"><div><label for="commissionAvailability">Availability</label><select id="commissionAvailability"><option>Open</option><option>Limited slots</option><option>Waitlist</option><option>Closed</option></select></div><div><label for="commissionBatch">Current batch</label><input id="commissionBatch" maxlength="60" placeholder="e.g. November batch"></div><div><label for="commissionSlots">Available slots / note</label><input id="commissionSlots" maxlength="80" placeholder="e.g. 2 slots available"></div></div><div class="save-row"><button class="btn" id="saveCommissionStatus">Save commission status</button></div></section>
 <section id="identityPanel" class="panel"><h2>Site identity</h2><p>The words and images visitors see: brand, headings, descriptions, call-to-action, and icons. Pick a group, edit, then save. The hero banner is not editable here.</p><div id="identityFields"></div></section>
-<section id="linksPanel" class="panel"><h2>Studio links</h2><p>Manage public contact and social destinations.</p><div class="settings-grid"><div><label for="discordLink">Discord invite / contact URL</label><input id="discordLink" placeholder="https://discord.gg/..."></div><div><label for="portfolioLink">Portfolio URL</label><input id="portfolioLink" placeholder="https://..."></div><div><label for="youtubeLink">YouTube URL</label><input id="youtubeLink" placeholder="https://youtube.com/..."></div><div><label for="vgenLink">VGen URL</label><input id="vgenLink" placeholder="https://vgen.co/..."></div><div><label for="emailLink">Contact email</label><input id="emailLink" type="email" placeholder="hello@example.com"></div><div><label for="twitterLink">Twitter / X URL</label><input id="twitterLink" placeholder="https://x.com/yourstudio"></div></div><div class="save-row"><button class="btn" id="saveLinks">Save links</button></div></section>
+<section id="linksPanel" class="panel"><h2>Studio links</h2><p>Manage public contact and social destinations.</p><div class="settings-grid"><div><label for="discordLink">Discord invite / contact URL</label><input id="discordLink" placeholder="https://discord.gg/..."></div><div><label for="portfolioLink">Portfolio URL</label><input id="portfolioLink" placeholder="https://..."></div><div><label for="youtubeLink">YouTube URL</label><input id="youtubeLink" placeholder="https://youtube.com/..."></div><div><label for="vgenLink">VGen URL</label><input id="vgenLink" placeholder="https://vgen.co/..."></div><div><label for="emailLink">Contact email</label><input id="emailLink" type="email" placeholder="hello@example.com"></div><div><label for="twitterLink">Twitter / X URL</label><input id="twitterLink" placeholder="https://x.com/yourstudio"></div></div><div class="custom-links"><div class="custom-links-head"><div><h3>More social / custom links</h3><p>Add up to 12 extra links, for example Instagram, TikTok, or SoundCloud. They appear in the public Contact menu in this order.</p></div><button type="button" class="btn alt" id="addCustomLink">+ Add link</button></div><div id="customLinkRows"></div><p class="custom-links-empty" id="customLinksEmpty">No extra links yet.</p></div><div class="save-row"><button class="btn" id="saveLinks">Save links</button></div></section>
 </section>
 <p class="message" id="globalMessage" role="status"></p></main></div><div id="toast" class="toast" role="status" aria-live="polite"><span class="toast-icon">✓</span><span id="toastText">Order changes saved.</span></div>
 <script>
@@ -851,8 +862,40 @@ function renderIdentity(){
  });
  updateState();
 }
-function renderLinks(){const x=settings.studio_links||{};$("#discordLink").value=x.discord||"";$("#portfolioLink").value=x.portfolio||"";$("#youtubeLink").value=x.youtube||"";$("#vgenLink").value=x.vgen||"";$("#emailLink").value=x.email||"";$("#twitterLink").value=x.twitter||""}
-$("#saveLinks").addEventListener("click",async()=>{try{await saveSetting("studio_links",{discord:$("#discordLink").value.trim(),portfolio:$("#portfolioLink").value.trim(),youtube:$("#youtubeLink").value.trim(),vgen:$("#vgenLink").value.trim(),email:$("#emailLink").value.trim(),twitter:$("#twitterLink").value.trim()})}catch(e){$("#globalMessage").textContent=e.message}});
+function customLinkRow(item={}){
+ const row=document.createElement("div");row.className="custom-link-row";
+ row.innerHTML='<label>Label<input data-custom-label maxlength="40" placeholder="e.g. Instagram" value="'+esc(item.label||"")+'"></label><label>HTTPS URL<input data-custom-url maxlength="1000" placeholder="https://..." value="'+esc(item.url||"")+'"></label><div class="custom-link-controls"><button type="button" class="btn alt" data-custom-up aria-label="Move link up" title="Move up">↑</button><button type="button" class="btn alt" data-custom-down aria-label="Move link down" title="Move down">↓</button><button type="button" class="btn alt" data-custom-remove aria-label="Remove link" title="Remove">×</button></div>';
+ return row;
+}
+function refreshCustomLinks(){
+ const rows=[...document.querySelectorAll(".custom-link-row")];
+ $("#customLinksEmpty").hidden=rows.length>0;
+ $("#addCustomLink").disabled=rows.length>=12;
+ rows.forEach((row,i)=>{row.querySelector("[data-custom-up]").disabled=i===0;row.querySelector("[data-custom-down]").disabled=i===rows.length-1});
+}
+function renderLinks(){
+ const x=settings.studio_links||{};$("#discordLink").value=x.discord||"";$("#portfolioLink").value=x.portfolio||"";$("#youtubeLink").value=x.youtube||"";$("#vgenLink").value=x.vgen||"";$("#emailLink").value=x.email||"";$("#twitterLink").value=x.twitter||"";
+ const wrap=$("#customLinkRows");wrap.replaceChildren();
+ (Array.isArray(x.custom_links)?x.custom_links:[]).slice(0,12).forEach(item=>wrap.appendChild(customLinkRow(item)));
+ refreshCustomLinks();
+}
+$("#addCustomLink").addEventListener("click",()=>{
+ if(document.querySelectorAll(".custom-link-row").length>=12){$("#globalMessage").textContent="You can add up to 12 custom links.";return}
+ const row=customLinkRow();$("#customLinkRows").appendChild(row);refreshCustomLinks();row.querySelector("[data-custom-label]").focus();
+});
+$("#customLinkRows").addEventListener("click",e=>{
+ const row=e.target.closest(".custom-link-row");if(!row)return;
+ if(e.target.closest("[data-custom-remove]"))row.remove();
+ else if(e.target.closest("[data-custom-up]")&&row.previousElementSibling)row.parentNode.insertBefore(row,row.previousElementSibling);
+ else if(e.target.closest("[data-custom-down]")&&row.nextElementSibling)row.parentNode.insertBefore(row.nextElementSibling,row);
+ else return;
+ refreshCustomLinks();
+});
+$("#saveLinks").addEventListener("click",async()=>{
+ const custom_links=[...document.querySelectorAll(".custom-link-row")].map(row=>({label:row.querySelector("[data-custom-label]").value.trim(),url:row.querySelector("[data-custom-url]").value.trim()}));
+ if(custom_links.some(item=>!item.label||!/^https:\/\//i.test(item.url))){$("#globalMessage").textContent="Each custom link needs a label and an HTTPS URL. Remove any empty row.";return}
+ try{await saveSetting("studio_links",{discord:$("#discordLink").value.trim(),portfolio:$("#portfolioLink").value.trim(),youtube:$("#youtubeLink").value.trim(),vgen:$("#vgenLink").value.trim(),email:$("#emailLink").value.trim(),twitter:$("#twitterLink").value.trim(),custom_links});renderLinks()}catch(e){$("#globalMessage").textContent=e.message}
+});
 async function saveSetting(key,value){
  const result=await api("/api/admin-data",{method:"PATCH",body:JSON.stringify({kind:"setting",key,value})});
  settings[key]=value;
