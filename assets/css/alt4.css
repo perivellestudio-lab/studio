@@ -1195,3 +1195,18 @@ footer.sig-drawn .foot-sig path{animation:sigDraw 1.6s var(--ease-out) forwards}
 .to-top:active{transform:translateY(0);transition-duration:120ms}
 @media(max-width:640px){.foot-sig{width:76px}.to-top{right:10px;bottom:8px}}
 @media(prefers-reduced-motion:reduce){.foot-sig path{stroke-dashoffset:0;animation:none}.to-top,.to-top span{transition:none}.to-top:hover,.to-top:focus-visible,.to-top:hover span,.to-top:focus-visible span{transform:none}}
+
+/* Stage 2 Studio B: seeded signature motif (decorative, not audio
+   data), tilt, shared-element modal, modal scroll lock. */
+.team-signature{position:relative;z-index:1;margin:18px 22px 0;padding-top:14px;border-top:1px solid var(--line)}
+.team-sig-bars{display:flex;align-items:center;gap:3px;height:34px}
+.team-sig-bars span{flex:1;min-width:2px;border-radius:99px;background:linear-gradient(180deg,var(--acc),transparent 135%);opacity:.75;transform-origin:center;transition:transform var(--dur-2) var(--ease-out),opacity var(--dur-1) ease;transition-delay:calc(var(--i)*14ms)}
+.person:hover .team-sig-bars span,.person:focus-visible .team-sig-bars span{transform:scaleY(1.28);opacity:1}
+.team-sig-label{display:block;margin-top:7px;font-family:var(--mono);font-size:8.5px;letter-spacing:.22em;color:var(--dim)}
+.person.tilting{transition:transform .14s ease-out,box-shadow var(--dur-2) var(--ease-out),border-color var(--dur-1) ease;will-change:transform}
+body.producer-modal-open{overflow:hidden}
+.producer-profile-dialog{overscroll-behavior:contain}
+.producer-profile-close:focus-visible,.producer-profile-dialog a:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+.producer-profile-actions a{display:inline-flex;align-items:center;min-height:44px}
+.producer-profile-work{min-height:44px;align-items:center}
+@media(prefers-reduced-motion:reduce){.team-sig-bars span{transition:none}.person:hover .team-sig-bars span,.person:focus-visible .team-sig-bars span{transform:none}.person.tilting{transition:none}}
