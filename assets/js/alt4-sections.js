@@ -247,7 +247,7 @@
        Title survives only as aria-label + iframe title. */
     var media = cardMedia(w, i, "wcard-media film",
       w.featured ? '<span class="tag feat">★ FEATURED</span>' : "");
-    return '<article class="wcard witem panel" aria-label="' + esc(w.title) + '">' +
+    return '<article class="wcard witem panel" data-flip-key="work:' + esc(w.id) + '" aria-label="' + esc(w.title) + '">' +
       media + "</article>";
   }
   function renderFilters(cats, prods) {
@@ -324,7 +324,91 @@
       else window.scrollBy(0, delta);
     }, { passive: false });
   }
-  function renderCatalog(works) {
+  /* Works filter FLIP (motion phase 4, research 2026-12-15):
+     filter click fades the old catalogue out (170ms), re-renders,
+     then persisting panels/cards FLIP from their old rect to the
+     new one (450ms expo) while entering ones fade+rise with a
+     70ms stagger. Featured embed panel is untouched. Reduced
+     motion / no WAAPI: instant render, exactly as before. Rapid
+     clicks queue the latest render against the original rects. */
+  var flipTimer = 0, flipQueued = null;
+  function reducedMotion() {
+    return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+  function captureFlip(box) {
+    var map = {};
+    $$("[data-flip-key]", box).forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.width && r.height) map[el.dataset.flipKey] = r;
+    });
+    return map;
+  }
+  function playFlip(box, first) {
+    var enter = 0;
+    $$("[data-flip-key]", box).forEach(function (el) {
+      var last = el.getBoundingClientRect();
+      if (!last.width || !last.height) return;
+      var prev = first[el.dataset.flipKey], anim;
+      /* a card inside a persisting/entering panel is carried by the
+         panel's own FLIP/enter; animating both would double-move */
+      var host = el.closest ? el.closest(".wgroup") : null;
+      if (host && host !== el) {
+        var hostPrev = first[host.dataset.flipKey];
+        if (prev && hostPrev) return;
+        if (!prev && !hostPrev) return;
+      }
+      el.classList.add("flip-moving");
+      if (prev) {
+        var dx = prev.left - last.left, dy = prev.top - last.top;
+        var sx = Math.min(1.08, Math.max(.92, prev.width / last.width));
+        var sy = Math.min(1.08, Math.max(.92, prev.height / last.height));
+        if (!dx && !dy && sx === 1 && sy === 1) { el.classList.remove("flip-moving"); return; }
+        anim = el.animate([
+          { transform: "translate(" + dx + "px," + dy + "px) scale(" + sx + "," + sy + ")", opacity: .55 },
+          { transform: "none", opacity: 1 }
+        ], { duration: 450, easing: "cubic-bezier(.16,1,.3,1)" });
+      } else {
+        anim = el.animate([
+          { transform: "translateY(14px) scale(.98)", opacity: 0 },
+          { transform: "none", opacity: 1 }
+        ], { duration: 450, delay: Math.min(enter++, 6) * 70,
+             easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
+      }
+      var done = function () { el.classList.remove("flip-moving"); };
+      if (anim && anim.finished && anim.finished.then) anim.finished.then(done, done);
+      else setTimeout(done, 700);
+    });
+  }
+  function renderCatalog(works, animate) {
+    var box = $("[data-catalog]"); if (!box) return;
+    if (!animate || reducedMotion() || !box.animate ||
+        !box.querySelector("[data-flip-key]")) {
+      flipQueued = null;
+      renderCatalogNow(works);
+      return;
+    }
+    if (flipTimer) { flipQueued = works; return; }
+    var first = captureFlip(box);
+    var active = document.activeElement;
+    var focusSel = active && active.hasAttribute && active.hasAttribute("data-filter-service")
+      ? '[data-filter-service="' + active.dataset.filterService + '"]'
+      : active && active.hasAttribute && active.hasAttribute("data-filter-creator")
+        ? '[data-filter-creator="' + active.dataset.filterCreator + '"]' : "";
+    box.classList.add("works-exiting");
+    flipTimer = setTimeout(function () {
+      flipTimer = 0;
+      var latest = flipQueued || works; flipQueued = null;
+      box.classList.remove("works-exiting");
+      renderCatalogNow(latest);
+      playFlip(box, first);
+      /* chips are re-created by renderFilters; give focus back */
+      if (focusSel) {
+        var chip = $(focusSel);
+        if (chip) chip.focus({ preventScroll: true });
+      }
+    }, 170);
+  }
+  function renderCatalogNow(works) {
     var box = $("[data-catalog]"); if (!box) return;
     /* owner 2026-12-14: "work yang tidak embed dihidden saja,nanti
        setelah diberi embed baru muncul", works without a valid
@@ -401,9 +485,9 @@
        exactly one embed, scroll vertically for the next (CSS snap).
        Multi-card rails are keyboard-focusable regions with
        data-lenis-prevent plus the "Scroll to explore" hint. */
-    function groupPanel(title, note, num, cardsHtml, count) {
+    function groupPanel(title, note, num, cardsHtml, count, key) {
       var scrollable = count > 1;
-      return '<section class="wgroup panel"><h3 class="wgroup-title">' + esc(title) +
+      return '<section class="wgroup panel" data-flip-key="group:' + esc(key) + '"><h3 class="wgroup-title">' + esc(title) +
         '<span class="wgroup-no">' + num + " / COLLECTION</span></h3>" +
         (note ? '<p class="wgroup-note">' + esc(note) + "</p>" : "") +
         '<div class="wgroup-cards"' +
@@ -427,13 +511,13 @@
         : '<p class="wempty">No showcase work in this collection yet' +
           (cat.name.toLowerCase() === "sound alerts" ? ", the free alerts on the freebies shelf are the place to hear one" : "") +
           ". New works land here as they are released.</p>";
-      groups.push(groupPanel(cat.name, note, ("0" + (i + 1)).slice(-2), cards, inCat.length));
+      groups.push(groupPanel(cat.name, note, ("0" + (i + 1)).slice(-2), cards, inCat.length, cat.id));
     });
     /* works whose category is not in the category list still show */
     var known = {}; cats.forEach(function (c) { known[String(c.id)] = true; });
     var orphans = visible.filter(function (w) { return !known[String(w.catId)]; });
     if (orphans.length && !filters.service) {
-      groups.push(groupPanel("More Works", "", "✦", orphans.map(workCard).join(""), orphans.length));
+      groups.push(groupPanel("More Works", "", "✦", orphans.map(workCard).join(""), orphans.length, "more"));
     }
     box.innerHTML = groups.length
       ? '<div class="wcategory-list">' + groups.join("") + "</div>"
@@ -456,7 +540,7 @@
     if (clear) {
       filters.service = ""; filters.creator = "";
       history.pushState(null, "", "#portfolio");
-      renderCatalog(unifiedWorks());
+      renderCatalog(unifiedWorks(), true);
       return;
     }
     var chip = e.target.closest && e.target.closest("[data-filter-service],[data-filter-creator]");
@@ -468,7 +552,7 @@
     if (filters.creator) params.set("creator", filters.creator);
     var hash = "#portfolio" + (params.toString() ? "?" + params.toString() : "");
     history.pushState(null, "", hash);
-    renderCatalog(unifiedWorks());
+    renderCatalog(unifiedWorks(), true);
   });
 
   /* ---------- services cards decoration (CMS cards from public-cms.js) ----------
