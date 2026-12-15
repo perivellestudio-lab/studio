@@ -17,19 +17,20 @@
     document.documentElement.dataset.theme = theme;
     $$("[data-theme-btn]").forEach(function (b) {
       var label = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
-      var text = b.querySelector("[data-theme-text]");
       b.setAttribute("aria-pressed", String(theme === "dark"));
       b.setAttribute("aria-label", label);
       b.title = label;
       /* icon is inline SVG sun/moon, state driven by html[data-theme] CSS */
-      if (text) text.textContent = theme === "dark" ? "Light mode" : "Dark mode";
+    });
+    /* mobile segmented Dark/Light: pressed half is the active theme */
+    $$("[data-theme-choice]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-theme-choice") === theme));
     });
   }
   applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
   var themeTransition = null;
-  $$("[data-theme-btn]").forEach(function (b) {
-    b.addEventListener("click", function () {
-      var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  function setTheme(next, origin) {
+      if (next === document.documentElement.dataset.theme) return;
       var commit = function () {
         applyTheme(next);
         try { localStorage.setItem("pv_theme", next); } catch (e) {}
@@ -37,7 +38,7 @@
       if (reduced) { commit(); return; }
       if (document.startViewTransition) {
         if (themeTransition) themeTransition.skipTransition();
-        var r = b.getBoundingClientRect();
+        var r = origin.getBoundingClientRect();
         var x = r.left + r.width / 2, y = r.top + r.height / 2;
         var end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
         themeTransition = document.startViewTransition(commit);
@@ -53,6 +54,15 @@
         commit();
         setTimeout(function () { document.documentElement.classList.remove("theme-fading"); }, 400);
       }
+  }
+  $$("[data-theme-btn]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", b);
+    });
+  });
+  $$("[data-theme-choice]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      setTheme(b.getAttribute("data-theme-choice"), b);
     });
   });
 
@@ -244,6 +254,16 @@
     }, { threshold: .35 });
     sigIO.observe(footEl);
   } else if (footEl) footEl.classList.add("sig-drawn");
+  /* Footer tidy: hide Freebies edge tab while footer is visible so it
+     never covers the EXPLORE heading (owner HP screenshot), mirroring
+     the player's footer auto-hide. */
+  if (footEl && "IntersectionObserver" in window) {
+    new IntersectionObserver(function (es) {
+      es.forEach(function (en) {
+        document.documentElement.classList.toggle("footer-visible", en.isIntersecting);
+      });
+    }, { rootMargin: "0px 0px -40px 0px" }).observe(footEl);
+  }
   var toTop = $("[data-to-top]");
   if (toTop) toTop.addEventListener("click", function () {
     var lenis = window.__perivelleLenis;
