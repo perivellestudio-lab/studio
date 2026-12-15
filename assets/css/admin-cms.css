@@ -103,3 +103,19 @@ html[data-theme="light"] .cms-status[data-status="unlinked"]{background:#fbe4ec;
 .cms-record:hover{border-color:var(--accent,#8063b7)}
 .cms-resource-nav button:focus-visible,.cms-record-actions .btn:focus-visible{outline:2px solid var(--accent,#8063b7);outline-offset:2px}
 @media(max-width:820px){.cms-resource-nav{scrollbar-width:thin}.cms-resource-nav button{min-height:44px}}
+
+/* Phase 7 hardening — CMS targets, focus, empty, reduced motion */
+.cms-resource-nav button{min-height:44px}
+.cms-record-actions .btn{min-height:44px}
+.cms-form-builder-item-actions button{min-width:44px;min-height:44px}
+.cms-form-builder-control input,.cms-form-builder-control select{min-height:44px}
+.cms-field input,.cms-field select,.cms-upload-field input[type=url]{min-height:44px}
+.cms-upload-trigger{min-height:44px}
+.cms-form-builder-advanced summary{min-height:44px;display:flex;align-items:center}
+.cms-form-builder-required,.cms-field-check{min-height:44px}
+.cms-form-builder-required input{width:20px;height:20px}
+.cms-field-check input{width:20px;height:20px;min-height:20px}
+.cms-toolbar input{min-height:44px}
+.cms-empty{padding:30px 20px;line-height:1.6}
+:where(.cms-resource-nav button,.cms-record-actions .btn,.cms-form-builder-item-actions button,.cms-upload-trigger,summary):focus-visible{outline:3px solid var(--accent,#8063b7);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
