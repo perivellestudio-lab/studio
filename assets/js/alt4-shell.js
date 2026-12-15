@@ -484,7 +484,7 @@
     var t = currentTrack();
     pTitle.textContent = t.title;
     pArtist.textContent = (t.artist || "Perivelle Studio") + " · ORIGINAL AUDIO";
-    pCover.src = t.cover || "pfp.webp";
+    pCover.src = t.cover || window.__pvBrandIcon || "pfp.webp";
     audio.loop = t.loop !== false && tracks.length === 1;
     if (audio.getAttribute("src") !== t.src) { audio.src = t.src; }
     pPlay.disabled = false; pSeek.disabled = false;
@@ -507,7 +507,7 @@
       dock.dataset.empty = "true";
       pTitle.textContent = "Your next audio release";
       pArtist.textContent = "PERIVELLE STUDIO · ORIGINAL AUDIO";
-      pCover.src = "pfp.webp";
+      pCover.src = window.__pvBrandIcon || "pfp.webp";
       pEmpty.hidden = false;
       syncPlayer();
       return;
@@ -872,6 +872,48 @@
   };
 
   /* ---------- commission status ---------- */
+  /* ---------- site identity (Settings: site_identity) ----------
+     Empty field / failed API = static HTML default, untouched.
+     Text via textContent only; images HTTPS only. Hero untouched. */
+  function applyIdentity(idn) {
+    if (!idn || typeof idn !== "object") return;
+    var text = function (k, max) {
+      var v = typeof idn[k] === "string" ? idn[k].trim() : "";
+      return v && v.length <= max ? v : "";
+    };
+    $$("[data-identity]").forEach(function (el) {
+      var v = text(el.getAttribute("data-identity"), 300);
+      if (v) el.textContent = v;
+    });
+    $$("[data-identity-heading]").forEach(function (el) {
+      var key = el.getAttribute("data-identity-heading");
+      var main = text(key, 120), emText = text(key + "_em", 80);
+      if (!main && !emText) return;
+      var em = el.querySelector("em");
+      if (emText && em) em.textContent = emText;
+      if (main) {
+        var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        var node;
+        while ((node = walker.nextNode())) {
+          if (em && em.contains(node)) continue;
+          if (node.textContent.trim()) { node.textContent = main + " "; break; }
+        }
+      }
+    });
+    var year = $("[data-identity-year]");
+    if (year) year.textContent = String(new Date().getFullYear());
+    $$("[data-identity-img]").forEach(function (img) {
+      var url = safeHttps(idn[img.getAttribute("data-identity-img")]);
+      if (url) img.src = url;
+    });
+    var fav = $("[data-identity-favicon]"), favUrl = safeHttps(idn.favicon_url);
+    if (fav && favUrl) { fav.href = favUrl; fav.removeAttribute("type"); }
+    var touch = $("[data-identity-apple-touch]"), touchUrl = safeHttps(idn.apple_touch_url);
+    if (touch && touchUrl) touch.href = touchUrl;
+    var brandIcon = safeHttps(idn.brand_icon_url);
+    if (brandIcon) window.__pvBrandIcon = brandIcon;
+  }
+
   function applyStatus(status) {
     if (!status) return;
     var clean = function (value, fallback) {
@@ -929,6 +971,7 @@
       if (Array.isArray(settings.studio_producers)) {
         window.perivelleProducerData = settings.studio_producers.filter(function (p) { return p && p.active !== false; });
       }
+      applyIdentity(settings.site_identity);
       applyStatus(settings.commission_status);
       var discordUrl = settings.studio_links && safeHttps(settings.studio_links.discord);
       if (discordUrl) window.DISCORD_URL = discordUrl;
