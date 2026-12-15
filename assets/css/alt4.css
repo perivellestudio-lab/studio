@@ -820,9 +820,14 @@ main{padding:0 0 44px}
 .cta-band .cta-playhead{animation-name:ctaSweepDesk}
 @keyframes ctaSweepDesk{0%{transform:translateX(400px);opacity:0}12%{opacity:1}88%{opacity:1}100%{transform:translateX(min(1040px,100vw));opacity:0}}}
 .cta-ribbon-line{stroke:rgba(255,185,212,.18);stroke-width:1}
+/* Stage 3: ticks scaleY around their own centre from real analyser data;
+   transition only on return to the static envelope, never while live */
+.cta-ribbon rect{transform-box:fill-box;transform-origin:center;transition:transform .45s var(--ease-out)}
+.cta-ribbon.is-live rect{transition:none;will-change:transform}
+@media(prefers-reduced-motion:reduce){.cta-ribbon rect{transform:none!important;transition:none}}
 .cta-ribbon-ruler{stroke:rgba(255,185,212,.35);stroke-width:1.5}
 .cta-playhead{position:absolute;top:calc(68% - 85px);bottom:calc(32% - 85px);left:0;width:60px;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,80,147,.09),transparent);animation:ctaSweep 9s linear infinite}
-@keyframes ctaSweep{0%{transform:translateX(-70px);opacity:0}10%{opacity:1}88%{opacity:1}100%{transform:translateX(min(1040px,100vw));opacity:0}}
+@keyframes ctaSweep{0%{transform:translateX(-70px);opacity:0}10%{opacity:1}88%{opacity:1}100%{transform:translateX(min(1040px,calc(100vw - 90px)));opacity:0}}
 .cta-copy{position:relative;z-index:2}
 .cta-track{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;color:#ffb9d4;margin-bottom:14px}
 .cta-band h3{font-family:var(--serif);font-size:clamp(34px,4.2vw,54px);font-weight:600;line-height:1.02;max-width:14ch}
@@ -1210,3 +1215,13 @@ body.producer-modal-open{overflow:hidden}
 .producer-profile-actions a{display:inline-flex;align-items:center;min-height:44px}
 .producer-profile-work{min-height:44px;align-items:center}
 @media(prefers-reduced-motion:reduce){.team-sig-bars span{transition:none}.person:hover .team-sig-bars span,.person:focus-visible .team-sig-bars span{transform:none}.person.tilting{transition:none}}
+
+/* Stage 4 commission submit morph: feedback only, hit area kept. */
+.drawer #submitCommission{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;transition:background var(--dur-2) var(--ease-out),transform var(--dur-2) var(--ease-spring),opacity var(--dur-1) ease}
+.drawer #submitCommission[data-state="sending"]{opacity:.92;cursor:wait}
+.drawer #submitCommission[data-state="sent"]{background:#147a52}
+.drawer #submitCommission[data-state="error"]{background:#b3261e}
+.submit-morph-icon{display:none;width:16px;height:16px;flex:none;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff}
+.drawer #submitCommission[data-state="sending"] .submit-morph-icon{display:block;animation:submit-spin .7s linear infinite}
+@keyframes submit-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.drawer #submitCommission{transition:none}.drawer #submitCommission[data-state="sending"] .submit-morph-icon{animation:none}}
