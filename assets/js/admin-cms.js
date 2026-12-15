@@ -301,12 +301,12 @@
     const title = def.title(record);
     const subtitle = def.subtitle(record) || def.keys.map(key => record[key]).join(" · ");
     const status = def.status(record);
-    const lockedSection = state.resource === "tos_sections" && status === "Published";
+    const lockedSection = state.resource === "tos_sections" && String(status).toLowerCase() === "published";
     const keyLabel = def.keys.map(key => record[key]).join(" / ");
     return `<div class="cms-record-wrap" data-cms-record-index="${index}">
       <article class="cms-record">
       <div class="cms-record-copy">
-        <div class="cms-record-topline"><strong>${escapeHtml(title)}</strong><span class="cms-status">${escapeHtml(status)}</span></div>
+        <div class="cms-record-topline"><strong>${escapeHtml(title)}</strong><span class="cms-status" data-status="${escapeHtml(String(status).toLowerCase().replace(/[^a-z]+/g, "-"))}">${escapeHtml(status)}</span></div>
         <p>${escapeHtml(subtitle)}</p>
         <small>${escapeHtml(keyLabel)}</small>
       </div>
@@ -330,7 +330,7 @@
     returnEditorToHost();
     renderResources();
     $("#cmsCollectionTitle").textContent = def.label;
-    $("#cmsCollectionMeta").textContent = records.length + (records.length === 1 ? " record" : " records");
+    $("#cmsCollectionMeta").textContent = search ? "Showing " + visible.length + " of " + records.length + " records" : records.length + (records.length === 1 ? " record" : " records");
     $("#cmsRecords").innerHTML = visible.length
       ? visible.map(({ record, index }) => recordSummary(record, def, index)).join("")
       : '<div class="cms-empty">' + (search ? "No records match this search." : "No records yet. Add the first one to get started.") + '</div>';
