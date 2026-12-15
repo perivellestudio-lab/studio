@@ -180,7 +180,7 @@ h2{font-size:clamp(32px,4.6vw,58px)}
 /* scroll reveal — the Alt 3 gift, disciplined: one reveal, same for all sections */
 .rv{opacity:0;transform:translateY(10px);transition:opacity .5s ease,transform .5s ease}
 .rv.in{opacity:1;transform:none}
-/* --- hero (owner 2026-12-15): new 1920x1080 artwork, sleeping
+/* --- hero (owner 2026-12-15): owner 2560x1440 artwork as-is (no recompose), sleeping
    mascot centre on purple #6e3acc. Desktop hero is exactly one
    screen (100svh) on open; object-fit:cover full-bleed width, so
    at short desktop viewports (owner 1920x847) the art spans the
@@ -190,18 +190,19 @@ h2{font-size:clamp(32px,4.6vw,58px)}
    only: PERIVELLE STUDIO text and mascot stay fully visible.
    Ken Burns removed: any drift moves the mascot. Navbar stays
    transparent over the art; status panel centred slightly lower
-   in the bottom band. Owner 2026-12-15: purple band above the
-   lettering read too far but mascot position must not change,
-   so the derivative recomposes lettering 70px up inside the
-   artwork (mascot pixels identical, object-position stays
-   50% 50%): at 1920x847 text top ~98px, ~38px under the 60px
-   navbar, paws unchanged ~735px. Tablet keeps the 16/9 frame;
+   in the bottom band. Owner 2026-12-15 edited 2560x1440 master
+   (composition shifted up in Canva, lettering top art y=173)
+   installed as-is encode-only; desktop object-position 50% 18%
+   so at 1920x847 text top ~88px (gap ~28 under navbar, was
+   ~157/97 with previous master at 50% 50%; 50% 50% now would
+   put lettering at ~13px under the navbar), paws ~628px clear
+   of the centred panel. Tablet keeps the 16/9 frame;
    mobile shows
    the whole art with the status panel below it, never over it. --- */
 .hero{max-width:none;margin-top:-60px;padding:0;text-align:center;position:relative;overflow:hidden;background:#6e3acc}
 html[data-theme="light"] .hero{background:#6e3acc}
 .hero-banner{line-height:0;overflow:hidden;position:relative;height:100svh;background:#6e3acc}
-.hero-banner img{width:100%;height:100%;display:block;object-fit:cover;object-position:50% 50%}
+.hero-banner img{width:100%;height:100%;display:block;object-fit:cover;object-position:50% 18%}
 .hero-overlay{position:absolute;bottom:70px;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 32px));line-height:1.4;text-align:center;padding:8px 18px 7px;background:rgba(24,12,40,.66);border:1px solid rgba(255,255,255,.18);border-radius:16px} /* scrim .66 load-bearing for overlay contrast over the purple art */
 .hero-banner .hero-overlay .status{margin:0;font-family:inherit;font-size:15px;font-weight:600;letter-spacing:.01em;color:#f7f0ff}
 .hero-banner .hero-overlay .status-label{display:block;font-family:var(--mono);font-size:10px;font-weight:400;letter-spacing:.22em;color:#ffb9d4;margin-bottom:3px}
