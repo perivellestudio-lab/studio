@@ -98,10 +98,6 @@
     }
     if (target) { link.href = target; link.hidden = false; }
     else { link.removeAttribute("href"); link.hidden = true; }
-    var any = ["contactDiscord", "contactTwitter", "contactVgen", "contactEmail"].some(function (i) {
-      var el = document.getElementById(i); return el && !el.hidden;
-    });
-    var empty = $("[data-contact-empty]"); if (empty) empty.hidden = any;
   }
   function applyContactLinks(links) {
     links = links || {};
@@ -109,6 +105,27 @@
     setContactLink("contactTwitter", links.twitter);
     setContactLink("contactVgen", links.vgen);
     setContactLink("contactEmail", links.email, "email");
+    var pop = document.getElementById("contactMenu");
+    if (pop) {
+      pop.querySelectorAll("[data-custom-contact]").forEach(function (el) { el.remove(); });
+      var note = pop.querySelector("[data-contact-empty]");
+      (Array.isArray(links.custom_links) ? links.custom_links : []).slice(0, 12).forEach(function (item) {
+        var label = item && typeof item.label === "string" ? item.label.trim().slice(0, 40) : "";
+        var url = item && typeof item.url === "string" ? item.url.trim() : "";
+        if (!label || !/^https:\/\//i.test(url) || url.length > 1000) return;
+        var a = document.createElement("a");
+        a.className = "contact-option"; a.setAttribute("data-custom-contact", "");
+        a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+        var ic = document.createElement("span"); ic.className = "ic"; ic.setAttribute("aria-hidden", "true"); ic.textContent = "✦";
+        var text = document.createElement("span"); text.textContent = label;
+        a.appendChild(ic); a.appendChild(text);
+        pop.insertBefore(a, note);
+      });
+    }
+    var any = ["contactDiscord", "contactTwitter", "contactVgen", "contactEmail"].some(function (i) {
+      var el = document.getElementById(i); return el && !el.hidden;
+    }) || !!(pop && pop.querySelector("[data-custom-contact]"));
+    var empty = $("[data-contact-empty]"); if (empty) empty.hidden = any;
   }
   window.addEventListener("perivelle:contact-ready", function (e) { applyContactLinks(e.detail || {}); });
   window.addEventListener("perivelle:contact-links", function (e) { applyContactLinks(e.detail || {}); });
