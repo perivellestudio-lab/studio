@@ -711,7 +711,7 @@
       if (lede) lede.textContent = prods.every(function (p) { return clean(p.bio); })
         ? "Three producers, one row, equal weight. Tap a card for the full profile."
         : "Three producers, one row, equal weight. Individual profiles are being prepared, so no invented bios or scores here. Tap a card for the full profile.";
-      grid.innerHTML = prods.map(function (p) {
+      grid.innerHTML = prods.map(function (p, idx) {
         var tags = arr(p.tags).map(clean).filter(Boolean);
         var bio = clean(p.bio), role = clean(p.role), photo = safeHttps(p.photo);
         var avatar = photo
@@ -720,6 +720,8 @@
             esc(clean(p.name).charAt(0).toUpperCase() || "?") + "</span></div>";
         return '<article class="team-card person panel' + (bio ? " has-bio" : "") +
           '" data-producer-id="' + esc(p.id) + '" tabindex="0" role="button" aria-label="Open ' + esc(p.name) + ' profile">' +
+          '<div class="team-session-head" aria-hidden="true"><span>SESSION ' +
+          String(idx + 1).padStart(2, "0") + ' \u00b7 PRODUCER</span><span class="tick">| | | |</span></div>' +
           avatar +
           '<div class="team-info"><h3>' + esc(p.name) + "</h3>" +
           (role ? '<p class="eyebrow role">' + esc(role.toUpperCase()) + "</p>" : "") + "</div>" +
