@@ -22,10 +22,6 @@
       b.title = label;
       /* icon is inline SVG sun/moon, state driven by html[data-theme] CSS */
     });
-    /* mobile segmented Dark/Light: pressed half is the active theme */
-    $$("[data-theme-choice]").forEach(function (b) {
-      b.setAttribute("aria-pressed", String(b.getAttribute("data-theme-choice") === theme));
-    });
   }
   applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
   var themeTransition = null;
@@ -58,11 +54,6 @@
   $$("[data-theme-btn]").forEach(function (b) {
     b.addEventListener("click", function () {
       setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", b);
-    });
-  });
-  $$("[data-theme-choice]").forEach(function (b) {
-    b.addEventListener("click", function () {
-      setTheme(b.getAttribute("data-theme-choice"), b);
     });
   });
 
@@ -262,7 +253,7 @@
       es.forEach(function (en) {
         document.documentElement.classList.toggle("footer-visible", en.isIntersecting);
       });
-    }, { rootMargin: "0px 0px -40px 0px" }).observe(footEl);
+    }, { rootMargin: "180px 0px 0px 0px" }).observe(footEl);
   }
   var toTop = $("[data-to-top]");
   if (toTop) toTop.addEventListener("click", function () {
