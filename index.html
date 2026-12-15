@@ -83,7 +83,7 @@
   <h2>The frames we <em>chose to show.</em></h2>
   <div class="board-bar">
     <span class="bb-label"><b>★ FEATURED</b> · HAND-PICKED BY THE STUDIO · SCROLL SIDEWAYS →</span>
-    <span class="bb-nav"><button class="bb-btn" type="button" data-board-prev aria-label="Previous frame">←</button><button class="bb-btn" type="button" data-board-next aria-label="Next frame">→</button></span>
+    <span class="bb-nav"><button class="bb-btn bb-prev" type="button" data-board-prev aria-label="Previous frame"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 5v14L8.5 12Z"/><rect x="5" y="5" width="2.4" height="14" rx="1.2"/></svg></button><button class="bb-btn bb-next" type="button" data-board-next aria-label="Next frame"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5v14l8.5-7Z"/><rect x="16.6" y="5" width="2.4" height="14" rx="1.2"/></svg></button></span>
   </div>
   <div id="homeSelectedWorks"><div class="board" id="homeSelectedWorksGrid" data-board tabindex="0" aria-label="Selected works storyboard"></div></div>
   <div class="board-progress" aria-hidden="true"><i data-board-progress></i></div>
@@ -116,11 +116,15 @@
     <details><summary>Can I request a custom package?</summary><p>Absolutely. Tell us what you have in mind and we'll discuss a package that fits your project.</p></details>
     <p style="margin-top:14px"><a href="#faq" style="color:var(--pink);font-weight:700">Read All FAQs</a></p>
   </div>
-<div class="cta-band panel">
+<div class="cta-band">
+    <svg class="cta-wave" viewBox="0 0 720 150" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 96 C60 96 84 58 132 58 C180 58 198 112 246 112 C294 112 312 42 364 42 C416 42 434 104 486 104 C538 104 556 66 606 66 C650 66 682 88 720 88" fill="none"/><path class="cta-wave-echo" d="M0 112 C70 112 96 82 150 82 C204 82 226 124 282 124 C338 124 360 66 420 66 C480 66 502 116 560 116 C618 116 660 102 720 104" fill="none"/></svg>
+    <div class="cta-copy">
+      <p class="cta-track">LAST TRACK · YOUR WORLD</p>
+      <h3>Your world is waiting for its <em>sound.</em></h3>
+      <p>Music, sound design, and more, made for your world.</p>
+      <button class="btn cta-btn" type="button" data-drawer-open>Make a Request</button>
+    </div>
     <img class="cta-mascot" src="mascot.webp" alt="" aria-hidden="true" loading="lazy" width="600" height="357">
-    <h3>Your world is waiting for its sound.</h3>
-    <p>Music, sound design, and more, made for your world.</p>
-    <button class="btn" type="button" data-drawer-open>Make a Request</button>
   </div>
 </section>
 
@@ -320,13 +324,12 @@
 <!-- Freebies edge tab (live function restored): discreet side link to free downloads -->
 <a class="freebies-edge-tab" href="#freebies" data-page-link="freebies" aria-label="Discover free audio downloads">
   <span class="freebies-edge-label">FREE AUDIO DROPS</span>
-  <span class="freebies-edge-icon" aria-hidden="true">✧</span>
+  <span class="freebies-edge-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 2.5 14.2 9.8 21.5 12 14.2 14.2 12 21.5 9.8 14.2 2.5 12 9.8 9.8Z"/></svg></span>
 </a>
 
 <footer>
   <p class="word"><img class="foot-logo" src="logo-mark.webp" alt="" aria-hidden="true" loading="lazy" width="139" height="192">PERIVELLE<em>.</em></p>
   <p class="fine">PERIVELLE STUDIO: Original audio for creators and the worlds they bring to life.</p>
-  <p class="fine">Commission: full upfront after quotation approval · revisions per quotation · Discord communication · budget optional · Request ID YYMMDD-Type-Name.</p>
   <div class="foot-cols">
     <div><h3>EXPLORE</h3><a href="#home" data-page-link="home">Home</a><a href="#works" data-page-link="portfolio">Works</a><a href="#services" data-page-link="services">Services</a><a href="#studio" data-page-link="studio">Studio</a><a href="#commission" data-page-link="commission">Commission</a><a href="#track" data-page-link="track">Track Order</a></div>
     <div><h3>MORE</h3><a href="#faq" data-page-link="faq">FAQ</a><a href="#license" data-page-link="license">License</a></div>
@@ -344,17 +347,16 @@
   <div class="d-body" id="commission-request">
     <p class="d-facts"><b>PAYMENT</b>: full upfront, after quotation approval<br><b>REVISIONS</b>: per quotation<br><b>CONTACT</b>: Discord<br><b>BUDGET</b>: optional, in USD</p>
     <p class="d-intro"><strong style="color:var(--ink)">Tell us about your project.</strong> Fill in as much as you can. Optional fields can be left blank; we can clarify the details together on Discord.</p>
-    <div class="d-policy"><strong>Before you submit</strong><ul><li>No payment is required to send a request.</li><li>Final pricing and scope are confirmed in a quotation.</li><li>Full payment is required after approval and before production starts.</li><li>Revision quantity and scope are specified in each quotation.</li></ul></div>
     <form class="form commission-form com-form" id="customForm">
       <div aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden"><label for="companyWebsite">Leave this field empty</label><input id="companyWebsite" name="website" type="text" tabindex="-1" autocomplete="off"></div>
-      <div class="field"><label for="customerName">Name / stage name *</label><input id="customerName" name="name" required maxlength="80" autocomplete="name" placeholder="Your name or creator name"></div>
-      <div class="field"><label for="customerContact">Discord username *</label><input id="customerContact" name="contact" required maxlength="120" placeholder="Your Discord username"></div>
+      <div class="field"><label for="customerName">Name / stage name *</label><input id="customerName" name="name" required maxlength="80" autocomplete="name" placeholder="Your name"></div>
+      <div class="field"><label for="customerContact">Discord username *</label><input id="customerContact" name="contact" required maxlength="120" placeholder="Discord username"></div>
       <div class="field"><label for="orderType">Service type *</label><select id="orderType" name="type" required><option value="">Choose a service</option><option>Custom BGM</option><option>Original Song (OG Song)</option><option>Sound Alerts</option><option>Stream Stinger</option><option>Instrumental Cover</option><option>Lore / Cinematic Music</option><option>VTuber Debut Bundle</option><option>Other custom audio</option></select></div>
-      <div class="field"><label for="licenseType">Usage / license preference *</label><select id="licenseType" name="license" required><option value="">Choose your preference</option><option>Non-Exclusive</option><option>Exclusive / Full Buyout</option><option>Not sure, please advise</option></select></div>
-      <div class="field"><label for="moodBpm">Genre / mood / BPM</label><input id="moodBpm" name="moodBpm" maxlength="180" placeholder="Dreamy pop, orchestral, 92 BPM..."></div>
-      <div class="field"><label for="duration">Duration / deliverables</label><input id="duration" name="duration" maxlength="180" placeholder="1-minute loop that repeats without a gap, WAV..."></div>
-      <div class="field wide"><label for="character">Project concept &amp; creative direction *</label><textarea id="character" name="character" required maxlength="1500" placeholder="Tell us what the audio is for, your character or project concept, the atmosphere you want, instruments you imagine, and anything you would like us to avoid..."></textarea><small>More detail helps us understand your vision.</small></div>
-      <div class="field wide"><label for="reference">References (optional)</label><textarea id="reference" name="reference" maxlength="900" placeholder="Song, video, or playlist links. Tell us what you like about each reference; they are guidance, not a request to copy it."></textarea></div>
+      <div class="field"><label for="licenseType">Usage / license *</label><select id="licenseType" name="license" required><option value="">Choose license</option><option>Non-Exclusive</option><option>Exclusive / Full Buyout</option><option>Not sure, please advise</option></select></div>
+      <div class="field"><label for="moodBpm">Genre / mood / BPM</label><input id="moodBpm" name="moodBpm" maxlength="180" placeholder="Dreamy pop, 92 BPM"></div>
+      <div class="field"><label for="duration">Duration / deliverables</label><input id="duration" name="duration" maxlength="180" placeholder="1-min loop, WAV"></div>
+      <div class="field wide"><label for="character">Project concept &amp; creative direction *</label><textarea id="character" name="character" required maxlength="1500" placeholder="Your concept, mood, and references..."></textarea><small>More detail helps us understand your vision.</small></div>
+      <div class="field wide"><label for="reference">References (optional)</label><textarea id="reference" name="reference" maxlength="900" placeholder="Links you like, and what you like about them"></textarea></div>
       <div class="field"><label for="deadline">Preferred deadline</label><input id="deadline" name="deadline" type="date"></div>
       <div class="field"><label for="budget">Budget range (USD, optional)</label><input id="budget" name="budget" maxlength="100" placeholder="e.g. $50–$200"></div>
       <div class="field wide"><label for="extra">Additional notes (optional)</label><textarea id="extra" name="extra" maxlength="900" placeholder="Anything else we should know?"></textarea></div>
@@ -390,7 +392,6 @@
     <input id="pvAudioVolume" type="range" min="0" max="1" step="0.01" value="0.72" aria-label="Volume">
     <span class="vol-val" id="pvAudioVolumeValue">72%</span>
   </div>
-  <button class="p-btn" type="button" id="pvAudioCompact" aria-label="Collapse audio player" aria-expanded="true">⌄</button>
   <audio id="pvAudioElement" preload="metadata" crossorigin="anonymous"></audio>
 </div>
 
