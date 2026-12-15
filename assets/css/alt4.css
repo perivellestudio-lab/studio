@@ -33,6 +33,9 @@
      tick swells, other rows fade graded (premotio, calm version).
    - Commission button tug (ONE signature button): arrow pulls
      5px, pill follows 2px, spring snap-back on release/leave.
+   - Works filter: FLIP ringan — panel/kartu persisten meluncur
+     dari posisi lama (450ms expo), yang baru masuk fade+rise
+     stagger 70ms, yang keluar fade 170ms; featured embed tetap.
    - Services sticky settle + CTA ribbon signatures retained.
    - prefers-reduced-motion: reveals/wipe/lift all off, content
      visible immediately. No GSAP/WebGL deps added. */
@@ -316,7 +319,12 @@ html[data-theme="light"] .hero{background:#6e3acc}
 .featured-card{overflow:hidden;border-radius:18px;border:0;flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
 .featured-card .film{aspect-ratio:16/9;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 20px}
 .featured-card .film span{font-family:var(--serif);font-style:italic;font-weight:600;font-size:25px;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.35)}
-.wcategory-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
+.wcategory-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start;transition:opacity 170ms var(--ease-out),transform 170ms var(--ease-out)}
+/* Works FLIP (motion phase 4): keluar fade singkat sebelum render
+   ulang, persisten FLIP + masuk stagger via WAAPI di JS. */
+[data-catalog].works-exiting .wcategory-list,[data-catalog].works-exiting>.wempty{opacity:0;transform:translateY(8px) scale(.995)}
+.wgroup.flip-moving,.wcard.flip-moving{position:relative;z-index:2;will-change:transform,opacity}
+@media(prefers-reduced-motion:reduce){.wcategory-list{transition:none}[data-catalog].works-exiting .wcategory-list{opacity:1;transform:none}}
 .wgroup{padding:16px;border-radius:22px;min-width:0}
 .wgroup-title{display:flex;align-items:center;gap:11px;font-family:var(--body);font-weight:700;font-size:17px;letter-spacing:.12em;text-transform:uppercase}
 .wgroup-title::before{content:"";display:block;width:6px;height:24px;border-radius:8px;background:linear-gradient(180deg,var(--pink),var(--lav));flex:none}
