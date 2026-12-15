@@ -26,11 +26,33 @@
     });
   }
   applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
+  var themeTransition = null;
   $$("[data-theme-btn]").forEach(function (b) {
     b.addEventListener("click", function () {
       var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-      applyTheme(next);
-      try { localStorage.setItem("pv_theme", next); } catch (e) {}
+      var commit = function () {
+        applyTheme(next);
+        try { localStorage.setItem("pv_theme", next); } catch (e) {}
+      };
+      if (reduced) { commit(); return; }
+      if (document.startViewTransition) {
+        if (themeTransition) themeTransition.skipTransition();
+        var r = b.getBoundingClientRect();
+        var x = r.left + r.width / 2, y = r.top + r.height / 2;
+        var end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+        themeTransition = document.startViewTransition(commit);
+        themeTransition.ready.then(function () {
+          document.documentElement.animate(
+            { clipPath: ["circle(0px at " + x + "px " + y + "px)", "circle(" + end + "px at " + x + "px " + y + "px)"] },
+            { duration: 560, easing: "cubic-bezier(.2,.8,.2,1)", pseudoElement: "::view-transition-new(root)" }
+          );
+        }).catch(function () {});
+        themeTransition.finished.catch(function () {}).then(function () { themeTransition = null; });
+      } else {
+        document.documentElement.classList.add("theme-fading");
+        commit();
+        setTimeout(function () { document.documentElement.classList.remove("theme-fading"); }, 400);
+      }
     });
   });
 
@@ -235,31 +257,11 @@
     $$(".rv,.rvh").forEach(function (el) { el.classList.add("in"); });
   }
 
-  /* Ken Burns only while the banner is on screen and the page is not
-     scrolling: the 28s scale of the 1920px banner is the priciest paint
-     on the page, it kept repainting under every section below the hero,
-     and pausing a 28s drift during a scroll is imperceptible. */
-  var heroImg = $(".hero-banner img");
-  if (heroImg && "IntersectionObserver" in window && !reduced) {
-    var heroVisible = true, kbTimer = 0;
-    var kbSync = function () { heroImg.classList.toggle("kb-paused", !heroVisible || !!kbTimer); };
-    new IntersectionObserver(function (entries) {
-      heroVisible = entries[0].isIntersecting; kbSync();
-    }, { rootMargin: "80px 0px" }).observe(heroImg);
-    addEventListener("scroll", function () {
-      if (!heroVisible) return;
-      clearTimeout(kbTimer);
-      kbTimer = setTimeout(function () { kbTimer = 0; kbSync(); }, 220);
-      kbSync();
-    }, { passive: true });
-  }
-
   /* ---------- player (live dock behaviour, Alt 4 bar) ---------- */
   var dock = $("#pvAudioDock"), audio = $("#pvAudioElement");
   var pTitle = $("#pvAudioTitle"), pArtist = $("#pvAudioArtist"), pCover = $("#pvAudioCover");
   var pPlay = $("#pvAudioPlay"), pPrev = $("#pvAudioPrevious"), pNext = $("#pvAudioNext");
   var pSeek = $("#pvAudioSeek"), pTime = $("#pvAudioTime"), pEmpty = $("#pvAudioEmpty");
-  var pCompact = $("#pvAudioCompact");
   var tracks = [], current = 0, autoCloseTimer = 0;
   var volumeLevel = 0.72, isMuted = false;
   try {
@@ -389,7 +391,6 @@
   window.perivelleOpenAudioPlayer = function () {
     dock.dataset.autoOpened = "true"; dock.dataset.collapsed = "false";
     dock.classList.add("is-open"); dock.classList.remove("is-hidden");
-    pCompact.setAttribute("aria-expanded", "true");
     return true;
   };
   window.perivelleScheduleAudioPlayerClose = function () {
@@ -431,15 +432,6 @@
     if (isMuted || volumeLevel === 0) { if (volumeLevel === 0) volumeLevel = 0.72; isMuted = false; }
     else isMuted = true;
     syncVolume(); saveVolume();
-  });
-  pCompact.addEventListener("click", function () {
-    var collapsed = dock.dataset.collapsed === "true";
-    dock.dataset.collapsed = String(!collapsed);
-    dock.classList.toggle("is-open", collapsed);
-    dock.classList.remove("is-hidden");
-    pCompact.setAttribute("aria-expanded", String(collapsed));
-    pCompact.setAttribute("aria-label", collapsed ? "Collapse audio player" : "Expand audio player");
-    pCompact.textContent = collapsed ? "⌄" : "⌃";
   });
   audio.addEventListener("play", function () {
     setupAnalyser();
