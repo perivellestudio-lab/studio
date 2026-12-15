@@ -198,6 +198,59 @@
     showView(route[0], route[1], scroll);
     if (route[0] === "portfolio" && window.perivelleApplyProducerFilter) window.perivelleApplyProducerFilter();
   }
+  /* Stage1 nav chip FLIP: decorative chip glides to active tab.
+     First placement + reduced-motion + hidden nav (burger widths)
+     snap instantly; rapid switching cancels and re-measures the
+     chip's current visual rect so it never strands. */
+  var navEl = $(".topbar nav"), navChip = $(".nav-chip"), chipAnim = null, chipPlaced = false;
+  function placeChip(animate) {
+    if (!navEl || !navChip) return;
+    var on = navEl.querySelector("a.on");
+    if (!on || navEl.offsetParent === null || !on.offsetWidth) {
+      navChip.style.opacity = "0"; navEl.classList.remove("chip-on"); chipPlaced = false; return;
+    }
+    var navR = navEl.getBoundingClientRect(), r = on.getBoundingClientRect();
+    var x = r.left - navR.left, y = r.top - navR.top;
+    var prev = chipPlaced ? navChip.getBoundingClientRect() : null;
+    if (chipAnim) { chipAnim.cancel(); chipAnim = null; }
+    navChip.style.width = r.width + "px"; navChip.style.height = r.height + "px";
+    navChip.style.transform = "translate(" + x + "px," + y + "px)";
+    navChip.style.opacity = "1"; navEl.classList.add("chip-on");
+    if (animate && prev && !reduced && navChip.animate) {
+      var dx = (prev.left - navR.left) - x, sx = prev.width / r.width;
+      if (Math.abs(dx) > 1 || Math.abs(sx - 1) > .01) {
+        chipAnim = navChip.animate([
+          { transform: "translate(" + (x + dx) + "px," + y + "px) scaleX(" + sx + ")" },
+          { transform: "translate(" + x + "px," + y + "px) scaleX(1)" }
+        ], { duration: 450, easing: "cubic-bezier(.16,1,.3,1)" });
+        chipAnim.onfinish = chipAnim.oncancel = function () { chipAnim = null; };
+      }
+    }
+    chipPlaced = true;
+  }
+  var chipResizeT = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(chipResizeT);
+    chipResizeT = setTimeout(function () { placeChip(false); }, 120);
+  });
+  /* Stage1 footer signature: draw once on first reveal; back-to-top
+     tug button uses Lenis when running, native otherwise. */
+  var footEl = $("footer");
+  if (footEl && "IntersectionObserver" in window && !reduced) {
+    var sigIO = new IntersectionObserver(function (es) {
+      es.forEach(function (en) {
+        if (en.isIntersecting) { footEl.classList.add("sig-drawn"); sigIO.disconnect(); }
+      });
+    }, { threshold: .35 });
+    sigIO.observe(footEl);
+  } else if (footEl) footEl.classList.add("sig-drawn");
+  var toTop = $("[data-to-top]");
+  if (toTop) toTop.addEventListener("click", function () {
+    var lenis = window.__perivelleLenis;
+    if (lenis && !reduced) lenis.scrollTo(0, { duration: .9 });
+    else window.scrollTo({ top: 0, left: 0, behavior: reduced ? "auto" : "smooth" });
+  });
+
   function showView(view, anchorId, scroll) {
     var changed = view !== currentView && currentView !== null;
     currentView = view;
@@ -220,6 +273,7 @@
       a.classList.toggle("on", on);
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
+    placeChip(currentView !== null);
     if (scroll === false) return;
     /* Programmatic scrolls go through Lenis when it is running (native
        smooth-scroll would fight its per-frame steps, the patah-patah
