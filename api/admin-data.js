@@ -129,7 +129,30 @@ if(body.key==="site_identity"){
             }else return res.status(400).json({ok:false,message:"Unknown site identity field."});
           }
         }
-        if(body.key==="studio_links"){for(const [name,item] of Object.entries(value||{})){if(!item)continue;if(name==="email"){if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(item)))return res.status(400).json({ok:false,message:"Enter a valid contact email address."});}else if(!/^https:\/\//i.test(String(item)))return res.status(400).json({ok:false,message:"Studio links must use HTTPS URLs."});}}
+        if(body.key==="studio_links"){
+          if(!value||typeof value!=="object"||Array.isArray(value))return res.status(400).json({ok:false,message:"Studio links must be an object."});
+          const linkFields=["discord","portfolio","youtube","vgen","twitter"];
+          for(const [name,item] of Object.entries(value)){
+            if(name==="custom_links")continue;
+            if(name==="email"){
+              if(item===undefined||item===null||item==="")continue;
+              if(typeof item!=="string"||item.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(item))return res.status(400).json({ok:false,message:"Enter a valid contact email address."});
+            }else if(linkFields.includes(name)){
+              if(item===undefined||item===null||item==="")continue;
+              let parsed;try{parsed=new URL(item)}catch{return res.status(400).json({ok:false,message:"Studio links must use HTTPS URLs."})}
+              if(typeof item!=="string"||parsed.protocol!=="https:"||item.length>1000)return res.status(400).json({ok:false,message:"Studio links must use HTTPS URLs."});
+            }else return res.status(400).json({ok:false,message:"Unknown studio link field."});
+          }
+          const custom=value.custom_links===undefined?[]:value.custom_links;
+          if(!Array.isArray(custom)||custom.length>12)return res.status(400).json({ok:false,message:"Add up to 12 custom links."});
+          for(const item of custom){
+            if(!item||typeof item!=="object"||Array.isArray(item))return res.status(400).json({ok:false,message:"Each custom link needs a label and an HTTPS URL."});
+            for(const name of Object.keys(item))if(name!=="label"&&name!=="url")return res.status(400).json({ok:false,message:"Unknown custom link field."});
+            const label=typeof item.label==="string"?item.label.trim():"";
+            let parsed;try{parsed=new URL(item.url)}catch{return res.status(400).json({ok:false,message:"Custom links must use HTTPS URLs."})}
+            if(!label||label.length>40||typeof item.url!=="string"||parsed.protocol!=="https:"||item.url.length>1000)return res.status(400).json({ok:false,message:"Each custom link needs a label up to 40 characters and an HTTPS URL."});
+          }
+        }
 
         if(body.key==="featured_portfolio" && Array.isArray(value)){
           const allowedHosts=["youtube.com","www.youtube.com","youtube-nocookie.com","www.youtube-nocookie.com","youtu.be","vimeo.com","www.vimeo.com","player.vimeo.com"];
