@@ -182,9 +182,12 @@ h2{font-size:clamp(32px,4.6vw,58px)}
 .rv.in{opacity:1;transform:none}
 /* --- hero (owner 2026-12-15): new 1920x1080 artwork, sleeping
    mascot centre on purple #6e3acc. Desktop hero is exactly one
-   screen (100svh) on open; object-fit:contain on the artwork's own
-   purple, so the WHOLE art shows at every desktop ratio and the
-   mascot is never cropped or shifted (letterbox is seamless).
+   screen (100svh) on open; object-fit:cover full-bleed width, so
+   at short desktop viewports (owner 1920x847) the art spans the
+   full width at original scale with the mascot centred exactly
+   as composed (contain letterboxed it narrower and the mascot
+   read smaller/raised). Vertical crop is symmetric purple band
+   only: PERIVELLE STUDIO text and mascot stay fully visible.
    Ken Burns removed: any drift moves the mascot. Navbar stays
    transparent over the art; status panel sits in the bottom band,
    clear of the mascot. Tablet keeps the 16/9 frame; mobile shows
@@ -192,7 +195,7 @@ h2{font-size:clamp(32px,4.6vw,58px)}
 .hero{max-width:none;margin-top:-60px;padding:0;text-align:center;position:relative;overflow:hidden;background:#6e3acc}
 html[data-theme="light"] .hero{background:#6e3acc}
 .hero-banner{line-height:0;overflow:hidden;position:relative;height:100svh;background:#6e3acc}
-.hero-banner img{width:100%;height:100%;display:block;object-fit:contain;object-position:50% 50%}
+.hero-banner img{width:100%;height:100%;display:block;object-fit:cover;object-position:50% 50%}
 .hero-overlay{position:absolute;bottom:84px;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 32px));line-height:1.4;text-align:center;padding:8px 18px 7px;background:rgba(24,12,40,.66);border:1px solid rgba(255,255,255,.18);border-radius:16px} /* scrim .66 load-bearing for overlay contrast over the purple art */
 .hero-banner .hero-overlay .status{margin:0;font-family:inherit;font-size:15px;font-weight:600;letter-spacing:.01em;color:#f7f0ff}
 .hero-banner .hero-overlay .status-label{display:block;font-family:var(--mono);font-size:10px;font-weight:400;letter-spacing:.22em;color:#ffb9d4;margin-bottom:3px}
@@ -201,9 +204,15 @@ html[data-theme="light"] .hero{background:#6e3acc}
   .hero-overlay{bottom:84px;width:min(600px,calc(100% - 96px));padding:9px 20px 8px}
   .hero-banner .hero-overlay .status{font-size:16px}
 }
+@media(min-width:1101px) and (max-height:900px){
+  /* Short desktop (owner 1920x847): cover art text bottom sits
+     lower; drop the status panel so it clears the letterforms,
+     still above the player dock. */
+  .hero-overlay{bottom:72px}
+}
 @media(min-width:641px) and (max-width:1100px){
   .hero-banner{height:auto;aspect-ratio:16/9}
-  .hero-banner img{object-position:50% 50%}
+  .hero-banner img{object-fit:contain;object-position:50% 50%}
   .hero-overlay{bottom:12px;width:min(560px,calc(100% - 32px));padding:10px 18px 9px} /* fig is 16/9, not 100svh: bottom band below mascot; 84px cut across chin/paws (CR1) */
   .hero-banner .hero-overlay .status{font-size:14px}
 }
@@ -211,7 +220,7 @@ html[data-theme="light"] .hero{background:#6e3acc}
   /* Whole 16/9 art at natural ratio, status panel in flow below it
      on the same purple: mascot never cropped, never covered. */
   .hero-banner{height:auto}
-  .hero-banner img{height:auto;object-position:50% 50%}
+  .hero-banner img{height:auto;object-fit:contain;object-position:50% 50%}
   .hero-overlay{position:relative;bottom:auto;left:auto;transform:none;margin:0 auto 12px;width:calc(100% - 24px);padding:9px 14px 8px;border-radius:14px}
   .hero-banner .hero-overlay .status{font-size:12.5px;line-height:1.4}
   .hero-banner .hero-banner .hero-overlay .status-label{font-size:9px;margin-bottom:2px}
@@ -742,9 +751,17 @@ main{padding:0 0 44px}
 .cta-btn{background:#fff;color:#8f0f45;min-height:48px;padding:14px 26px;border-radius:8px;position:relative;z-index:1}
 .cta-btn:hover{background:#ffd7e8}
 .cta-btn:focus-visible{outline:3px solid #ff8fbe;outline-offset:3px}
-.cta-mascot{position:relative;z-index:1;justify-self:end;align-self:start;width:min(360px,100%);height:auto;display:block;margin:-112px -8px 0;filter:drop-shadow(0 18px 22px rgba(10,4,20,.35))}
-@media(max-width:820px){.cta-band{grid-template-columns:1fr;margin-top:76px;padding:30px 24px 26px}.cta-mascot{order:-1;justify-self:end;width:min(260px,72vw);margin:-104px -6px -18px}.cta-band h3{font-size:clamp(32px,9vw,44px)}}
-@media(max-width:480px){.cta-band{padding:26px 20px 24px;border-radius:22px 22px 22px 8px}.cta-mascot{width:min(220px,68vw);margin-top:-92px}.cta-btn{width:100%;min-height:52px}}
+.cta-visual{position:relative;z-index:1;align-self:stretch;display:flex;flex-direction:column;justify-content:flex-end}
+.cta-mascot{position:relative;z-index:1;align-self:flex-end;width:min(470px,112%);height:auto;display:block;margin:-118px -18px 0 auto;filter:drop-shadow(0 18px 22px rgba(10,4,20,.35))}
+.cta-session{margin-top:6px;padding:16px 18px 14px;border:1px solid rgba(255,185,212,.28);border-radius:14px 14px 14px 4px;background:rgba(18,8,32,.55)}
+.cta-bars{display:flex;align-items:flex-end;gap:5px;height:54px}
+.cta-bars span{flex:1;border-radius:3px 3px 0 0;background:#b87bd8;opacity:.85}
+.cta-bars span:nth-child(3n){background:#ff5093}
+.cta-bars span:nth-child(4n){background:#8fb8e8}
+.cta-bars span:nth-child(1){height:34%}.cta-bars span:nth-child(2){height:58%}.cta-bars span:nth-child(3){height:82%}.cta-bars span:nth-child(4){height:46%}.cta-bars span:nth-child(5){height:96%}.cta-bars span:nth-child(6){height:64%}.cta-bars span:nth-child(7){height:40%}.cta-bars span:nth-child(8){height:76%}.cta-bars span:nth-child(9){height:100%}.cta-bars span:nth-child(10){height:52%}.cta-bars span:nth-child(11){height:70%}.cta-bars span:nth-child(12){height:38%}.cta-bars span:nth-child(13){height:88%}.cta-bars span:nth-child(14){height:60%}.cta-bars span:nth-child(15){height:44%}.cta-bars span:nth-child(16){height:80%}.cta-bars span:nth-child(17){height:56%}.cta-bars span:nth-child(18){height:72%}
+.cta-session p{margin:12px 0 0;font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;color:#ffb9d4;max-width:none}
+@media(max-width:820px){.cta-band{grid-template-columns:1fr;margin-top:76px;padding:30px 24px 26px}.cta-visual{order:-1}.cta-mascot{width:min(320px,80vw);margin:-108px -6px 0 auto}.cta-session{margin-top:2px}.cta-band h3{font-size:clamp(32px,9vw,44px)}}
+@media(max-width:480px){.cta-band{padding:26px 20px 24px;border-radius:22px 22px 22px 8px}.cta-mascot{width:min(260px,76vw);margin-top:-96px}.cta-btn{width:100%;min-height:52px}.cta-session p{letter-spacing:.12em}}
 .steps{list-style:none;margin-top:18px;display:grid;gap:0}
 .steps li{display:grid;grid-template-columns:minmax(220px,340px) 1fr;gap:18px;padding:13px 6px;border-bottom:1px solid var(--line)}
 .steps b{font-family:var(--serif);font-size:19px;font-weight:600}
