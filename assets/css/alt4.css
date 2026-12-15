@@ -153,7 +153,17 @@ html[data-theme="light"] .topbar:not(.scrolled) .burger{background:rgba(255,255,
 .mmenu a{display:block;padding:12px 6px;border-bottom:1px solid var(--line);font-size:15px}
 .mmenu .m-btn{display:none;width:100%;padding:13px;border-radius:8px;font:700 13px var(--body);letter-spacing:.06em;cursor:pointer;margin-top:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
 .mmenu .m-btn.hot{background:var(--hot);border-color:var(--hot);color:#fff}
-.mmenu .m-theme{display:none;align-items:center;justify-content:center;gap:9px}
+/* Mobile theme segmented control (owner screenshot 2026-12-15): one
+   Dark/Light pill track inside the burger menu replaces the full-width
+   "Light mode" button; the navbar sun is hidden at this width so the
+   control is not duplicated. Selected half = --hot pill, white label
+   (dark #d81b60 4.95:1, light #c2185b higher). */
+.mmenu .m-theme-seg{display:none;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--panel2)}
+.mmenu .m-theme-opt{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:9px 12px;border:0;border-radius:999px;background:transparent;color:var(--dim);font:700 13px var(--body);letter-spacing:.04em;cursor:pointer;transition:background .25s ease,color .25s ease}
+.mmenu .m-theme-opt svg{width:17px;height:17px;flex:none}
+.mmenu .m-theme-opt[aria-pressed="true"]{background:var(--hot);color:#fff;box-shadow:0 4px 14px rgba(216,27,96,.32)}
+.mmenu .m-theme-opt:not([aria-pressed="true"]):hover{color:var(--ink)}
+@media(prefers-reduced-motion:reduce){.mmenu .m-theme-opt{transition:none}}
 /* --- commission drawer (Rev 1): 3SECOND cart drawer, adapted. Right
    slide-in panel: header with title + X, body holds the commission form,
    dimmed backdrop. Closes on X, backdrop click, Esc. --- */
@@ -601,9 +611,10 @@ footer .fine{color:var(--dim);font-size:11.5px;line-height:1.5;margin:4px auto 0
 @media(max-width:640px){
  .topbar .brand small{display:none}
  .topbar .tb-actions{display:none}
- .topbar .theme-toggle{margin-left:auto}
+ .topbar .theme-toggle{display:none} /* segmented control in burger menu owns theme on phones */
+ .burger{margin-left:auto}
  .mmenu .m-btn{display:block}
- .mmenu .m-theme{display:flex}
+ .mmenu .m-theme-seg{display:grid}
  .frame{flex-basis:300px}
  .frame .film{height:160px}
  .com-form .row{grid-template-columns:1fr}
@@ -1252,3 +1263,21 @@ html.pv-welcome-complete .hero-cue i{animation:pvCueTick 2.2s ease-in-out 1.2s i
   html.pv-welcome-complete .topbar,html.pv-welcome-complete .hero-overlay,html.pv-welcome-complete .hero-cue,html.pv-welcome-complete .hero-cue i{animation:none}
   .hero-cue{opacity:1}
 }
+
+/* Mobile footer tidy (owner HP screenshot: EXPLORE covered by Freebies
+   edge tab, uneven flex columns, signature cramped by copyright/to-top).
+   Equal 3-col grid rows, edge tab hides while footer visible, signature
+   gets its own centered line. All links preserved, desktop untouched. */
+html.footer-visible .freebies-edge-tab{opacity:0;pointer-events:none;transform:translateX(-100%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .28s ease,visibility 0s linear .28s}
+@media(max-width:640px){
+  footer{padding:16px 20px 14px}
+  footer .fine{padding:0 6px}
+  .foot-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 14px;max-width:520px;margin:14px auto 0}
+  .foot-cols>div{min-width:0}
+  .foot-cols h3{font-size:9px;letter-spacing:.16em;margin-bottom:5px;white-space:nowrap}
+  .foot-cols a{font-size:11.5px;line-height:1.5;padding:2.5px 0;overflow-wrap:break-word}
+  footer>p.fine:last-of-type{display:flex;flex-direction:column;align-items:center;gap:5px;margin-top:14px;padding:0 52px}
+  .foot-sig{width:96px;margin-left:0}
+  .to-top{right:12px;bottom:12px}
+}
+@media(prefers-reduced-motion:reduce){html.footer-visible .freebies-edge-tab{transition:none}}
