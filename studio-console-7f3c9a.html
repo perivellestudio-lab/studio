@@ -267,9 +267,61 @@ input::placeholder,textarea::placeholder{color:#9b90aa}
 #cmsPanel .cms-field-hint{color:#8a7fa0}
 #cmsPanel .cms-upload-trigger{border-color:#655276;background:#30283d;color:#c6a9f3}
 #cmsPanel .cms-editor-actions{border-top-color:var(--line)}
-.identity-group{margin:18px 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
-.identity-slot{display:grid;gap:6px}.identity-slot img{width:72px;height:72px;object-fit:contain;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:6px}
-.identity-slot .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.identity-slot input[type=file]{max-width:100%}
+/* Site identity — tidy grouped editor */
+#identityPanel>p{margin-bottom:14px}
+.idn-toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+.idn-toolbar input[type=search]{flex:1 1 240px;min-height:44px}
+.idn-chips{display:flex;gap:6px;flex-wrap:wrap}
+.idn-chip{min-height:38px;padding:7px 13px;border:1px solid var(--line);border-radius:999px;background:#292235;color:#c2b6d2;font:650 .78rem/1.2 Inter,system-ui,sans-serif;cursor:pointer}
+.idn-chip:hover{border-color:#8c73b4;color:#fff}
+.idn-note{font-size:.8rem;color:var(--muted);margin:0 0 12px}
+.idn-note b{color:#d9cdf2}
+.idn-group{border:1px solid var(--line);border-radius:16px;background:#241d31;margin:0 0 10px;overflow:hidden}
+.idn-group>summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 16px;cursor:pointer;list-style:none}
+.idn-group>summary::-webkit-details-marker{display:none}
+.idn-group>summary:hover{background:#2a2138}
+.idn-group-title{font:700 .95rem/1.3 Sora,Inter,sans-serif;color:var(--ink)}
+.idn-group-desc{display:block;font:400 .78rem/1.4 Inter,system-ui,sans-serif;color:var(--muted)}
+.idn-count{margin-left:auto;flex:0 0 auto;font-size:.72rem;font-weight:700;color:#c6a9f3;background:#342a47;border:1px solid #514565;border-radius:999px;padding:3px 9px}
+.idn-count.is-default{color:#9b90aa;background:transparent}
+.idn-chev{flex:0 0 auto;width:26px;height:26px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;color:#c2b6d2;transition:transform .2s}
+.idn-group[open] .idn-chev{transform:rotate(180deg)}
+.idn-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:4px 16px 16px}
+.idn-card{border:1px solid #3d324e;border-radius:14px;background:#1e1829;padding:12px 14px;min-width:0}
+.idn-card label{margin:0;font-size:.84rem}
+.idn-label-row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.idn-clear{flex:0 0 auto;border:0;background:none;color:#c6a9f3;font:650 .74rem/1.2 Inter,system-ui,sans-serif;padding:6px 2px;cursor:pointer;min-height:32px}
+.idn-clear:hover{color:#fff;text-decoration:underline}
+.idn-where{font-size:.76rem;color:#9b90aa;margin:2px 0 8px;line-height:1.45}
+.idn-card textarea{min-height:62px}
+.idn-default{font-size:.74rem;color:#8a7fa0;margin:6px 0 0;line-height:1.45;overflow-wrap:anywhere}
+.idn-default b{color:#a99abd;font-weight:650}
+.idn-pair{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
+.idn-pair label{font-size:.76rem;color:#c2b6d2;margin:0 0 4px}
+.idn-preview{font:600 1.18rem/1.3 Sora,Inter,sans-serif;color:var(--ink);margin:2px 0 12px;overflow-wrap:anywhere}
+.idn-preview em{color:var(--pink)}
+.idn-images{grid-template-columns:repeat(3,minmax(0,1fr))}
+.idn-slot{display:flex;flex-direction:column;gap:0}
+.idn-slot-preview{position:relative;height:118px;border:1px solid #3d324e;border-radius:12px;display:grid;place-items:center;margin-bottom:10px;background:repeating-conic-gradient(#2b2338 0% 25%,#241d31 0% 50%) 0 0/18px 18px}
+.idn-slot-preview img{max-width:86%;max-height:100px;object-fit:contain}
+.idn-badge{position:absolute;top:8px;right:8px;font-size:.68rem;font-weight:750;letter-spacing:.04em;padding:3px 8px;border-radius:999px;background:#342a47;color:#c6a9f3;border:1px solid #514565}
+.idn-badge.is-default{color:#b9afc8;background:#241d31}
+.idn-slot-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:10px}
+.idn-upload{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:999px;background:var(--accent);color:#21172e;font-size:.82rem;font-weight:750;cursor:pointer;margin:0}
+.idn-upload:hover{filter:brightness(1.1)}
+.idn-slot-actions .btn{min-height:44px}
+.idn-url{margin-top:10px}
+.idn-url summary{cursor:pointer;font-size:.78rem;font-weight:650;color:#c6a9f3;padding:6px 0;min-height:32px}
+.idn-url input{margin-top:4px}
+.idn-empty{display:none;padding:18px;border:1px dashed var(--line);border-radius:14px;color:var(--muted);text-align:center;margin-bottom:10px}
+#identitySaveBar{position:sticky;bottom:10px;z-index:6;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;padding:10px 12px;border:1px solid #514565;border-radius:16px;background:#2a2138f2;box-shadow:0 10px 28px #08061088}
+#identityDirty{font-size:.82rem;color:var(--muted);margin-right:auto}
+#identityDirty.is-dirty{color:#f0c9dd;font-weight:700}
+#identitySaveBar .btn{min-height:44px}
+#identityDiscard:disabled{opacity:.45;cursor:default}
+@media(max-width:900px){.idn-images{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.idn-grid{grid-template-columns:1fr;padding:4px 12px 12px}.idn-group>summary{padding:10px 12px}.idn-pair{grid-template-columns:1fr}}
+@media(max-width:560px){.idn-images{grid-template-columns:1fr}.idn-slot-preview{height:96px}.idn-slot-preview img{max-height:82px}.idn-toolbar input[type=search]{flex-basis:100%}#identitySaveBar{padding:8px;gap:8px}#identitySaveBar .btn{flex:1;min-height:44px;padding:9px 10px}#identityDirty{flex-basis:100%;margin:0;font-size:.76rem}}
 </style><link rel="icon" type="image/jpeg" href="/assets/illustrations/perivellelogo.jpg">
 <link rel="apple-touch-icon" href="/assets/illustrations/perivellelogo.jpg">
 <link rel="stylesheet" href="assets/css/admin-design-system.css">
@@ -330,7 +382,7 @@ input::placeholder,textarea::placeholder{color:#9b90aa}
  </section>
 <section id="settingsPanel" class="hidden">
 <section id="commissionStatusPanel" class="panel"><h2>Public commission status</h2><p>Control the commission availability shown on the public Home page.</p><div class="settings-grid"><div><label for="commissionAvailability">Availability</label><select id="commissionAvailability"><option>Open</option><option>Limited slots</option><option>Waitlist</option><option>Closed</option></select></div><div><label for="commissionBatch">Current batch</label><input id="commissionBatch" maxlength="60" placeholder="e.g. November batch"></div><div><label for="commissionSlots">Available slots / note</label><input id="commissionSlots" maxlength="80" placeholder="e.g. 2 slots available"></div></div><div class="save-row"><button class="btn" id="saveCommissionStatus">Save commission status</button></div></section>
-<section id="identityPanel" class="panel"><h2>Site identity</h2><p>Edit brand text, headings, CTA copy, and icon/logo images. Leave a field empty to keep the current default. Heading accent = the italic pink words; empty accent keeps the default accent. Hero banner is not editable here.</p><div id="identityFields"></div><div class="save-row"><button class="btn" id="saveIdentity">Save site identity</button></div></section>
+<section id="identityPanel" class="panel"><h2>Site identity</h2><p>The words and images visitors see: brand, headings, descriptions, call-to-action, and icons. Pick a group, edit, then save. The hero banner is not editable here.</p><div id="identityFields"></div></section>
 <section id="linksPanel" class="panel"><h2>Studio links</h2><p>Manage public contact and social destinations.</p><div class="settings-grid"><div><label for="discordLink">Discord invite / contact URL</label><input id="discordLink" placeholder="https://discord.gg/..."></div><div><label for="portfolioLink">Portfolio URL</label><input id="portfolioLink" placeholder="https://..."></div><div><label for="youtubeLink">YouTube URL</label><input id="youtubeLink" placeholder="https://youtube.com/..."></div><div><label for="vgenLink">VGen URL</label><input id="vgenLink" placeholder="https://vgen.co/..."></div><div><label for="emailLink">Contact email</label><input id="emailLink" type="email" placeholder="hello@example.com"></div><div><label for="twitterLink">Twitter / X URL</label><input id="twitterLink" placeholder="https://x.com/yourstudio"></div></div><div class="save-row"><button class="btn" id="saveLinks">Save links</button></div></section>
 </section>
 <p class="message" id="globalMessage" role="status"></p></main></div><div id="toast" class="toast" role="status" aria-live="polite"><span class="toast-icon">✓</span><span id="toastText">Order changes saved.</span></div>
@@ -677,47 +729,128 @@ async function validateIdentityImage(file,slot){
  if(slot==="apple_touch_url"&&(d.w!==180||d.h!==180))throw new Error("Use exactly 180×180.");
  return d;
 }
+const IDENTITY_WHERE={brand_name:"Navbar, footer and welcome gate",slogan:"Small line under the name in the navbar",footer_tagline:"Description in the footer",copyright_name:"Footer copyright line (year is automatic)",gate_kick:"Small line above the welcome heading",gate_sub:"Paragraph on the welcome gate",cta_kicker:"Small line above the bottom call-to-action",cta_sub:"Sentence under the call-to-action heading",cta_button:"Call-to-action button label"};
+const IDENTITY_GROUPS=[["Brand & welcome","Name, slogan, footer and welcome gate"],["Section headings","Big title of each section, with its pink italic ending"],["Section descriptions","Sentence under each section heading"],["Bottom call-to-action","The panel above the footer"],["Icon & logo images","Upload a replacement, or reset to the current one"]];
+let identitySnapshot={};
+function identitySectionName(key){return key.replace(/^heading_/,"").replace(/_em$/,"").replace(/^lede_/,"").replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase())}
+function identityFieldHtml(key,label,max,def,saved,where,textarea){
+ const v=saved[key]||"";
+ return '<div class="idn-card" data-identity-card="'+key+'" data-search="'+esc((label+" "+where+" "+key.replace(/_/g," ")).toLowerCase())+'"><div class="idn-label-row"><label for="idn-'+key+'">'+esc(label)+'</label><button type="button" class="idn-clear" data-identity-clear="'+key+'"'+(v?"":" hidden")+'>Use default</button></div><p class="idn-where">'+esc(where)+'</p>'+(textarea?'<textarea id="idn-'+key+'" data-identity-field="'+key+'" maxlength="'+max+'" rows="2" placeholder="'+esc(def)+'">'+esc(v)+'</textarea>':'<input id="idn-'+key+'" data-identity-field="'+key+'" maxlength="'+max+'" placeholder="'+esc(def)+'" value="'+esc(v)+'">')+'<p class="idn-default"><b>Default:</b> '+esc(def)+'</p></div>';
+}
+function identityHeadingHtml(main,em,saved,where){
+ const name=identitySectionName(main[0]);
+ return '<div class="idn-card" data-identity-card="'+main[0]+'" data-search="'+esc((name+" heading title "+where).toLowerCase())+'"><div class="idn-label-row"><label>'+esc(name)+' heading</label></div><p class="idn-where">'+esc(where)+'</p><p class="idn-preview" data-identity-heading-preview="'+main[0]+'"></p><div class="idn-pair"><div><label for="idn-'+main[0]+'">Main text</label><input id="idn-'+main[0]+'" data-identity-field="'+main[0]+'" maxlength="'+main[2]+'" placeholder="'+esc(main[3])+'" value="'+esc(saved[main[0]]||"")+'"></div><div><label for="idn-'+em[0]+'">Pink italic ending</label><input id="idn-'+em[0]+'" data-identity-field="'+em[0]+'" maxlength="'+em[2]+'" placeholder="'+esc(em[3])+'" value="'+esc(saved[em[0]]||"")+'"></div></div><p class="idn-default"><b>Default:</b> '+esc(main[3])+' <em>'+esc(em[3])+'</em> · empty keeps the default part</p></div>';
+}
 function renderIdentity(){
  const saved=settings.site_identity||{},wrap=$("#identityFields");if(!wrap)return;
- let html="";
- for(const [group,fields] of IDENTITY_TEXT){
-  html+='<h3 class="identity-group">'+esc(group)+'</h3><div class="settings-grid">';
-  for(const [key,label,max,def] of fields)html+='<div><label for="idn-'+key+'">'+esc(label)+'</label><input id="idn-'+key+'" data-identity-field="'+key+'" maxlength="'+max+'" placeholder="'+esc(def)+'" value="'+esc(saved[key]||"")+'"></div>';
-  html+='</div>';
+ identitySnapshot={...saved};
+ let html='<div class="idn-toolbar"><input type="search" id="identitySearch" placeholder="Search a field… e.g. slogan, works, favicon" aria-label="Search site identity fields"><div class="idn-chips">'+IDENTITY_GROUPS.map((g,i)=>'<button type="button" class="idn-chip" data-identity-jump="'+i+'">'+esc(g[0])+'</button>').join("")+'</div></div><p class="idn-note"><b>Empty field = current default stays.</b> Nothing changes on the website until you press Save.</p><div class="idn-empty" id="identityNoResults">No field matches that search.</div>';
+ const groupHtml=(i,inner,extraClass)=>{
+  const keys=[...inner.matchAll(/data-identity-field="([^"]+)"/g)].map(m=>m[1]);
+  const custom=keys.filter(k=>saved[k]).length;
+  return '<details class="idn-group" data-identity-group="'+i+'"'+(i===0?" open":"")+'><summary><span><span class="idn-group-title">'+esc(IDENTITY_GROUPS[i][0])+'</span><span class="idn-group-desc">'+esc(IDENTITY_GROUPS[i][1])+'</span></span><span class="idn-count'+(custom?"":" is-default")+'" data-identity-count="'+i+'">'+(custom?custom+" custom":"all default")+'</span><span class="idn-chev" aria-hidden="true">⌄</span></summary><div class="idn-grid '+(extraClass||"")+'">'+inner+'</div></details>';
+ };
+ // Brand
+ html+=groupHtml(0,IDENTITY_TEXT[0][1].map(([key,label,max,def])=>identityFieldHtml(key,label,max,def,saved,IDENTITY_WHERE[key]||"",max>=140)).join(""));
+ // Headings paired
+ let heads="";const hf=IDENTITY_TEXT[1][1];
+ for(let i=0;i<hf.length;i+=2)heads+=identityHeadingHtml(hf[i],hf[i+1],saved,"Big title at the top of the "+identitySectionName(hf[i][0])+" section");
+ html+=groupHtml(1,heads);
+ // Ledes
+ html+=groupHtml(2,IDENTITY_TEXT[2][1].map(([key,label,max,def])=>identityFieldHtml(key,identitySectionName(key)+" description",max,def,saved,"Sentence under the "+identitySectionName(key)+" heading",true)).join(""));
+ // CTA: kicker, heading pair, sub, button
+ const cf=IDENTITY_TEXT[3][1];
+ html+=groupHtml(3,identityFieldHtml(...cf[0],saved,IDENTITY_WHERE.cta_kicker,false)+identityHeadingHtml(cf[1],cf[2],saved,"Heading of the panel above the footer")+identityFieldHtml(...cf[3],saved,IDENTITY_WHERE.cta_sub,true)+identityFieldHtml(...cf[4],saved,IDENTITY_WHERE.cta_button,false));
+ // Images
+ let imgs="";
+ for(const [key,label,def,, ,hint] of IDENTITY_IMAGES){
+  const cur=saved[key]||"",where=label.includes("(")?label.slice(label.indexOf("(")+1,-1):({gate_icon_url:"welcome gate & empty states",cta_mascot_url:"bottom call-to-action panel",favicon_url:"browser tab icon",apple_touch_url:"home-screen icon on iPhone/iPad"}[key]||"");
+  const name=label.replace(/\s*\(.*\)$/,"");
+  imgs+='<div class="idn-card idn-slot" data-identity-card="'+key+'" data-search="'+esc((label+" image icon logo upload").toLowerCase())+'"><div class="idn-slot-preview"><img data-identity-preview="'+key+'" src="'+esc(cur||def)+'" alt=""><span class="idn-badge'+(cur?"":" is-default")+'" data-identity-badge="'+key+'">'+(cur?"Custom":"Default")+'</span></div><label for="idn-'+key+'">'+esc(name)+'</label><p class="idn-where">'+esc(where?("Shows in: "+where+". "):"")+esc(hint)+'</p><div class="idn-slot-actions"><label class="idn-upload" for="idn-file-'+key+'">Upload image</label><input class="hidden" type="file" id="idn-file-'+key+'" data-identity-file="'+key+'" accept="image/png,image/webp,image/jpeg,image/avif"><button type="button" class="btn alt" data-identity-reset="'+key+'">Reset to default</button></div><details class="idn-url"><summary>Paste an image URL instead</summary><input id="idn-'+key+'" data-identity-field="'+key+'" type="url" placeholder="https://… (empty = default '+esc(def)+')" value="'+esc(cur)+'"></details></div>';
  }
- html+='<h3 class="identity-group">Icon &amp; logo images</h3><div class="settings-grid">';
- for(const [key,label,def] of IDENTITY_IMAGES){
-  const cur=saved[key]||"";
-  html+='<div class="identity-slot"><label for="idn-'+key+'">'+esc(label)+'</label><img data-identity-preview="'+key+'" src="'+esc(cur||def)+'" alt=""><input id="idn-'+key+'" data-identity-field="'+key+'" type="url" placeholder="Default: '+esc(def)+'" value="'+esc(cur)+'"><div class="row"><input type="file" data-identity-file="'+key+'" accept="image/png,image/webp,image/jpeg,image/avif"><button type="button" class="btn alt" data-identity-reset="'+key+'">Reset to default</button></div><p class="hint">'+esc(IDENTITY_IMAGES.find(x=>x[0]===key)[5])+'</p></div>';
- }
- html+='</div>';
+ html+=groupHtml(4,imgs,"idn-images");
+ html+='<div id="identitySaveBar"><span id="identityDirty" role="status">No unsaved changes</span><button type="button" class="btn alt" id="identityDiscard" disabled>Discard changes</button><button type="button" class="btn" id="saveIdentity">Save site identity</button></div>';
  wrap.innerHTML=html;
+ const updatePreview=()=>{
+  wrap.querySelectorAll("[data-identity-heading-preview]").forEach(prev=>{
+   const key=prev.dataset.identityHeadingPreview;
+   const mainF=wrap.querySelector('[data-identity-field="'+key+'"]'),emF=wrap.querySelector('[data-identity-field="'+key+'_em"]');
+   prev.textContent=(mainF.value.trim()||mainF.placeholder)+" ";
+   const em=document.createElement("em");em.textContent=emF.value.trim()||emF.placeholder;prev.appendChild(em);
+  });
+ };
+ const updateState=()=>{
+  updatePreview();
+  let dirty=0;
+  wrap.querySelectorAll("[data-identity-field]").forEach(f=>{
+   const changed=f.value.trim()!==(identitySnapshot[f.dataset.identityField]||"");
+   if(changed)dirty++;
+   const clear=wrap.querySelector('[data-identity-clear="'+f.dataset.identityField+'"]');
+   if(clear)clear.hidden=!f.value.trim();
+   const badge=wrap.querySelector('[data-identity-badge="'+f.dataset.identityField+'"]');
+   if(badge){const custom=!!f.value.trim();badge.textContent=custom?"Custom":"Default";badge.classList.toggle("is-default",!custom)}
+  });
+  wrap.querySelectorAll("[data-identity-group]").forEach(g=>{
+   const keys=[...g.querySelectorAll("[data-identity-field]")].map(f=>f.dataset.identityField);
+   const custom=keys.filter(k=>wrap.querySelector('[data-identity-field="'+k+'"]').value.trim()).length;
+   const badge=g.querySelector("[data-identity-count]");
+   badge.textContent=custom?custom+" custom":"all default";badge.classList.toggle("is-default",!custom);
+  });
+  const d=$("#identityDirty");
+  d.textContent=dirty?("Unsaved changes ("+dirty+") — not live yet"):"No unsaved changes";
+  d.classList.toggle("is-dirty",!!dirty);
+  $("#identityDiscard").disabled=!dirty;
+ };
+ wrap.addEventListener("input",updateState);
+ wrap.querySelectorAll("[data-identity-clear]").forEach(btn=>btn.addEventListener("click",()=>{
+  const f=wrap.querySelector('[data-identity-field="'+btn.dataset.identityClear+'"]');f.value="";updateState();f.focus();
+ }));
+ wrap.querySelectorAll("[data-identity-jump]").forEach(btn=>btn.addEventListener("click",()=>{
+  const g=wrap.querySelector('[data-identity-group="'+btn.dataset.identityJump+'"]');g.open=true;g.scrollIntoView({behavior:"smooth",block:"start"});
+ }));
+ $("#identitySearch").addEventListener("input",e=>{
+  const q=e.target.value.trim().toLowerCase();let any=false;
+  wrap.querySelectorAll("[data-identity-group]").forEach((g,i)=>{
+   let groupAny=false;
+   g.querySelectorAll("[data-identity-card]").forEach(card=>{
+    const hit=!q||card.dataset.search.includes(q);
+    card.style.display=hit?"":"none";if(hit)groupAny=true;
+   });
+   g.style.display=groupAny?"":"none";
+   if(q&&groupAny)g.open=true;
+   if(!q)g.open=i===0;
+   if(groupAny)any=true;
+  });
+  $("#identityNoResults").style.display=any?"none":"block";
+ });
+ $("#identityDiscard").addEventListener("click",()=>{renderIdentity();$("#globalMessage").textContent="Site identity changes discarded."});
  wrap.querySelectorAll("[data-identity-file]").forEach(input=>input.addEventListener("change",async()=>{
   const key=input.dataset.identityFile,file=input.files&&input.files[0];if(!file)return;
   try{await validateIdentityImage(file,key);$("#globalMessage").textContent="Uploading image…";
    const url=await uploadAdminImage(file,"identity",key);
    const field=wrap.querySelector('[data-identity-field="'+key+'"]');field.value=url;
-   wrap.querySelector('[data-identity-preview="'+key+'"]').src=url;
+   wrap.querySelector('[data-identity-preview="'+key+'"]').src=url;updateState();
    $("#globalMessage").textContent="Image uploaded. Press Save site identity to publish it.";
   }catch(e){$("#globalMessage").textContent=e.message}finally{input.value=""}
  }));
  wrap.querySelectorAll("[data-identity-reset]").forEach(btn=>btn.addEventListener("click",()=>{
   const key=btn.dataset.identityReset,spec=IDENTITY_IMAGES.find(x=>x[0]===key);
   wrap.querySelector('[data-identity-field="'+key+'"]').value="";
-  wrap.querySelector('[data-identity-preview="'+key+'"]').src=spec[2];
+  wrap.querySelector('[data-identity-preview="'+key+'"]').src=spec[2];updateState();
  }));
  wrap.querySelectorAll('[data-identity-field$="_url"]').forEach(field=>field.addEventListener("change",()=>{
   const key=field.dataset.identityField,spec=IDENTITY_IMAGES.find(x=>x[0]===key),v=field.value.trim();
   if(v&&!/^https:\/\//i.test(v)){$("#globalMessage").textContent="Identity image URLs must use HTTPS.";return}
-  wrap.querySelector('[data-identity-preview="'+key+'"]').src=v||spec[2];
+  wrap.querySelector('[data-identity-preview="'+key+'"]').src=v||spec[2];updateState();
  }));
+ $("#saveIdentity").addEventListener("click",async()=>{
+  const value={};
+  document.querySelectorAll("[data-identity-field]").forEach(f=>{const v=f.value.trim();if(v)value[f.dataset.identityField]=v});
+  for(const [key] of IDENTITY_IMAGES)if(value[key]&&!/^https:\/\//i.test(value[key])){$("#globalMessage").textContent="Identity image URLs must use HTTPS.";return}
+  try{await saveSetting("site_identity",value);renderIdentity()}catch(e){$("#globalMessage").textContent=e.message}
+ });
+ updateState();
 }
-$("#saveIdentity").addEventListener("click",async()=>{
- const value={};
- document.querySelectorAll("[data-identity-field]").forEach(f=>{const v=f.value.trim();if(v)value[f.dataset.identityField]=v});
- for(const [key] of IDENTITY_IMAGES)if(value[key]&&!/^https:\/\//i.test(value[key])){$("#globalMessage").textContent="Identity image URLs must use HTTPS.";return}
- try{await saveSetting("site_identity",value);renderIdentity()}catch(e){$("#globalMessage").textContent=e.message}
-});
 function renderLinks(){const x=settings.studio_links||{};$("#discordLink").value=x.discord||"";$("#portfolioLink").value=x.portfolio||"";$("#youtubeLink").value=x.youtube||"";$("#vgenLink").value=x.vgen||"";$("#emailLink").value=x.email||"";$("#twitterLink").value=x.twitter||""}
 $("#saveLinks").addEventListener("click",async()=>{try{await saveSetting("studio_links",{discord:$("#discordLink").value.trim(),portfolio:$("#portfolioLink").value.trim(),youtube:$("#youtubeLink").value.trim(),vgen:$("#vgenLink").value.trim(),email:$("#emailLink").value.trim(),twitter:$("#twitterLink").value.trim()})}catch(e){$("#globalMessage").textContent=e.message}});
 async function saveSetting(key,value){
