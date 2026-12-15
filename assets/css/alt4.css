@@ -1225,3 +1225,30 @@ body.producer-modal-open{overflow:hidden}
 .drawer #submitCommission[data-state="sending"] .submit-morph-icon{display:block;animation:submit-spin .7s linear infinite}
 @keyframes submit-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.drawer #submitCommission{transition:none}.drawer #submitCommission[data-state="sending"] .submit-morph-icon{animation:none}}
+
+/* Stage 5 hero chrome choreography (plan 5.5, parallax SKIP):
+   artwork/mascot/geometry frozen, transform+opacity only, runs once
+   when the welcome gate completes (returning visitor: immediately;
+   first visit: after gate dismissal, never hidden behind the gate).
+   Sequence <=1.2s: navbar fade 0-550ms, status rise 250-900ms,
+   scroll cue in at 700ms then a calm tick pulse. No pre-hide, so a
+   JS failure can never leave chrome invisible. */
+@keyframes pvChromeNav{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes pvChromeStatus{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translateX(-50%)}}
+@keyframes pvChromeStatusFlow{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pvCueIn{from{opacity:0}to{opacity:1}}
+@keyframes pvCueTick{0%,100%{transform:scaleY(.35);opacity:.45}50%{transform:scaleY(1);opacity:1}}
+html.pv-welcome-complete .topbar{animation:pvChromeNav .55s var(--ease-out) both}
+html.pv-welcome-complete .hero-overlay{animation:pvChromeStatus .65s var(--ease-out) .25s both}
+.hero-cue{position:absolute;right:30px;bottom:88px;display:flex;flex-direction:column;align-items:center;gap:8px;font-family:var(--mono);font-size:9px;letter-spacing:.3em;color:rgba(247,240,255,.75);writing-mode:vertical-rl;pointer-events:none;opacity:0}
+.hero-cue i{width:1px;height:44px;background:linear-gradient(180deg,transparent,#ffb9d4);transform-origin:top;display:block}
+html.pv-welcome-complete .hero-cue{animation:pvCueIn .5s ease .7s both}
+html.pv-welcome-complete .hero-cue i{animation:pvCueTick 2.2s ease-in-out 1.2s infinite}
+@media(max-width:640px){
+  html.pv-welcome-complete .hero-overlay{animation-name:pvChromeStatusFlow}
+  .hero-cue{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  html.pv-welcome-complete .topbar,html.pv-welcome-complete .hero-overlay,html.pv-welcome-complete .hero-cue,html.pv-welcome-complete .hero-cue i{animation:none}
+  .hero-cue{opacity:1}
+}
