@@ -199,9 +199,19 @@
     if (route[0] === "portfolio" && window.perivelleApplyProducerFilter) window.perivelleApplyProducerFilter();
   }
   function showView(view, anchorId, scroll) {
-    var changed = view !== currentView;
+    var changed = view !== currentView && currentView !== null;
     currentView = view;
-    $$("main > .page-view").forEach(function (v) { v.hidden = v.dataset.page !== view; });
+    $$("main > .page-view").forEach(function (v) {
+      v.hidden = v.dataset.page !== view;
+      if (!v.hidden && changed && !reduced) {
+        v.classList.remove("view-enter");
+        void v.offsetWidth; /* restart wipe on rapid tab switches */
+        v.classList.add("view-enter");
+        v.addEventListener("animationend", function h() {
+          v.classList.remove("view-enter"); v.removeEventListener("animationend", h);
+        });
+      }
+    });
     document.documentElement.dataset.activeView = view;
     document.title = TITLES[view] || TITLES.home;
     var navKey = NAV_FOR_VIEW[view] || null;
@@ -244,6 +254,25 @@
 
   /* No cross-view scrollspy: primary nav state comes from the active
      view alone, so every label predicts its destination. */
+
+  /* headline line-rise: wrap each h2 segment (text / <em>) in a
+     mask so it rises once when its section reveals. Segments only,
+     never per-letter; no-JS and reduced-motion keep plain text. */
+  if (!reduced) {
+    $$(".sec h2").forEach(function (h) {
+      var nodes = Array.from(h.childNodes).filter(function (n) {
+        return n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim());
+      });
+      if (nodes.length < 1 || nodes.length > 3) return;
+      nodes.forEach(function (n, i) {
+        var mask = document.createElement("span"); mask.className = "hl-mask";
+        if (n.nodeType === 3 && /\s$/.test(n.textContent)) mask.style.marginRight = ".22em";
+        var inner = document.createElement("span"); inner.className = "hl-in";
+        inner.style.setProperty("--i", i);
+        h.insertBefore(mask, n); inner.appendChild(n); mask.appendChild(inner);
+      });
+    });
+  }
 
   /* reveal */
   if ("IntersectionObserver" in window && !reduced) {
