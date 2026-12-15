@@ -15,7 +15,7 @@ const STATUS_NOTES={
   "Demo ready — Awaiting feedback":"Demo ready — Awaiting feedback",
   "Preparing final delivery":"Preparing final delivery"
 };
-const KEYS=["service_prices","studio_links","portfolio_videos","portfolio_categories","featured_portfolio","studio_producers","freebies","commission_status","audio_player"];
+const KEYS=["service_prices","studio_links","portfolio_videos","portfolio_categories","featured_portfolio","studio_producers","freebies","commission_status","audio_player","site_identity"];
 function storageObjectPath(rawUrl,projectUrl){
   if(!rawUrl)return "";
   try{
@@ -110,6 +110,24 @@ export default async function handler(req,res) {
           const allowed=["Open","Limited slots","Waitlist","Closed"];
           if(!allowed.includes(String(item.status||"")))return res.status(400).json({ok:false,message:"Choose a valid commission status."});
           if(String(item.batch||"").length>60||String(item.slots||"").length>80)return res.status(400).json({ok:false,message:"Commission status details are too long."});
+        }
+if(body.key==="site_identity"){
+          if(!value||typeof value!=="object"||Array.isArray(value))return res.status(400).json({ok:false,message:"Site identity must be an object."});
+          const textLimits={brand_name:40,slogan:60,footer_tagline:140,copyright_name:60,gate_kick:60,gate_sub:200,cta_kicker:40,cta_sub:140,cta_button:30};
+          for(const name of ["selected","services_glance","faq_preview","works","services","studio","commission","track","freebies","faq","license","gate"]){textLimits["heading_"+name]=80;textLimits["heading_"+name+"_em"]=60}
+          textLimits.cta_heading=80;textLimits.cta_heading_em=60;
+          for(const name of ["services_glance","works","services","studio","commission","track","freebies","faq","license"])textLimits["lede_"+name]=200;
+          const imageFields=["brand_icon_url","logo_mark_url","gate_icon_url","cta_mascot_url","favicon_url","apple_touch_url"];
+          for(const [name,item] of Object.entries(value)){
+            if(item===undefined||item===null||item==="")continue;
+            if(typeof item!=="string")return res.status(400).json({ok:false,message:"Site identity fields must be text."});
+            if(imageFields.includes(name)){
+              let parsed;try{parsed=new URL(item)}catch{return res.status(400).json({ok:false,message:"Identity image URLs must be valid HTTPS URLs."})}
+              if(parsed.protocol!=="https:"||item.length>1000)return res.status(400).json({ok:false,message:"Identity image URLs must use HTTPS."});
+            }else if(name in textLimits){
+              if(item.length>textLimits[name])return res.status(400).json({ok:false,message:"A site identity text field is too long."});
+            }else return res.status(400).json({ok:false,message:"Unknown site identity field."});
+          }
         }
         if(body.key==="studio_links"){for(const [name,item] of Object.entries(value||{})){if(!item)continue;if(name==="email"){if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(item)))return res.status(400).json({ok:false,message:"Enter a valid contact email address."});}else if(!/^https:\/\//i.test(String(item)))return res.status(400).json({ok:false,message:"Studio links must use HTTPS URLs."});}}
 
@@ -226,7 +244,7 @@ export default async function handler(req,res) {
           const nextPaths=new Set(nextTracks.map(track=>audioPlayerObjectPath(track?.src,url)).filter(Boolean));
           for(const track of previous){const path=audioPlayerObjectPath(track?.src,url);if(path&&!nextPaths.has(path))removedAudioPaths.add(path)}
         }
-        if(["studio_producers","featured_portfolio"].includes(body.key)){
+        if(["studio_producers","featured_portfolio","site_identity"].includes(body.key)){
           const currentResponse=await db("studio_settings?select=setting_key,setting_value");
           if(!currentResponse.ok)throw new Error("Could not inspect existing studio image references.");
           const currentRows=await currentResponse.json();
