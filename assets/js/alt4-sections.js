@@ -787,6 +787,45 @@
   }
 
   /* ---------- team triptych + avatar strip ---------- */
+  /* Stage 2 waveform signature: deterministic seeded envelope per
+     producer id. Decorative motif only, labelled as such; it is NOT
+     derived from, or presented as, real audio data. */
+  function signatureHTML(id) {
+    var seed = 2166136261, key = String(id || "producer"), bars = "", i, h;
+    for (i = 0; i < key.length; i++) { seed ^= key.charCodeAt(i); seed = Math.imul(seed, 16777619); }
+    for (i = 0; i < 28; i++) {
+      seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
+      h = 18 + (Math.abs(seed) % 78);
+      bars += '<span style="--i:' + i + ';height:' + h + '%"></span>';
+    }
+    return '<div class="team-signature" aria-hidden="true"><div class="team-sig-bars">' + bars +
+      '</div><span class="team-sig-label">SIGNATURE MOTIF</span></div>';
+  }
+  function enhanceTeamCards() {
+    $$(".team-card[data-producer-id]").forEach(function (card) {
+      if (!card.querySelector(".team-signature"))
+        card.insertAdjacentHTML("beforeend", signatureHTML(card.dataset.producerId));
+    });
+  }
+  /* Tilt <=4deg, desktop fine-pointer only; never on touch/reduced. */
+  var tiltOK = window.matchMedia("(hover:hover) and (pointer:fine) and (min-width:901px)");
+  var reducedMQ = window.matchMedia("(prefers-reduced-motion: reduce)");
+  document.addEventListener("pointermove", function (e) {
+    if (!tiltOK.matches || reducedMQ.matches || e.pointerType !== "mouse") return;
+    var card = e.target.closest && e.target.closest(".team-card[data-producer-id]");
+    if (!card) return;
+    var r = card.getBoundingClientRect();
+    var x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    card.classList.add("tilting");
+    card.style.transform = "perspective(900px) translateY(-6px) rotateX(" + (-y * 7.2).toFixed(2) +
+      "deg) rotateY(" + (x * 7.2).toFixed(2) + "deg)";
+  }, { passive: true });
+  document.addEventListener("pointerout", function (e) {
+    var card = e.target.closest && e.target.closest(".team-card[data-producer-id]");
+    if (card && !(e.relatedTarget && card.contains(e.relatedTarget))) {
+      card.classList.remove("tilting"); card.style.transform = "";
+    }
+  }, { passive: true });
   function renderTeam() {
     var prods = producers();
     var grid = $("[data-team-grid]");
@@ -811,10 +850,12 @@
           (role ? '<p class="eyebrow role">' + esc(role.toUpperCase()) + "</p>" : "") + "</div>" +
           (tags.length ? '<p class="tags team-tags">' + tags.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join(" · ") + "</p>" : "") +
           (bio ? '<p class="bio team-bio">' + esc(bio) + "</p>"
-               : '<p class="team-placeholder">Profile in preparation</p>') + "</article>";
+               : '<p class="team-placeholder">Profile in preparation</p>') +
+          signatureHTML(p.id) + "</article>";
       }).join("");
     }
   }
+  enhanceTeamCards();
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Enter" && e.key !== " ") return;
     var card = e.target.closest && e.target.closest(".team-card[data-producer-id]");
