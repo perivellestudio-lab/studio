@@ -294,16 +294,20 @@
 
 <!-- ============ FREEBIES VIEW (easter egg: left edge tab + footer only) ============ -->
 <div class="page-view view-pad" data-page="freebies" hidden>
-<section class="sec rv" id="freebies">
-  <h2 data-identity-heading="heading_freebies">Little sounds. <em>Free to use.</em></h2>
-  <div id="freebiesListHead" hidden><span class="eyebrow">FREE DOWNLOADS</span> <span id="freebiesCount" class="eyebrow"></span></div>
-  <div id="freebiesGrid"></div>
-  <div id="freebiesEmpty" hidden><img class="empty-mascot" data-identity-img="cta_mascot_url" src="mascot.webp" alt="" aria-hidden="true" width="600" height="357"><h3 id="freebiesEmptyTitle" style="font-family:var(--serif);font-size:24px;margin-top:18px"></h3><p id="freebiesEmptyText" style="color:var(--dim);line-height:1.7;margin-top:8px"></p></div>
-  <p class="lede" data-identity="lede_freebies">Free sounds are singles, round, small, and playable. Press the centre of one: it drives the player bar below, the same single player as everything else. Please check the usage notes on each release before using the audio in your content.</p>
-  <div class="lic2">
-    <div class="panel"><h3>Non-Exclusive</h3><p>Usage rights, clearly defined. Licenses may differ by product, confirm commercial-use scope with Perivelle before purchasing. Do not resell or share source files unless the written license expressly allows it.</p></div>
-    <div class="panel"><h3>Exclusive / Full Buyout</h3><p>Usage rights, clearly defined. Confirm formats and delivery details for each product before ordering.</p></div>
+<section class="sec rv freebies-playlist" id="freebies">
+  <div class="freebies-head">
+    <div class="freebies-collage" id="freebiesCollage" aria-hidden="true"><img data-identity-img="brand_icon_url" src="pfp.webp" alt="" width="168" height="168"></div>
+    <div class="freebies-head-copy">
+      <p class="eyebrow">FREE DROPS</p>
+      <h2 data-identity-heading="heading_freebies">Little sounds. <em>Free to use.</em></h2>
+      <p class="lede" data-identity="lede_freebies">Free sounds from Perivelle Studio. Press play on a track, check its usage notes, then download it for your world.</p>
+      <p class="freebies-meta" id="freebiesMeta"></p>
+    </div>
   </div>
+  <div class="freebies-chips" id="freebiesChips" role="group" aria-label="Filter freebies by category" hidden></div>
+  <div id="freebiesGrid" class="freebies-rows" aria-live="polite"></div>
+  <p class="freebies-wave-note" id="freebiesWaveNote" hidden>Bars are a seeded motif until a track is played, then real peaks are decoded from its preview when the file allows it.</p>
+  <div id="freebiesEmpty" hidden><img class="empty-mascot" data-identity-img="cta_mascot_url" src="mascot.webp" alt="" aria-hidden="true" width="600" height="357"><h3 id="freebiesEmptyTitle"></h3><p id="freebiesEmptyText"></p></div>
 </section>
 </div>
 
