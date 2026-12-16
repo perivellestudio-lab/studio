@@ -287,9 +287,14 @@
     if (cat) cat.textContent = work.catName.toUpperCase();
     if (desc) { desc.textContent = work.desc || ""; desc.hidden = !work.desc; }
     var pos = setlist.visible.indexOf(work);
-    if (count) count.textContent = pos >= 0 ? "TRACK " + (pos + 1) + " / " + setlist.visible.length : "";
+    /* playing track filtered out: stage persists, count says so
+       instead of a position it no longer has */
+    if (count) count.textContent = pos >= 0
+      ? "TRACK " + (pos + 1) + " / " + setlist.visible.length
+      : (setlist.playingId === id ? "NOW PLAYING" : "");
     if (ruler) ruler.style.width = (pos >= 0 && setlist.visible.length
-      ? ((pos + 1) / setlist.visible.length * 100) : 0) + "%";
+      ? ((pos + 1) / setlist.visible.length * 100)
+      : (setlist.playingId === id ? 100 : 0)) + "%";
     if (live && changed) live.textContent = work.title + ", " + work.catName;
     if (play) {
       play.setAttribute("aria-label", "Play " + work.title);
@@ -301,9 +306,11 @@
       aurora.style.setProperty("--aur", pal[0]);
       aurora.style.setProperty("--aur2", pal[1]);
     }
-    /* facade crossfade: two stacked imgs, back loads then swaps */
+    /* facade crossfade: two stacked imgs, back loads then swaps.
+       Never while this track is playing: the iframe covers the
+       facade and must not be disturbed by a filter re-render. */
     var thumb = thumbOf(work);
-    if (thumb !== setlist.thumb || force) {
+    if (setlist.playingId !== id && (thumb !== setlist.thumb || force)) {
       setlist.thumb = thumb;
       var imgs = $$(".setlist-facade");
       if (imgs.length === 2) {
@@ -355,15 +362,23 @@
     var rowOf = function (e) {
       return e.target.closest ? e.target.closest(".setlist-track") : null;
     };
+    /* While a track plays, hover/focus preview is locked to it:
+       crossing other rows on the way to the filter chips must not
+       activate them (activate() stops the player). Explicit row
+       click / arrow keys still switch and stop, as before. */
+    var previewLocked = function (row) {
+      return setlist.playingId && row.dataset.workId !== setlist.playingId;
+    };
     box.addEventListener("mouseover", function (e) {
       var row = rowOf(e);
-      if (!row || (e.relatedTarget && row.contains(e.relatedTarget))) return;
+      if (!row || previewLocked(row) ||
+          (e.relatedTarget && row.contains(e.relatedTarget))) return;
       setlist.lastHover = Date.now();
       activate(workById(row.dataset.workId));
     });
     box.addEventListener("focusin", function (e) {
       var row = rowOf(e);
-      if (row) activate(workById(row.dataset.workId));
+      if (row && !previewLocked(row)) activate(workById(row.dataset.workId));
     });
     box.addEventListener("click", function (e) {
       var row = rowOf(e);
@@ -395,7 +410,8 @@
       var row = rowOf(e);
       var work = row ? workById(row.dataset.workId) : null;
       var thumb = work ? thumbOf(work) : "";
-      if (!finePointer() || reducedMotion() || window.innerWidth <= 900 || !thumb) {
+      if (!finePointer() || reducedMotion() || window.innerWidth <= 900 || !thumb ||
+          (row && previewLocked(row))) {
         floatBox.classList.remove("on"); return;
       }
       var img = floatBox.querySelector("img");
@@ -556,13 +572,22 @@
       }
     }
     var stageWrap = $(".setlist-stage-wrap");
+    /* A playing stage is persistent across filtering, even when the
+       filter excludes the playing track or matches nothing: the
+       iframe node/src are never touched by a filter re-render.
+       Only explicit stop / row click / arrow switch ends playback. */
+    var playingWork = setlist.playingId ? workById(setlist.playingId) : null;
     if (!works.length || !visible.length) {
-      stopPlayer();
-      setlist.activeId = "";
-      if (stageWrap) stageWrap.hidden = true;
+      if (!playingWork) {
+        stopPlayer();
+        setlist.activeId = "";
+        if (stageWrap) stageWrap.hidden = true;
+      } else if (stageWrap) stageWrap.hidden = false;
       box.innerHTML = !works.length
         ? '<p class="wempty">The catalogue is being updated. Check back soon, or <a href="#commission-request" data-drawer-open>commission the first frame</a>.</p>'
         : '<p class="wempty">No works match this filter yet.</p>';
+      if (playingWork) activate(playingWork, true);
+      observeSpy(box);
       return;
     }
     if (stageWrap) stageWrap.hidden = false;
@@ -586,13 +611,12 @@
     chapter("More Works", "", "✦",
       visible.filter(function (w) { return !known[String(w.catId)]; }), "more");
     box.innerHTML = chapters.join("");
-    /* active: keep current if still visible, else featured, else first.
-       A playing track filtered out stops; one still visible keeps
-       its iframe untouched in the persistent stage. */
+    /* active: a playing track always keeps the stage (visible or
+       filtered out); otherwise keep current if still visible, else
+       featured, else first. */
     var keep = visible.filter(function (w) { return String(w.id) === setlist.activeId; })[0];
-    var next = keep || visible.filter(function (w) { return w.featured; })[0] || visible[0];
-    if (setlist.playingId &&
-        !visible.some(function (w) { return String(w.id) === setlist.playingId; })) stopPlayer();
+    var next = playingWork || keep ||
+      visible.filter(function (w) { return w.featured; })[0] || visible[0];
     activate(next, true);
     observeSpy(box);
   }
