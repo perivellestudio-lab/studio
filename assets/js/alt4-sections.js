@@ -961,56 +961,311 @@
     }
   });
 
-  /* ---------- freebies singles (override shell row render: player bar, no per-row audio) ---------- */
+  /* ---------- freebies playlist (owner-approved Spotify grammar,
+     Perivelle colours; one shared site player, no second audio) ---------- */
+  var freebiesState = { items: [], filter: "all", durations: {}, peaks: {}, decoding: {}, pendingSeek: null, entered: false };
+  var freebiesReduced = function () { return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; };
+  function freebieFmt(s) {
+    if (!Number.isFinite(s) || s < 0) return "--:--";
+    return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+  }
+  function freebieSeedBars(item) {
+    var seed = 2166136261, str = String(item.id || "") + "|" + String(item.title || "") + "|" + String(item.previewUrl || "");
+    for (var i = 0; i < str.length; i++) { seed ^= str.charCodeAt(i); seed = Math.imul(seed, 16777619); }
+    var bars = [];
+    for (var j = 0; j < 36; j++) {
+      seed = Math.imul(seed ^ (seed >>> 15), 2246822519); seed ^= seed >>> 13;
+      var env = 0.45 + 0.55 * Math.sin(Math.PI * (j + 1) / 37);
+      bars.push(Math.round((22 + ((seed >>> 0) % 68) * env)));
+    }
+    return bars;
+  }
+  function freebieBars(item) { return freebiesState.peaks[item.key] || freebieSeedBars(item); }
+  function freebieWaveHTML(item) {
+    return freebieBars(item).map(function (h) { return '<i style="height:' + h + '%"></i>'; }).join("");
+  }
+  function freebieRow(item, idx) {
+    var cover = item.cover
+      ? '<img class="freebie-cover" src="' + esc(item.cover) + '" alt="" loading="lazy" width="48" height="48">'
+      : '<span class="freebie-cover freebie-cover-fallback" aria-hidden="true">' + esc((item.title || "P").trim().charAt(0).toUpperCase() || "P") + "</span>";
+    var meta = item.released
+      ? esc(item.artist)
+      : esc(item.artist) + ' · <span class="freebie-teaser">Preview available · Download opens ' + esc(formatDate(item.release_date)) + "</span>";
+    return '<article class="freebie-track' + (item.latest ? " is-latest" : "") + (item.released ? "" : " is-scheduled") +
+      '" data-freebie-key="' + esc(item.key) + '" data-category="' + esc(item.category) + '" style="--i:' + idx + '">' +
+      '<button class="freebie-index" type="button" data-freebie-play aria-label="Play ' + esc(item.title) + '">' +
+        '<span class="freebie-num">' + String(idx + 1).padStart(2, "0") + '</span>' +
+        '<span class="freebie-play-icon" aria-hidden="true">▶</span>' +
+        '<span class="freebie-eq" aria-hidden="true"><i></i><i></i><i></i></span></button>' +
+      cover +
+      '<div class="freebie-main"><b>' + esc(item.title) + (item.latest ? ' <span class="freebie-latest">LATEST</span>' : "") + "</b>" +
+        "<small>" + meta + "</small>" +
+        (item.description ? '<p class="freebie-desc">' + esc(item.description) + "</p>" : "") +
+      "</div>" +
+      '<span class="freebie-cat">' + esc(item.categoryLabel) + "</span>" +
+      '<button class="freebie-wave" type="button" data-freebie-wave role="slider" aria-label="Seek in ' + esc(item.title) +
+        '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0:00">' + freebieWaveHTML(item) + "</button>" +
+      '<span class="freebie-duration" data-freebie-duration>' + esc(freebieFmt(freebiesState.durations[item.key])) + "</span>" +
+      (item.released
+        ? '<a class="freebie-download" href="' + esc(item.downloadUrl) + '" download aria-label="Download ' + esc(item.title) + '">↓<span>Download</span></a>'
+        : '<span class="freebie-download is-disabled" aria-disabled="true" title="Download opens ' + esc(formatDate(item.release_date)) + '">↓<span>Soon</span></span>') +
+      (item.usage_note
+        ? '<details class="freebie-usage"><summary>Usage notes</summary><p>' + esc(item.usage_note) + "</p></details>"
+        : "") +
+      "</article>";
+  }
+  function freebieItemByKey(key) {
+    return freebiesState.items.filter(function (i) { return i.key === key; })[0] || null;
+  }
+  function freebieSyncRows() {
+    var audio = $("#pvAudioElement");
+    if (!audio) return;
+    var src = audio.getAttribute("src") || "";
+    var playing = !audio.paused && !audio.ended;
+    var ratio = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.currentTime / audio.duration : 0;
+    $$(".freebie-track").forEach(function (row) {
+      var item = freebieItemByKey(row.dataset.freebieKey);
+      var active = !!(item && src && item.previewUrl === src);
+      row.classList.toggle("is-active", active);
+      row.classList.toggle("is-playing", active && playing);
+      var btn = row.querySelector("[data-freebie-play]");
+      if (btn && item) btn.setAttribute("aria-label", (active && playing ? "Pause " : "Play ") + item.title);
+      var wave = row.querySelector("[data-freebie-wave]");
+      if (wave) {
+        var bars = wave.children, lit = active ? Math.round(ratio * bars.length) : 0;
+        for (var i = 0; i < bars.length; i++) bars[i].classList.toggle("played", i < lit);
+        wave.setAttribute("aria-valuenow", String(active ? Math.round(ratio * 100) : 0));
+        wave.setAttribute("aria-valuetext", active ? freebieFmt(audio.currentTime) : "0:00");
+      }
+      if (active && Number.isFinite(audio.duration) && audio.duration > 0 && item) {
+        freebiesState.durations[item.key] = audio.duration;
+        var d = row.querySelector("[data-freebie-duration]");
+        if (d) d.textContent = freebieFmt(audio.duration);
+      }
+    });
+  }
+  function freebieDecodePeaks(item) {
+    if (!item || freebiesState.peaks[item.key] || freebiesState.decoding[item.key]) return;
+    if (!window.fetch || !(window.OfflineAudioContext || window.webkitOfflineAudioContext)) return;
+    freebiesState.decoding[item.key] = true;
+    fetch(item.previewUrl).then(function (r) {
+      if (!r.ok) throw new Error("fetch");
+      return r.arrayBuffer();
+    }).then(function (buf) {
+      var Ctor = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      return new Ctor(1, 44100, 44100).decodeAudioData(buf);
+    }).then(function (decoded) {
+      var data = decoded.getChannelData(0), bars = [], per = Math.floor(data.length / 36) || 1, max = 0.0001, vals = [];
+      for (var i = 0; i < 36; i++) {
+        var peak = 0;
+        for (var j = i * per; j < Math.min(data.length, (i + 1) * per); j += Math.max(1, Math.floor(per / 200))) {
+          var v = Math.abs(data[j]); if (v > peak) peak = v;
+        }
+        vals.push(peak); if (peak > max) max = peak;
+      }
+      bars = vals.map(function (v) { return Math.max(12, Math.round(18 + 82 * Math.pow(v / max, 0.65))); });
+      freebiesState.peaks[item.key] = bars;
+      var row = document.querySelector('.freebie-track[data-freebie-key="' + CSS.escape(item.key) + '"]');
+      var wave = row && row.querySelector("[data-freebie-wave]");
+      if (wave) { wave.innerHTML = freebieWaveHTML(item); row.classList.add("has-real-peaks"); }
+      freebieSyncRows();
+    }).catch(function () { /* motif stays, labelled in the note */ })
+      .then(function () { delete freebiesState.decoding[item.key]; });
+  }
+  function freebieProbeDurations() {
+    var queue = freebiesState.items.filter(function (i) { return !Number.isFinite(freebiesState.durations[i.key]); });
+    var next = function () {
+      var item = queue.shift(); if (!item) return;
+      var probe = new Audio(); probe.preload = "metadata"; probe.crossOrigin = "anonymous";
+      var done = function () {
+        if (Number.isFinite(probe.duration) && probe.duration > 0) {
+          freebiesState.durations[item.key] = probe.duration;
+          var row = document.querySelector('.freebie-track[data-freebie-key="' + CSS.escape(item.key) + '"]');
+          var d = row && row.querySelector("[data-freebie-duration]");
+          if (d) d.textContent = freebieFmt(probe.duration);
+        }
+        probe.removeAttribute("src"); next();
+      };
+      probe.addEventListener("loadedmetadata", done, { once: true });
+      probe.addEventListener("error", done, { once: true });
+      probe.src = item.previewUrl;
+    };
+    next(); next(); next();
+  }
+  function freebiePlay(item, seekRatio) {
+    if (!item || !window.perivellePlayTrack) return;
+    var audio = $("#pvAudioElement"), dock = $("#pvAudioDock");
+    var wasActive = audio && audio.getAttribute("src") === item.previewUrl;
+    if (typeof seekRatio === "number") freebiesState.pendingSeek = { key: item.key, ratio: seekRatio };
+    if (!(wasActive && typeof seekRatio !== "number" && !audio.paused)) {
+      /* perivellePlayTrack pauses when the same src is playing; only
+         call it when we want play/resume/switch */
+      if (!wasActive || audio.paused || typeof seekRatio === "number") {
+        if (wasActive && !audio.paused && typeof seekRatio === "number") { /* seek only below */ }
+        else window.perivellePlayTrack({ title: item.title, artist: item.artist, src: item.previewUrl, cover: item.cover });
+      }
+    } else {
+      window.perivellePlayTrack({ title: item.title, artist: item.artist, src: item.previewUrl, cover: item.cover });
+    }
+    if (window.perivelleOpenAudioPlayer) window.perivelleOpenAudioPlayer();
+    if (!freebiesReduced() && dock && dock.animate) {
+      dock.animate([{ transform: "translateY(18px)", opacity: 0.4 }, { transform: "translateY(0)", opacity: 1 }],
+        { duration: 420, easing: "cubic-bezier(.16,1,.3,1)" });
+      ["#pvAudioCover", "#pvAudioTitle", "#pvAudioArtist"].forEach(function (sel) {
+        var el = $(sel);
+        if (el && el.animate) el.animate(
+          [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "translateY(0)" }],
+          { duration: 380, easing: "cubic-bezier(.16,1,.3,1)" });
+      });
+    }
+    freebieDecodePeaks(item);
+    if (typeof seekRatio === "number" && audio && Number.isFinite(audio.duration) && audio.duration > 0 && wasActive) {
+      audio.currentTime = audio.duration * seekRatio;
+      freebiesState.pendingSeek = null;
+    }
+    setTimeout(freebieSyncRows, 60);
+  }
+  function freebieApplyFilter(filter, animate) {
+    freebiesState.filter = filter;
+    var rows = $$(".freebie-track");
+    var first = {};
+    if (animate && !freebiesReduced()) rows.forEach(function (r) {
+      if (!r.hidden) first[r.dataset.freebieKey] = r.getBoundingClientRect();
+    });
+    rows.forEach(function (r) { r.hidden = filter !== "all" && r.dataset.category !== filter; });
+    $$("#freebiesChips .freebies-chip").forEach(function (chip) {
+      var on = chip.dataset.filter === filter;
+      chip.classList.toggle("on", on);
+      chip.setAttribute("aria-pressed", String(on));
+    });
+    if (animate && !freebiesReduced()) rows.forEach(function (r, i) {
+      if (r.hidden || !r.animate) return;
+      var f = first[r.dataset.freebieKey], last = r.getBoundingClientRect();
+      if (f && Math.abs(f.top - last.top) < 420) {
+        r.animate([{ transform: "translateY(" + (f.top - last.top) + "px)" }, { transform: "translateY(0)" }],
+          { duration: 450, easing: "cubic-bezier(.16,1,.3,1)", delay: Math.min(i, 6) * 35 });
+      } else if (!f) {
+        r.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "translateY(0)" }],
+          { duration: 420, easing: "cubic-bezier(.16,1,.3,1)", delay: Math.min(i, 6) * 45 });
+      }
+    });
+  }
   window.perivelleRenderFreebies = function (entries) {
     var categories = { bgm: "BGM", "sound-alerts": "Sound Alerts", stinger: "Stinger" };
-    var grid = $("#freebiesGrid"), listHead = $("#freebiesListHead"), count = $("#freebiesCount");
+    var grid = $("#freebiesGrid"), chips = $("#freebiesChips"), meta = $("#freebiesMeta"), note = $("#freebiesWaveNote");
     var empty = $("#freebiesEmpty"), emptyTitle = $("#freebiesEmptyTitle"), emptyText = $("#freebiesEmptyText");
     if (!grid || !empty) return;
-    grid.classList.add("singles");
     var now = new Date();
     var today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     var items = arr(entries)
       .filter(function (item) { return item && item.published === true && categories[item.category] && safeHttps(item.download_url); })
       .slice()
-      .sort(function (a, b) { return String(b.release_date || "").localeCompare(String(a.release_date || "")); });
-    var latest = items.filter(function (i) { return String(i.release_date || "") <= today; })[0] || null;
-    grid.innerHTML = items.map(function (item) {
-      var downloadUrl = safeHttps(item.download_url);
-      var previewUrl = safeHttps(item.preview_url) || downloadUrl;
-      /* live rule: every release_date <= today is downloadable;
-         isLatest is styling only */
-      var released = String(item.release_date || "") <= today;
-      var artist = clean(item.artist) || "Perivelle Studio";
-      return '<article class="single panel' + (item === latest ? " is-latest" : "") + '">' +
-        '<button class="hole" type="button" data-play-btn data-src="' + esc(previewUrl) + '" data-title="' + esc(item.title || "Freebie") +
-        '" data-artist="' + esc(artist) + '" aria-label="Play ' + esc(item.title || "freebie") + '">▶</button>' +
-        "<b>" + esc(item.title || "Untitled") + "</b>" +
-        "<span>" + esc(categories[item.category]) + " · " +
-        esc(released ? "AVAILABLE NOW · " + formatDate(item.release_date) : "COMING " + formatDate(item.release_date)) +
-        "<br>By " + esc(artist) + "</span>" +
-        '<div class="swave" aria-hidden="true"></div>' +
-        '<div class="single-actions"><a href="' + esc(previewUrl) + '" target="_blank" rel="noopener noreferrer">Open MP3 ↗</a>' +
-        (released
-          ? '<a href="' + esc(downloadUrl) + '" download>Download MP3 ↓</a>'
-          : '<span class="freebie-coming">Available ' + esc(formatDate(item.release_date)) + "</span>") +
-        "</div>" +
-        (item.usage_note
-          ? '<details class="freebie-usage"><summary>Usage notes</summary><p>' + esc(item.usage_note) + "</p></details>"
-          : "") +
-        "</article>";
-    }).join("");
-    if (items.length) {
-      if (count) count.textContent = String(items.length).padStart(2, "0") + " " + (items.length === 1 ? "TRACK" : "TRACKS");
-      if (listHead) listHead.hidden = false;
-      empty.hidden = true;
-    } else {
-      if (count) count.textContent = "";
-      if (listHead) listHead.hidden = false;
-      empty.hidden = false;
-      emptyTitle.textContent = "Your first free drop is waiting.";
+      .sort(function (a, b) { var ar=String(a.release_date||"")<=today, br=String(b.release_date||"")<=today; if(ar!==br)return ar?-1:1; return ar?String(b.release_date||"").localeCompare(String(a.release_date||"")):String(a.release_date||"").localeCompare(String(b.release_date||"")); })
+      .map(function (item, idx) {
+        var downloadUrl = safeHttps(item.download_url);
+        return {
+          key: clean(item.id) || ("freebie-" + idx), id: item.id, title: clean(item.title) || "Untitled",
+          artist: clean(item.artist) || "Perivelle Studio", category: item.category,
+          categoryLabel: categories[item.category], release_date: item.release_date,
+          released: String(item.release_date || "") <= today,
+          description: clean(item.description), usage_note: clean(item.usage_note),
+          cover: safeHttps(item.cover_url), downloadUrl: downloadUrl,
+          previewUrl: safeHttps(item.preview_url) || downloadUrl, latest: false
+        };
+      });
+    var latest = items.filter(function (i) { return i.released; })[0];
+    if (latest) latest.latest = true;
+    freebiesState.items = items;
+    if (freebiesState.filter !== "all" && !items.some(function (i) { return i.category === freebiesState.filter; }))
+      freebiesState.filter = "all";
+
+    /* header collage from real covers only; brand icon fallback stays */
+    var collage = $("#freebiesCollage");
+    var covers = items.map(function (i) { return i.cover; }).filter(Boolean).slice(0, 4);
+    if (collage && covers.length) {
+      collage.classList.toggle("is-collage", covers.length > 1);
+      collage.innerHTML = covers.map(function (src) {
+        return '<img src="' + esc(src) + '" alt="" loading="lazy" width="168" height="168">';
+      }).join("");
+    }
+    var presentCats = Object.keys(categories).filter(function (c) {
+      return items.some(function (i) { return i.category === c; });
+    });
+    if (meta) meta.textContent = items.length
+      ? items.length + (items.length === 1 ? " track" : " tracks") + " · " +
+        presentCats.map(function (c) { return categories[c]; }).join(" · ") + " · Perivelle Studio"
+      : "";
+    if (chips) {
+      chips.hidden = presentCats.length < 2;
+      chips.innerHTML = '<span class="freebies-chip-pill" aria-hidden="true"></span>' +
+        ["all"].concat(presentCats).map(function (c) {
+          return '<button class="freebies-chip" type="button" data-filter="' + esc(c) + '" aria-pressed="false">' +
+            esc(c === "all" ? "All" : categories[c]) + "</button>";
+        }).join("");
+      chips.onclick = function (e) {
+        var chip = e.target.closest && e.target.closest(".freebies-chip");
+        if (chip) freebieApplyFilter(chip.dataset.filter, true);
+      };
+    }
+    grid.innerHTML = items.map(freebieRow).join("");
+    if (note) note.hidden = !items.length;
+    empty.hidden = items.length > 0;
+    if (!items.length) {
+      emptyTitle.textContent = "No drops yet.";
       emptyText.textContent = "The first free drop is on its way, check back soon.";
     }
+    grid.onclick = function (e) {
+      var row = e.target.closest && e.target.closest(".freebie-track");
+      if (!row) return;
+      var item = freebieItemByKey(row.dataset.freebieKey);
+      if (e.target.closest("[data-freebie-play]")) { freebiePlay(item); return; }
+      var wave = e.target.closest("[data-freebie-wave]");
+      if (wave) {
+        var rect = wave.getBoundingClientRect();
+        var ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+        freebiePlay(item, ratio);
+      }
+    };
+    grid.onkeydown = function (e) {
+      var wave = e.target.closest && e.target.closest("[data-freebie-wave]");
+      if (!wave || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+      e.preventDefault();
+      var row = wave.closest(".freebie-track"), item = freebieItemByKey(row.dataset.freebieKey);
+      var audio = $("#pvAudioElement");
+      var cur = audio && audio.getAttribute("src") === item.previewUrl && Number.isFinite(audio.duration) && audio.duration > 0
+        ? audio.currentTime / audio.duration : 0;
+      freebiePlay(item, Math.max(0, Math.min(1, cur + (e.key === "ArrowRight" ? 0.08 : -0.08))));
+    };
+    if (!freebiesState.audioBound) {
+      freebiesState.audioBound = true;
+      var audio = $("#pvAudioElement");
+      if (audio) ["play", "pause", "timeupdate", "loadedmetadata", "ended", "emptied"].forEach(function (ev) {
+        audio.addEventListener(ev, function () {
+          var pending = freebiesState.pendingSeek;
+          if (pending && (ev === "loadedmetadata" || ev === "play") &&
+              Number.isFinite(audio.duration) && audio.duration > 0) {
+            var item = freebieItemByKey(pending.key);
+            if (item && audio.getAttribute("src") === item.previewUrl) {
+              audio.currentTime = audio.duration * pending.ratio;
+              freebiesState.pendingSeek = null;
+            }
+          }
+          freebieSyncRows();
+        });
+      });
+    }
+    freebieApplyFilter(freebiesState.filter, false);
+    freebieSyncRows();
+    freebieProbeDurations();
+    var section = $("#freebies");
+    if (section && !freebiesState.entered) {
+      var enter = function () { freebiesState.entered = true; section.classList.add("freebies-in"); };
+      if ("IntersectionObserver" in window && !freebiesReduced()) {
+        new IntersectionObserver(function (ents, obs) {
+          if (ents[0].isIntersecting) { enter(); obs.disconnect(); }
+        }, { threshold: 0.05 }).observe(section);
+      } else enter();
+    } else if (section) section.classList.add("freebies-in");
   };
 
   /* ---------- studio links, TOS ----------
