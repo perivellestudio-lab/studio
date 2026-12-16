@@ -1117,31 +1117,69 @@
   })();
 
   /* ---------- banner Night synthesis (owner 2026-12-16) ----------
-     Vignette + banner-only aurora + sparse notes + hanging
-     sparkle over the hero art. Artwork never transforms;
-     layer is pointer-events:none, status
-     panel/nav/player clicks are never intercepted (drop only fires
-     on bare hero). Reduced motion: nothing here runs (static CSS
-     vignette only). rAF loop runs only while the hero is on screen,
-     the tab is visible, a fine pointer is in use and the aurora/
-     hanger are still gliding; it stops once deltas settle (<0.1px),
-     restarts on pointermove, and is cancelled (not no-oped) on
-     scroll-away, view change and tab hide. Movement is transform
-     only, never left/top. */
+     Vignette + banner-only Aurora Wake + sparse notes + hanging
+     sparkle over the hero art. Wake is a canvas clipped inside
+     .hero-night: soft pale lavender/plum curtain stamped along
+     the movement path (no sprite/silhouette/rotation), velocity
+     dose, destination-out dissipate ~800-1000ms after stop.
+     Artwork never transforms; layer is pointer-events:none,
+     status panel/nav/player clicks are never intercepted (drop
+     only fires on bare hero). Reduced motion: nothing here runs
+     (static CSS vignette only). rAF runs only while hero on
+     screen, tab visible, and wake/hanger still settling; it
+     stops idle and is cancelled on scroll-away/view/tab hide. */
   (function bannerNight() {
     var fig = $(".hero-banner"), night = $(".hero-night");
     if (!fig || !night || reduced) return;
-    var aurora = $(".hero-aurora", night),
+    var wake = $(".hero-wake", night), wctx = wake && wake.getContext("2d"),
         hanger = $(".hero-hanger", night),
         cable = $(".hero-cable", night), halo = $(".hero-halo", night),
         spark = $(".hero-spark", night);
     var fine = window.matchMedia && window.matchMedia("(hover:hover) and (pointer:fine)").matches;
     var glyphs = ["✦", "♪", "♫", "✧"];
     var mx = 0, my = 0, hx = 0, seeded = false;
-    var ax = 0, ay = 0, aOpacity = 0, lastMove = 0;
+    var lastWake = null, lastWakeT = 0, lastStamp = 0, travel = 0, prevFrame = 0;
     var lastSpawn = 0, lastX = 0, lastY = 0;
     var inView = false, rafId = 0, dropping = false, dropRaf = 0, dropTimers = [];
+    var WAKE = [[240, 220, 242], [196, 172, 232], [132, 96, 196]];
     function rect() { return fig.getBoundingClientRect(); }
+    function resizeWake() {
+      if (!wake) return;
+      var r = rect();
+      wake.width = Math.max(1, Math.round(r.width));
+      wake.height = Math.max(1, Math.round(r.height));
+    }
+    function wrgba(c, a) { return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; }
+    function dab(x, y, r, c, a, stretch, ang) {
+      var g = wctx.createRadialGradient(0, 0, 0, 0, 0, r);
+      g.addColorStop(0, wrgba(c, a));
+      g.addColorStop(0.4, wrgba(c, a * 0.38));
+      g.addColorStop(1, wrgba(c, 0));
+      wctx.save(); wctx.translate(x, y); wctx.rotate(ang); wctx.scale(stretch, 1);
+      wctx.fillStyle = g; wctx.beginPath(); wctx.arc(0, 0, r, 0, 6.2832); wctx.fill(); wctx.restore();
+    }
+    function stampSegment(x0, y0, x1, y1, speed) {
+      if (!wctx) return;
+      var dx = x1 - x0, dy = y1 - y0, dist = Math.hypot(dx, dy);
+      if (dist < 0.5) return;
+      var ang = Math.atan2(dy, dx), nx = -Math.sin(ang), ny = Math.cos(ang);
+      var dose = Math.min(1, Math.max(0, (speed - 60) / 900));
+      dose = dose * dose * (3 - 2 * dose);
+      if (dose <= 0.01) return;
+      var alpha = 0.16 * dose, r = 42 + 36 * dose, stretch = 1.6 + 1.1 * dose;
+      var n = Math.max(1, Math.ceil(dist / 5));
+      for (var i = 1; i <= n; i++) {
+        var t = i / n, x = x0 + dx * t, y = y0 + dy * t;
+        travel += dist / n;
+        var curl = Math.sin(travel * 0.011) * 14 * dose;
+        var curl2 = Math.sin(travel * 0.011 + 1.9) * 22 * dose;
+        dab(x + nx * curl, y + ny * curl, r, WAKE[0], alpha, stretch, ang);
+        dab(x + nx * (16 + curl2), y + ny * (16 + curl2), r * 1.25, WAKE[1], alpha * 0.8, stretch, ang);
+        dab(x - nx * (20 - curl2), y - ny * (20 - curl2), r * 1.5, WAKE[2], alpha * 0.6, stretch, ang);
+      }
+      lastStamp = performance.now();
+      startLoop();
+    }
     function restY() { var r = rect(); return r.width <= 640 ? 42 : r.height * .17; }
     function clearParticles() {
       $$(".hero-particle", night).forEach(function (p) { p.remove(); });
@@ -1200,37 +1238,40 @@
     }
     function place() {
       hanger.style.transform = "translateX(" + hx + "px)";
-      if (aurora) {
-        aurora.style.transform = "translate(" + ax + "px," + ay + "px) translate(-50%,-50%)";
-        aurora.style.opacity = aOpacity.toFixed(3);
-      }
     }
-    function loop() {
+    function loop(now) {
       rafId = 0;
       if (!inView || document.hidden) return;
+      var dt = Math.min(50, now - (prevFrame || now)); prevFrame = now;
+      var wakeAlive = lastStamp && now - lastStamp < 1300;
+      if (wctx && wakeAlive) {
+        var fade = 1 - Math.exp(-dt / 450);
+        wctx.save(); wctx.globalCompositeOperation = "destination-out";
+        wctx.fillStyle = "rgba(0,0,0," + fade + ")";
+        wctx.fillRect(0, 0, wake.width, wake.height); wctx.restore();
+      } else if (wctx && lastStamp) {
+        wctx.clearRect(0, 0, wake.width, wake.height); lastStamp = 0;
+      }
       var r = rect(), center = r.width / 2, band = r.width * .18;
       var target = center + Math.max(-band, Math.min(band, (mx - center) * .55));
       var dh = target - hx;
-      var dax = mx - ax, day = my - ay;
-      var aTarget = (performance.now() - lastMove < 900) ? .9 : 0;
-      aOpacity += (aTarget - aOpacity) * .07;
-      if (Math.abs(dh) < .1 && Math.hypot(dax, day) < .5 && aOpacity < .01) {
-        hx = target; ax = mx; ay = my; aOpacity = 0; place();
-        return; /* settled + faded: loop stops, pointermove restarts */
+      if (Math.abs(dh) < .5 && !wakeAlive) {
+        hx = target; place(); prevFrame = 0;
+        return; /* settled + dissipated: loop stops, pointermove restarts */
       }
-      hx += dh * .045;
-      ax += dax * .08; ay += day * .08;
+      hx += dh * .06;
       place();
       rafId = requestAnimationFrame(loop);
     }
     function startLoop() {
       if (!seeded || rafId || !inView || document.hidden) return;
+      prevFrame = 0;
       rafId = requestAnimationFrame(loop);
     }
     function stopAll() {
       if (rafId) cancelAnimationFrame(rafId);
-      rafId = 0;
-      aOpacity = 0; place();
+      rafId = 0; prevFrame = 0; lastWake = null; lastStamp = 0;
+      if (wctx) wctx.clearRect(0, 0, wake.width, wake.height);
       clearParticles();
       cancelDrop();
     }
@@ -1238,24 +1279,38 @@
       if (!fine || e.pointerType === "touch") return;
       var r = rect();
       mx = e.clientX - r.left; my = e.clientY - r.top;
-      if (!seeded) { hx = r.width / 2; ax = mx; ay = my; seeded = true; }
-      lastMove = performance.now();
+      if (!seeded) { hx = r.width / 2; seeded = true; }
+      var now = performance.now();
+      if (lastWake && now - lastWakeT < 140 && Math.hypot(mx - lastWake.x, my - lastWake.y) < 260) {
+        stampSegment(lastWake.x, lastWake.y, mx, my,
+          Math.hypot(mx - lastWake.x, my - lastWake.y) / Math.max(1, now - lastWakeT) * 1000);
+      }
+      lastWake = { x: mx, y: my }; lastWakeT = now;
       startLoop();
-      var now = performance.now(), dist = Math.hypot(mx - lastX, my - lastY);
+      var dist = Math.hypot(mx - lastX, my - lastY);
       if (now - lastSpawn > 170 && dist > 46) {
         spawn(mx, my, false); lastSpawn = now; lastX = mx; lastY = my;
       }
     });
+    fig.addEventListener("pointerleave", function () { lastWake = null; });
     fig.addEventListener("pointerdown", function (e) {
       if (e.button !== undefined && e.button !== 0) return;
       if (e.target.closest && e.target.closest("a,button,.hero-overlay")) return;
       var r = rect();
       mx = e.clientX - r.left; my = e.clientY - r.top;
-      if (!seeded) { hx = r.width / 2; ax = mx; ay = my; seeded = true; }
-      lastMove = performance.now();
+      if (!seeded) { hx = r.width / 2; seeded = true; }
+      if (e.pointerType === "touch") {
+        for (var a = 0; a < 6.2832; a += 1.047) {
+          stampSegment(mx, my, mx + Math.cos(a) * 52, my + Math.sin(a) * 34, 760);
+        }
+        lastWake = null;
+      } else {
+        lastWake = { x: mx, y: my }; lastWakeT = performance.now();
+      }
       startLoop();
       drop();
     });
+    resizeWake();
     hx = rect().width / 2; place(); /* centred before first pointermove/tap */
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(function (es) {
@@ -1269,9 +1324,16 @@
       if (document.hidden) stopAll(); else startLoop();
     });
     window.addEventListener("resize", function () {
+      resizeWake(); lastWake = null; lastStamp = 0;
       if (!dropping) cancelDrop();
       if (!seeded) { hx = rect().width / 2; place(); } else startLoop();
     });
+    window.__heroWake = {
+      get rafRunning() { return !!rafId; },
+      get lastStampAge() { return lastStamp ? performance.now() - lastStamp : -1; },
+      get hangerX() { return hx; },
+      get mouseX() { return mx; }
+    };
   })();
 
   renderView(false);
