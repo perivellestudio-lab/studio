@@ -157,13 +157,29 @@
     </nav>
   </div>
   <div id="portfolioProducerEmpty" hidden aria-live="polite"><img class="wempty-icon" data-identity-img="gate_icon_url" src="logo-icon.webp" alt="" aria-hidden="true" width="512" height="344"><h3 id="portfolioProducerEmptyTitle"></h3><p id="portfolioProducerEmptyText"></p><button class="chip" type="button" data-clear-filters>Clear filters</button></div>
-  <div class="works-section-label"><span>SELECTED WORKS</span><span id="worksCollectionsLabel">01–05 / COLLECTIONS</span></div>
-  <section id="featuredPortfolio" class="panel" hidden>
-    <h3 class="sub-h">Featured <em>Portfolio</em></h3>
-    <p class="lede">A closer look at selected Perivelle productions.</p>
-    <div id="featuredPortfolioGrid" class="featured-grid"></div>
-  </section>
-  <div data-catalog><p class="wempty" data-catalog-loading>Loading the catalogue…</p></div>
+  <div class="works-section-label"><span>DREAM SETLIST</span><span id="worksCollectionsLabel">01–06 / COLLECTIONS</span></div>
+  <!-- Dream Setlist (owner 2026-12-16, Konsep B): editorial track list
+       from CMS + persistent sticky stage. Stage DOM lives outside the
+       re-rendered list so a playing iframe survives filter FLIP. -->
+  <div class="setlist-layout" id="worksSetlist">
+    <div data-catalog><p class="wempty" data-catalog-loading>Loading the catalogue…</p></div>
+    <div class="setlist-stage-wrap" hidden>
+      <div class="setlist-stage">
+        <img class="setlist-facade" alt="" aria-hidden="true">
+        <img class="setlist-facade is-next" alt="" aria-hidden="true">
+        <div class="setlist-aurora" aria-hidden="true"></div>
+        <button class="setlist-play" type="button" aria-label="Play selected work">
+          <span class="setlist-play-btn" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 3l16 9-16 9z"/></svg></span>
+          <span class="setlist-play-copy"><span class="setlist-stage-title"></span><span class="setlist-stage-meta-line"></span></span>
+        </button>
+        <button class="setlist-stop" type="button" hidden aria-label="Stop video">✕</button>
+      </div>
+      <p class="setlist-stage-desc" hidden></p>
+      <div class="setlist-stage-meta"><span class="setlist-stage-cat"></span><span class="setlist-ruler" aria-hidden="true"><i></i></span><span class="setlist-stage-count"></span></div>
+      <p class="setlist-live" aria-live="polite"></p>
+    </div>
+    <div class="setlist-float" aria-hidden="true"><img alt=""></div>
+  </div>
 </section>
 </div>
 
