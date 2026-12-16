@@ -1,7 +1,7 @@
 (() => {
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-  const state = { data: {}, resource: "producers", editing: null, editorTarget: null, loading: false, loaded: false };
+  const state = { data: {}, resource: "works", editing: null, editorTarget: null, loading: false, loaded: false };
   const definitions = [
     {
       id: "producers", label: "Producers", noun: "producer", keys: ["producer_id"], title: r => r.display_name || r.producer_id,
@@ -238,21 +238,18 @@
   function placeEditorUnderTarget() {
     const editor = $("#cmsEditor");
     const host = $("#cmsEditorHost");
+    const empty = $("#cmsEditorEmpty");
     if (!editor || !host) return;
-    returnEditorToHost();
-    if (editor.classList.contains("hidden") || !state.editorTarget) return;
-
+    if (editor.parentElement !== host) host.appendChild(editor);
+    host.classList.toggle("has-editor", !editor.classList.contains("hidden"));
+    if (empty) empty.classList.toggle("hidden", !editor.classList.contains("hidden"));
     const def = activeDefinition();
-    const targetIndex = activeRecords().findIndex(record =>
-      def.keys.every(key => String(record[key]) === String(state.editorTarget[key]))
-    );
-    if (targetIndex < 0) return;
-
-    const target = $('[data-cms-record-index="' + targetIndex + '"]', $("#cmsRecords"));
-    if (target) {
-      target.appendChild(editor);
-      host.classList.remove("has-editor");
-    }
+    $$("#cmsRecords [data-cms-record-index]").forEach(wrap => {
+      const record = activeRecords()[Number(wrap.dataset.cmsRecordIndex)];
+      const selected = Boolean(record && state.editorTarget && !editor.classList.contains("hidden")
+        && def.keys.every(key => String(record[key]) === String(state.editorTarget[key])));
+      wrap.classList.toggle("is-selected", selected);
+    });
   }
 
   function closeEditor() {
@@ -260,7 +257,10 @@
     if (editor) editor.classList.add("hidden");
     state.editing = null;
     state.editorTarget = null;
+    const related = $("#cmsRelated");
+    if (related) related.innerHTML = "";
     returnEditorToHost();
+    placeEditorUnderTarget();
   }
 
   async function loadData() {
@@ -303,12 +303,13 @@
     const title = def.title(record);
     const subtitle = def.subtitle(record) || def.keys.map(key => record[key]).join(" · ");
     const status = def.status(record);
+    const badge = status === "Published" ? "Live" : status;
     const lockedSection = state.resource === "tos_sections" && String(status).toLowerCase() === "published";
     const keyLabel = def.keys.map(key => record[key]).join(" / ");
     return `<div class="cms-record-wrap" data-cms-record-index="${index}">
       <article class="cms-record">
       <div class="cms-record-copy">
-        <div class="cms-record-topline"><strong>${escapeHtml(title)}</strong><span class="cms-status" data-status="${escapeHtml(String(status).toLowerCase().replace(/[^a-z]+/g, "-"))}">${escapeHtml(status)}</span></div>
+        <div class="cms-record-topline"><strong>${escapeHtml(title)}</strong><span class="cms-status" data-status="${escapeHtml(String(status).toLowerCase().replace(/[^a-z]+/g, "-"))}">${escapeHtml(badge)}</span></div>
         <p>${escapeHtml(subtitle)}</p>
         <small>${escapeHtml(keyLabel)}</small>
       </div>
@@ -345,10 +346,10 @@
     return typeof field.relationFilter === "function" ? rows.filter(field.relationFilter) : rows;
   }
 
-  function renderField(field, value, editing) {
-    const id = "cms-field-" + field.key;
+  function renderField(field, value, editing, idPrefix = "", ownerDef = null) {
+    const id = "cms-field-" + idPrefix + field.key;
     const val = value === undefined ? (field.default ?? (field.type === "json" ? "{}" : "")) : value;
-    const disabled = editing && field.key && activeDefinition().keys.includes(field.key);
+    const disabled = editing && field.key && (ownerDef || activeDefinition()).keys.includes(field.key);
     const wide = field.wide ? " cms-field-wide" : "";
     const hint = field.hint ? '<small class="cms-field-hint">' + escapeHtml(field.hint) + "</small>" : "";
     if (field.type === "boolean") {
@@ -768,6 +769,206 @@
     render();
   }
 
+
+  function serializeFields(def, root, editing) {
+    const payload = {};
+    for (const field of def.fields) {
+      const node = $(`[data-cms-field="${field.key}"]`, root);
+      if (!node || node.disabled) continue;
+      if (field.type === "boolean") payload[field.key] = node.checked;
+      else if (field.type === "number") {
+        payload[field.key] = node.value.trim() === "" ? null : (field.integer ? Number.parseInt(node.value, 10) : Number(node.value));
+      } else if (field.type === "json") {
+        try { payload[field.key] = JSON.parse(node.value || (field.default || "{}")); }
+        catch { throw new Error('Field "' + field.label + '" must contain valid JSON.'); }
+      } else if (field.type === "tags") {
+        payload[field.key] = node.value.split(/[\n,]/).map(item => item.trim()).filter(Boolean);
+      } else {
+        payload[field.key] = field.nullable && node.value.trim() === "" ? null : node.value.trim();
+      }
+    }
+    if (!editing) {
+      for (const key of def.keys) {
+        const node = $(`[data-cms-field="${key}"]`, root);
+        if (node && !node.disabled && payload[key] === undefined) payload[key] = node.value.trim();
+      }
+    }
+    return payload;
+  }
+
+  // Phase 2 Content workspace: related records edit inline with their parent.
+  // Payloads go through the same /api/admin-cms endpoints and field order as
+  // the standalone collections, so saved shapes are byte-identical.
+  let relatedForm = null; // { resource, keyValue|null } open inline package/add-on form
+
+  function producerName(id) {
+    return (state.data.producers || []).find(row => row.producer_id === id)?.display_name || id;
+  }
+
+  function renderRelated() {
+    const host = $("#cmsRelated");
+    if (!host) return;
+    host.innerHTML = "";
+    if (!state.editing) return;
+    if (state.resource === "works") host.innerHTML = creditsHtml(state.editing.work_id);
+    else if (state.resource === "services") {
+      host.innerHTML = relatedListHtml("service_packages", "Packages", state.editing.service_id)
+        + relatedListHtml("service_addons", "Add-ons", state.editing.service_id);
+    }
+  }
+
+  function creditsHtml(workId) {
+    const credits = (state.data.work_producers || []).filter(row => row.work_id === workId)
+      .slice().sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
+    const credited = new Set(credits.map(row => row.producer_id));
+    const available = (state.data.producers || []).filter(row => !credited.has(row.producer_id));
+    const rows = credits.map(row => `<div class="cms-related-row" data-credit="${escapeHtml(row.producer_id)}">
+        <strong>${escapeHtml(producerName(row.producer_id))}</strong>
+        <label>Role <input type="text" data-credit-role value="${escapeHtml(row.credit_role || "Producer")}"></label>
+        <label>Order <input type="number" step="1" min="0" data-credit-order value="${escapeHtml(row.display_order ?? 0)}"></label>
+        <button class="btn alt" type="button" data-credit-save>Save credit</button>
+        <button class="btn alt" type="button" data-credit-remove>Remove</button>
+      </div>`).join("");
+    const add = available.length ? `<div class="cms-related-row cms-related-add">
+        <label>Producer <select data-credit-new-producer>${available.map(row => `<option value="${escapeHtml(row.producer_id)}">${escapeHtml(row.display_name || row.producer_id)}</option>`).join("")}</select></label>
+        <label>Role <input type="text" data-credit-new-role value="Producer"></label>
+        <label>Order <input type="number" step="1" min="0" data-credit-new-order value="${credits.length}"></label>
+        <button class="btn" type="button" data-credit-add>Add credit</button>
+      </div>` : '<p class="cms-related-empty">Every producer is already credited on this work.</p>';
+    return `<section class="cms-related-section" aria-label="Work credits">
+      <div class="cms-related-head"><h4>Credits</h4><span>${credits.length} credited</span></div>
+      ${rows || '<p class="cms-related-empty">No credits yet. Add the producers who made this work.</p>'}${add}
+    </section>`;
+  }
+
+  function relatedListHtml(resource, label, serviceId) {
+    const def = byId(resource);
+    const rows = (state.data[resource] || []).filter(row => row.service_id === serviceId)
+      .slice().sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
+    const key = def.keys[0];
+    const list = rows.map(row => {
+      const open = relatedForm && relatedForm.resource === resource && String(relatedForm.keyValue) === String(row[key]);
+      return `<div class="cms-related-row" data-related-row="${escapeHtml(row[key])}">
+        <strong>${escapeHtml(def.title(row))}</strong>
+        <span class="cms-status" data-status="${row.is_active ? "active" : "inactive"}">${row.is_active ? "Active" : "Inactive"}</span>
+        <small>${escapeHtml(def.subtitle(row))}</small>
+        <button class="btn alt" type="button" data-related-edit="${resource}" data-related-key="${escapeHtml(row[key])}">${open ? "Close" : "Edit"}</button>
+        <button class="btn alt" type="button" data-related-archive="${resource}" data-related-key="${escapeHtml(row[key])}">Archive</button>
+      </div>${open ? relatedFormHtml(resource, row) : ""}`;
+    }).join("");
+    const adding = relatedForm && relatedForm.resource === resource && relatedForm.keyValue === null;
+    return `<section class="cms-related-section" aria-label="${escapeHtml(label)}">
+      <div class="cms-related-head"><h4>${escapeHtml(label)}</h4><span>${rows.length} for this service</span>
+      <button class="btn alt" type="button" data-related-add="${resource}">${adding ? "Close" : "＋ Add " + def.noun}</button></div>
+      ${list || '<p class="cms-related-empty">None yet for this service.</p>'}
+      ${adding ? relatedFormHtml(resource, null) : ""}
+    </section>`;
+  }
+
+  function relatedFormHtml(resource, record) {
+    const def = byId(resource);
+    const preset = record || { service_id: state.editing.service_id };
+    const fields = def.fields.map(field =>
+      renderField(field, preset[field.key], Boolean(record), "rel-" + resource + "-", def)).join("");
+    return `<div class="cms-related-form" data-related-form="${resource}">
+      <div class="cms-editor-fields">${fields}</div>
+      <div class="cms-editor-actions">
+        <button class="btn alt" type="button" data-related-cancel>Cancel</button>
+        <button class="btn" type="button" data-related-save="${resource}">${record ? "Save " + def.noun : "Add " + def.noun}</button>
+      </div>
+    </div>`;
+  }
+
+  async function refreshRelated(message) {
+    await loadData();
+    renderRelated();
+    placeEditorUnderTarget();
+    if (message) setNotice(message, "success");
+  }
+
+  async function relatedAction(event) {
+    const host = $("#cmsRelated");
+    if (!host || !state.editing) return;
+    const workId = state.editing.work_id;
+    const serviceId = state.editing.service_id;
+    try {
+      const creditAdd = event.target.closest("[data-credit-add]");
+      const creditSave = event.target.closest("[data-credit-save]");
+      const creditRemove = event.target.closest("[data-credit-remove]");
+      const relAdd = event.target.closest("[data-related-add]");
+      const relEdit = event.target.closest("[data-related-edit]");
+      const relArchive = event.target.closest("[data-related-archive]");
+      const relSave = event.target.closest("[data-related-save]");
+      const relCancel = event.target.closest("[data-related-cancel]");
+      if (creditAdd) {
+        await api("work_producers", "POST", {
+          work_id: workId,
+          producer_id: $("[data-credit-new-producer]", host).value,
+          credit_role: $("[data-credit-new-role]", host).value.trim() || "Producer",
+          display_order: Number.parseInt($("[data-credit-new-order]", host).value, 10) || 0
+        });
+        await refreshRelated("Credit added.");
+      } else if (creditSave) {
+        const row = creditSave.closest("[data-credit]");
+        await api("work_producers", "PATCH", {
+          credit_role: $("[data-credit-role]", row).value.trim() || "Producer",
+          display_order: Number.parseInt($("[data-credit-order]", row).value, 10) || 0
+        }, { work_id: workId, producer_id: row.dataset.credit });
+        await refreshRelated("Credit saved.");
+      } else if (creditRemove) {
+        const row = creditRemove.closest("[data-credit]");
+        if (!window.confirm("Are you sure you want to remove this producer credit?")) return;
+        await api("work_producers", "DELETE", {}, { work_id: workId, producer_id: row.dataset.credit });
+        await refreshRelated("Credit link removed.");
+      } else if (relAdd) {
+        const resource = relAdd.dataset.relatedAdd;
+        relatedForm = relatedForm && relatedForm.resource === resource && relatedForm.keyValue === null
+          ? null : { resource, keyValue: null };
+        renderRelated();
+      } else if (relEdit) {
+        const resource = relEdit.dataset.relatedEdit;
+        const keyValue = relEdit.dataset.relatedKey;
+        relatedForm = relatedForm && relatedForm.resource === resource && String(relatedForm.keyValue) === String(keyValue)
+          ? null : { resource, keyValue };
+        renderRelated();
+      } else if (relCancel) {
+        relatedForm = null;
+        renderRelated();
+      } else if (relArchive) {
+        const resource = relArchive.dataset.relatedArchive;
+        const def = byId(resource);
+        if (!window.confirm("Are you sure you want to archive this " + def.noun + "?")) return;
+        await api(resource, "DELETE", {}, { [def.keys[0]]: relArchive.dataset.relatedKey });
+        relatedForm = null;
+        await refreshRelated("Record archived. Its data remains in the database.");
+      } else if (relSave) {
+        const resource = relSave.dataset.relatedSave;
+        const def = byId(resource);
+        const form = relSave.closest("[data-related-form]");
+        const editing = relatedForm && relatedForm.keyValue !== null
+          ? (state.data[resource] || []).find(row => String(row[def.keys[0]]) === String(relatedForm.keyValue))
+          : null;
+        const payload = serializeFields(def, form, Boolean(editing));
+        for (const field of def.fields.filter(item => item.required)) {
+          const node = $(`[data-cms-field="${field.key}"]`, form);
+          if (!node || !String(node.value || "").trim()) {
+            setNotice("Please complete " + field.label + ".", "error");
+            node?.focus();
+            return;
+          }
+        }
+        relSave.disabled = true;
+        if (editing) await api(resource, "PATCH", payload, { [def.keys[0]]: editing[def.keys[0]] });
+        else await api(resource, "POST", payload);
+        relatedForm = null;
+        await refreshRelated(def.noun[0].toUpperCase() + def.noun.slice(1) + " saved successfully.");
+      }
+    } catch (error) {
+      setNotice(error.message, "error");
+      renderRelated();
+    }
+  }
+
   function openEditor(record = null) {
     const def = activeDefinition();
     state.editing = record ? { ...record } : null;
@@ -787,9 +988,18 @@
     } else {
       $("#cmsEditorMeta").textContent = record ? def.keys.map(key => key + ": " + record[key]).join(" · ") : "New record";
     }
+    const badge = $("#cmsEditorBadge");
+    if (badge) {
+      const status = record ? def.status(record) : "";
+      badge.hidden = !record;
+      badge.textContent = status === "Published" ? "Live" : status;
+      badge.dataset.status = String(status).toLowerCase().replace(/[^a-z]+/g, "-");
+    }
+    relatedForm = null;
+    renderRelated();
     $("#cmsEditor").classList.remove("hidden");
     placeEditorUnderTarget();
-    $("#cmsEditor").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (window.innerWidth <= 1080) $("#cmsEditor").scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
   function serializeEditor() {
@@ -985,20 +1195,22 @@
       if (nextVersion) createNextVersion(Number(nextVersion.dataset.cmsNextVersion));
     });
     $("#cmsAddRecord").addEventListener("click", () => openEditor());
+    $("#cmsRelated")?.addEventListener("click", relatedAction);
     const closeEditorAction = () => closeEditor();
     $("#cmsCancelEdit").addEventListener("click", closeEditorAction);
     $("#cmsCancelEditBottom").addEventListener("click", closeEditorAction);
     $("#cmsSaveRecord").addEventListener("click", saveEditor);
     $("#cmsRefresh").addEventListener("click", loadData);
     $("#cmsSearch").addEventListener("input", renderRecords);
-    $("#cmsEditorFields").addEventListener("change", async event => {
+    $("#cmsEditor").addEventListener("change", async event => {
       const input = event.target.closest("[data-cms-upload]");
       const file = input?.files?.[0];
       if (!file) return;
       const key = input.dataset.cmsUpload;
       const isAudio = input.dataset.uploadKind === "audio";
-      const status = $("[data-upload-status='" + key + "']", $("#cmsEditorFields"));
-      const field = $("[data-cms-field='" + key + "']", $("#cmsEditorFields"));
+      const scope = input.closest("[data-related-form]") || $("#cmsEditorFields");
+      const status = $("[data-upload-status='" + key + "']", scope);
+      const field = $("[data-cms-field='" + key + "']", scope);
       input.disabled = true;
       if (status) status.textContent = isAudio ? "Uploading MP3…" : "Uploading image…";
       try {
