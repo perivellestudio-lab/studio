@@ -762,6 +762,13 @@ tr.order-row.is-flash td{background:color-mix(in srgb,var(--pink) 22%,transparen
 #cmsPanel [data-cms-resource][hidden],#cmsPanel .cms-nav-group-label[hidden]{display:none!important}
 .site-head>div{flex:1;min-width:min(260px,100%)}
 @media(prefers-reduced-motion:reduce){.site-subnav button{transition:none}}
+/* Overhaul2 Phase 6 hardening: light contrast, focus order, keyboard flows */
+html[data-theme=light]{--accent:#6d4cc4}
+html[data-theme=light] .state-badge[data-state="published"]{color:#1e7a4c;border-color:#1e7a4c88}
+html[data-theme=light] .state-badge[data-state="scheduled"]{color:#8a5a00;border-color:#8a5a0088}
+html[data-theme=light] .side-badge{background:#b83a7c;color:#fff}
+.panel h2[tabindex="-1"]:focus{outline:none}
+@media(prefers-reduced-motion:reduce){.today-item:hover{transform:none}}
 </style><link rel="icon" type="image/jpeg" href="/assets/illustrations/perivellelogo.jpg">
 <link rel="apple-touch-icon" href="/assets/illustrations/perivellelogo.jpg">
 <link rel="stylesheet" href="assets/css/admin-design-system.css">
@@ -799,7 +806,7 @@ tr.order-row.is-flash td{background:color-mix(in srgb,var(--pink) 22%,transparen
 <div class="panel home-analytics"><h2>Studio analytics</h2><p>Same loaded requests as the cards above, with each figure defined where it stands. Money is quoted USD.</p>
 <button type="button" class="ov-status" id="overviewStatusCard"><span class="ov-dot" id="ovStatusDot"></span><span><b id="ovStatusValue">Commission status</b><small id="ovStatusDetail"></small></span><span class="ov-go">Edit status →</span></button>
 <div id="analyticsContent"></div></div></section>
-<section id="ordersPanel" class="panel hidden"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div><h2>Commission requests</h2><p>Update order status, quotation, client notes, and preview or delivery links.</p></div><button class="btn alt" id="refresh">Refresh</button></div><div class="filters"><div><label for="searchOrders">Search orders</label><input id="searchOrders" placeholder="Search name, Request ID, Discord…"></div><div><label for="filterStatus">Status</label><select id="filterStatus"><option value="">All statuses</option><option>Awaiting Review</option><option>Quotation Sent</option><option>Awaiting Payment</option><option>In Production</option><option>Revision</option><option>Completed</option><option>On Hold</option><option>Cancelled</option><option>Waiting for client response</option><option>Demo ready — Awaiting feedback</option><option>Preparing final delivery</option></select></div><div><label for="filterArchive">Archive</label><select id="filterArchive"><option value="active">Active requests</option><option value="archived">Archived requests</option><option value="all">All requests</option></select></div></div><div class="ov-chip" id="overviewFilterChip" hidden><span id="overviewFilterText"></span><button type="button" class="btn alt" id="overviewFilterClear">Clear filter</button></div><div class="orders-toolbar"><span class="orders-result-count" id="ordersResultCount" role="status"></span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn alt" id="expandAllOrders">Expand all</button><button class="btn alt" id="collapseAllOrders">Collapse all</button><button class="btn alt" id="exportCsv">Export visible orders as CSV ↓</button></div><div id="orders" class="orders"><div class="empty">Loading requests…</div></div></section>
+<section id="ordersPanel" class="panel hidden"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div><h2>Commission requests</h2><p>Update order status, quotation, client notes, and preview or delivery links.</p></div><button class="btn alt" id="refresh">Refresh</button></div><div class="filters"><div><label for="searchOrders">Search orders</label><input id="searchOrders" aria-label="Search orders by name, Request ID, or Discord" placeholder="Search name, Request ID, Discord…"></div><div><label for="filterStatus">Status</label><select id="filterStatus"><option value="">All statuses</option><option>Awaiting Review</option><option>Quotation Sent</option><option>Awaiting Payment</option><option>In Production</option><option>Revision</option><option>Completed</option><option>On Hold</option><option>Cancelled</option><option>Waiting for client response</option><option>Demo ready — Awaiting feedback</option><option>Preparing final delivery</option></select></div><div><label for="filterArchive">Archive</label><select id="filterArchive"><option value="active">Active requests</option><option value="archived">Archived requests</option><option value="all">All requests</option></select></div></div><div class="ov-chip" id="overviewFilterChip" hidden><span id="overviewFilterText"></span><button type="button" class="btn alt" id="overviewFilterClear">Clear filter</button></div><div class="orders-toolbar"><span class="orders-result-count" id="ordersResultCount" role="status"></span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn alt" id="expandAllOrders">Expand all</button><button class="btn alt" id="collapseAllOrders">Collapse all</button><button class="btn alt" id="exportCsv">Export visible orders as CSV ↓</button></div><div id="orders" class="orders"><div class="empty">Loading requests…</div></div></section>
 <section id="cmsPanel" class="panel hidden">
  <div class="cms-intro"><div><span class="site-eyebrow" id="cmsEyebrow">Content</span><h2 id="cmsTitle">Works &amp; Services</h2><p id="cmsIntro">One content workspace: pick a view, pick a record, edit it beside the list. Credits, packages and add-ons are edited inline with their work or service — no ping-pong between collections.</p></div><span class="cms-phase-label" id="cmsPhaseLabel">CONTENT WORKSPACE · 3-PANE</span></div>
  <div class="cms-mode-note"><strong>Publishing workflow:</strong> Save content as a draft, review it, then use Publish on a version to make it public. Published Terms and form versions are immutable; create a new version when the wording or fields need to change.</div>
@@ -843,7 +850,7 @@ tr.order-row.is-flash td{background:color-mix(in srgb,var(--pink) 22%,transparen
 <section id="freebiesPanel" class="panel hidden">
   <h2>Freebies library</h2><p>Manage the free audio releases shown on the website. Fill in the details, upload an MP3, check the URLs, then save before publishing.</p>
   <div class="freebie-workflow-note"><strong>♫ &nbsp; Release workflow</strong><span>Release details → Upload MP3 → Check files &amp; cover → Publish</span></div>
-  <div class="list-toolbar"><label class="lt-search" for="freebieSearch">Search releases<input type="search" id="freebieSearch" placeholder="Title, type, artist, status…"></label><span class="list-count" id="freebieResultCount" role="status"></span><span class="list-cap" id="freebieCap"></span><button class="btn alt" type="button" id="freebieExpandAll">Expand all</button><button class="btn alt" type="button" id="freebieCollapseAll">Collapse all</button></div>
+  <div class="list-toolbar"><label class="lt-search" for="freebieSearch">Search releases<input type="search" id="freebieSearch" aria-label="Search freebies by title, type, artist, or status" placeholder="Title, type, artist, status…"></label><span class="list-count" id="freebieResultCount" role="status"></span><span class="list-cap" id="freebieCap"></span><button class="btn alt" type="button" id="freebieExpandAll">Expand all</button><button class="btn alt" type="button" id="freebieCollapseAll">Collapse all</button></div>
   <div id="freebieRows"></div>
   <div class="freebie-admin-actions admin-action-bar sticky-save-bar" id="freebieSaveBar"><span class="dirty-state" id="freebieDirty" role="status">No unsaved changes</span><button class="btn alt" type="button" id="addFreebie">＋ Add freebie</button><button class="btn" type="button" id="saveFreebies">Save freebies</button></div>
  </section>
@@ -851,7 +858,7 @@ tr.order-row.is-flash td{background:color-mix(in srgb,var(--pink) 22%,transparen
  <h2>Public mini audio player</h2>
  <p>Add tracks for the floating player. Drop an audio file into each track or browse your device; the file is uploaded to Perivelle Storage automatically.</p>
  <label class="audio-enabled"><input id="audioPlayerEnabled" type="checkbox" checked> Show the audio player on the public website</label>
- <div class="list-toolbar"><label class="lt-search" for="audioSearch">Search tracks<input type="search" id="audioSearch" placeholder="Title or artist…"></label><span class="list-count" id="audioResultCount" role="status"></span><span class="list-cap" id="audioCap"></span><button class="btn alt" type="button" id="audioExpandAll">Expand all</button><button class="btn alt" type="button" id="audioCollapseAll">Collapse all</button></div>
+ <div class="list-toolbar"><label class="lt-search" for="audioSearch">Search tracks<input type="search" id="audioSearch" aria-label="Search audio tracks by title or artist" placeholder="Title or artist…"></label><span class="list-count" id="audioResultCount" role="status"></span><span class="list-cap" id="audioCap"></span><button class="btn alt" type="button" id="audioExpandAll">Expand all</button><button class="btn alt" type="button" id="audioCollapseAll">Collapse all</button></div>
  <div id="audioTrackRows"></div>
  <div class="save-row audio-actions sticky-save-bar" id="audioSaveBar"><span class="dirty-state" id="audioDirty" role="status">No unsaved changes</span><button type="button" class="btn alt" id="addAudioTrack">+ Add track</button><button type="button" class="btn" id="saveAudioPlayer">Save audio player</button></div>
  <p class="hint">Up to 12 tracks. Supported formats: MP3, WAV, OGG, and M4A · Maximum 50 MB per file. On upload, each track is analysed and given its own playback gain to bring average loudness closer to a shared -18 dBFS RMS target, with a -1 dBFS peak ceiling. This is an RMS-based estimate, not certified LUFS mastering. Existing external audio URLs without analysis keep their original gain.</p>
@@ -1683,6 +1690,30 @@ new MutationObserver(()=>injectMediaPickButtons(document)).observe(document.body
 injectMediaPickButtons(document);
 function syncThemeToggle(){$("#themeToggle").textContent=document.documentElement.dataset.theme==="light"?"☾ Dark":"☀ Light"}
 $("#themeToggle").addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="light"?"dark":"light";document.documentElement.dataset.theme=next;try{localStorage.setItem("pv_admin_theme",next)}catch(e){}syncThemeToggle()});
+/* Overhaul2 Phase 6 hardening: focus traps, arrow-key flows, heading focus */
+function trapTab(e,box){if(e.key!=="Tab"||!box)return;const f=[...box.querySelectorAll('button:not([disabled]),input:not([disabled]),select,textarea,a[href],[tabindex]:not([tabindex="-1"])')].filter(x=>x.offsetParent!==null||x===document.activeElement);if(!f.length)return;const first=f[0],last=f[f.length-1];
+ if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+ else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+ else if(!box.contains(document.activeElement)){e.preventDefault();first.focus()}}
+document.addEventListener("keydown",e=>{
+ if(!$("#cmdOverlay").hidden)trapTab(e,document.querySelector(".cmd-box"));
+ else if(!$("#mediaOverlay").hidden)trapTab(e,document.querySelector(".media-box"));
+});
+function arrowFlow(e,selector){if(e.key!=="ArrowDown"&&e.key!=="ArrowUp"&&e.key!=="Home"&&e.key!=="End")return false;
+ const items=[...document.querySelectorAll(selector)].filter(x=>x.offsetParent!==null&&!x.disabled);
+ const i=items.indexOf(document.activeElement);if(i<0||!items.length)return false;e.preventDefault();
+ const n=e.key==="Home"?0:e.key==="End"?items.length-1:Math.min(items.length-1,Math.max(0,i+(e.key==="ArrowDown"?1:-1)));
+ items[n].focus();return true}
+document.addEventListener("keydown",e=>{
+ if(e.target.closest&&e.target.closest("#orders"))arrowFlow(e,"#orders .collapse-btn");
+ else if(e.target.closest&&e.target.closest(".cms-resource-nav"))arrowFlow(e,"#cmsPanel [data-cms-resource]");
+ else if(e.target.closest&&e.target.closest("#cmsRecords"))arrowFlow(e,"#cmsRecords button");
+});
+let pvNavFocus=false;
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{pvNavFocus=true},true));
+const pvShowPage=showPage;
+showPage=function(key){pvShowPage(key);if(pvNavFocus){pvNavFocus=false;const panel=document.getElementById(PAGES[key]?PAGES[key][0]:"homePanel");
+ const h=panel&&panel.querySelector("h2");if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true})}}};
 syncThemeToggle();notifyFromGlobal();
 init();
 </script><script src="/assets/js/admin-cms.js" defer></script></body></html>
