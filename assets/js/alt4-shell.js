@@ -999,5 +999,153 @@
     }
   })();
 
+  /* ---------- banner Night synthesis (owner 2026-12-16) ----------
+     Aurora glow + sparse notes + hanging sparkle over the hero art.
+     Artwork never transforms; layer is pointer-events:none, status
+     panel/nav/player clicks are never intercepted (drop only fires
+     on bare hero). Reduced motion: nothing here runs (static CSS
+     vignette only). rAF loop runs only while the hero is on screen,
+     the tab is visible, a fine pointer is in use and the aurora/
+     hanger are still gliding; it stops once deltas settle (<0.1px),
+     restarts on pointermove, and is cancelled (not no-oped) on
+     scroll-away, view change and tab hide. Movement is transform
+     only, never left/top. */
+  (function bannerNight() {
+    var fig = $(".hero-banner"), night = $(".hero-night");
+    if (!fig || !night || reduced) return;
+    var aurora = $(".hero-aurora", night), hanger = $(".hero-hanger", night),
+        cable = $(".hero-cable", night), halo = $(".hero-halo", night),
+        spark = $(".hero-spark", night);
+    var fine = window.matchMedia && window.matchMedia("(hover:hover) and (pointer:fine)").matches;
+    var glyphs = ["✦", "♪", "♫", "✧"];
+    var mx = 0, my = 0, ax = 0, ay = 0, hx = 0, seeded = false;
+    var lastSpawn = 0, lastX = 0, lastY = 0;
+    var inView = false, rafId = 0, dropping = false, dropRaf = 0, dropTimers = [];
+    function rect() { return fig.getBoundingClientRect(); }
+    function restY() { var r = rect(); return r.width <= 640 ? 42 : r.height * .17; }
+    function clearParticles() {
+      $$(".hero-particle", night).forEach(function (p) { p.remove(); });
+    }
+    function spawn(x, y, burst) {
+      if (night.querySelectorAll(".hero-particle").length >= 26) return;
+      var p = document.createElement("i");
+      p.className = "hero-particle";
+      p.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
+      p.style.left = x + "px"; p.style.top = y + "px";
+      p.style.fontSize = (burst ? 20 + Math.random() * 12 : 16 + Math.random() * 10) + "px";
+      p.style.setProperty("--dx", (Math.random() * 70 - 35) + "px");
+      night.appendChild(p);
+      setTimeout(function () { p.remove(); }, 2700);
+    }
+    function setDrop(dy) {
+      var y = restY() + dy;
+      spark.style.transform = "translate(-50%,-50%) translateY(" + dy + "px)";
+      halo.style.transform = "translate(-50%,-50%) translateY(" + dy + "px)";
+      cable.style.height = y + "px";
+    }
+    function cancelDrop() {
+      if (dropRaf) cancelAnimationFrame(dropRaf);
+      dropRaf = 0; dropping = false;
+      dropTimers.forEach(clearTimeout); dropTimers = [];
+      spark.style.transform = ""; halo.style.transform = ""; cable.style.height = "";
+    }
+    function drop() {
+      if (dropping) return;
+      dropping = true;
+      var r = rect(), from = restY(), target = Math.max(from + 60, r.height * .52);
+      var start = performance.now();
+      function step(now) {
+        var t = Math.min(1, (now - start) / 750), e = 1 - Math.pow(1 - t, 3);
+        setDrop((target - from) * e);
+        if (t < 1) { dropRaf = requestAnimationFrame(step); return; }
+        for (var i = 0; i < 7; i++) {
+          (function (i) {
+            dropTimers.push(setTimeout(function () {
+              spawn(hx + (Math.random() * 70 - 35), target + (Math.random() * 24 - 12), true);
+            }, i * 70));
+          })(i);
+        }
+        dropTimers.push(setTimeout(function () {
+          var s2 = performance.now();
+          function back(n2) {
+            var t2 = Math.min(1, (n2 - s2) / 850), e2 = 1 - Math.pow(1 - t2, 3);
+            setDrop((target - from) * (1 - e2));
+            if (t2 < 1) { dropRaf = requestAnimationFrame(back); return; }
+            cancelDrop();
+          }
+          dropRaf = requestAnimationFrame(back);
+        }, 420));
+      }
+      dropRaf = requestAnimationFrame(step);
+    }
+    function place() {
+      aurora.style.transform = "translate(" + ax + "px," + ay + "px) translate(-50%,-50%)";
+      hanger.style.transform = "translateX(" + hx + "px)";
+    }
+    function loop() {
+      rafId = 0;
+      if (!inView || document.hidden) return;
+      var r = rect(), center = r.width / 2, band = r.width * .18;
+      var target = center + Math.max(-band, Math.min(band, (mx - center) * .55));
+      var dx = mx - ax, dy = my - ay, dh = target - hx;
+      if (Math.abs(dx) < .1 && Math.abs(dy) < .1 && Math.abs(dh) < .1) {
+        ax = mx; ay = my; hx = target; place();
+        return; /* settled: loop stops, pointermove restarts it */
+      }
+      ax += dx * .06; ay += dy * .06; hx += dh * .045;
+      place();
+      rafId = requestAnimationFrame(loop);
+    }
+    function startLoop() {
+      if (!fine || !seeded || rafId || !inView || document.hidden) return;
+      rafId = requestAnimationFrame(loop);
+    }
+    function stopAll() {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = 0;
+      aurora.style.opacity = "0";
+      clearParticles();
+      cancelDrop();
+    }
+    fig.addEventListener("pointermove", function (e) {
+      if (!fine || e.pointerType === "touch") return;
+      var r = rect();
+      mx = e.clientX - r.left; my = e.clientY - r.top;
+      if (!seeded) { ax = mx; ay = my; hx = r.width / 2; seeded = true; }
+      aurora.style.opacity = "1";
+      startLoop();
+      var now = performance.now(), dist = Math.hypot(mx - lastX, my - lastY);
+      if (now - lastSpawn > 170 && dist > 46) {
+        spawn(mx, my, false); lastSpawn = now; lastX = mx; lastY = my;
+      }
+    });
+    fig.addEventListener("pointerleave", function () { aurora.style.opacity = "0"; });
+    fig.addEventListener("pointerdown", function (e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      if (e.target.closest && e.target.closest("a,button,.hero-overlay")) return;
+      var r = rect();
+      mx = e.clientX - r.left; my = e.clientY - r.top;
+      if (!seeded) { ax = mx; ay = my; hx = r.width / 2; seeded = true; }
+      startLoop();
+      drop();
+    });
+    hx = rect().width / 2; place(); /* centred before first pointermove/tap */
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (es) {
+        es.forEach(function (en) {
+          inView = en.isIntersecting;
+          if (inView) startLoop(); else stopAll();
+        });
+      }, { threshold: .05 }).observe(fig);
+    } else { inView = true; startLoop(); }
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) stopAll(); else startLoop();
+    });
+    window.addEventListener("resize", function () {
+      if (!dropping) cancelDrop();
+      if (!seeded) { hx = rect().width / 2; place(); } else startLoop();
+    });
+  })();
+
   renderView(false);
 })();
