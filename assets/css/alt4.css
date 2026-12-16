@@ -174,8 +174,6 @@ html[data-theme="dark"] .topbar:not(.scrolled) nav a.on{background:rgba(255,255,
 .drawer header h2{font-size:28px;margin-top:4px}
 .drawer .d-close{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:16px;line-height:1;cursor:pointer}
 .drawer .d-body{flex:1;overflow-y:auto;padding:20px 22px 26px}
-.drawer .d-facts{font-family:var(--mono);font-size:11px;line-height:2;color:var(--dim);border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:6px}
-.drawer .d-facts b{color:var(--ink)}
 .drawer .com-form{padding:0;background:transparent;border:0}
 /* --- contact menu (Rev 1): the live site's contact widget, re-anchored.
    Same behaviour (trigger opens a menu of contact options) and same
