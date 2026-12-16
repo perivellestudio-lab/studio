@@ -999,9 +999,58 @@
     }
   })();
 
+  /* ---------- global aurora (owner 2026-12-16) ----------
+     Fixed cursor glow on every view (260px, was banner-local
+     400px). Fine-pointer only; reduced motion: never runs.
+     rAF lerp stops once settled (<0.1px), restarts on
+     pointermove, cancelled + faded on tab hide / pointer leave.
+     Transform only, pointer-events none (CSS). */
+  (function globalAurora() {
+    var el = $(".global-aurora");
+    if (!el || reduced) return;
+    var fine = window.matchMedia && window.matchMedia("(hover:hover) and (pointer:fine)").matches;
+    if (!fine) return;
+    var mx = 0, my = 0, ax = 0, ay = 0, seeded = false, rafId = 0;
+    function place() {
+      el.style.transform = "translate(" + ax + "px," + ay + "px) translate(-50%,-50%)";
+    }
+    function loop() {
+      rafId = 0;
+      if (document.hidden) return;
+      var dx = mx - ax, dy = my - ay;
+      if (Math.abs(dx) < .1 && Math.abs(dy) < .1) {
+        ax = mx; ay = my; place();
+        return; /* settled: loop stops, pointermove restarts it */
+      }
+      ax += dx * .08; ay += dy * .08;
+      place();
+      rafId = requestAnimationFrame(loop);
+    }
+    function startLoop() {
+      if (!seeded || rafId || document.hidden) return;
+      rafId = requestAnimationFrame(loop);
+    }
+    function stopAll() {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = 0;
+      el.style.opacity = "0";
+    }
+    window.addEventListener("pointermove", function (e) {
+      if (e.pointerType === "touch") return;
+      mx = e.clientX; my = e.clientY;
+      if (!seeded) { ax = mx; ay = my; seeded = true; place(); }
+      el.style.opacity = "1";
+      startLoop();
+    }, { passive: true });
+    document.addEventListener("pointerleave", stopAll);
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) stopAll();
+    });
+  })();
+
   /* ---------- banner Night synthesis (owner 2026-12-16) ----------
-     Aurora glow + sparse notes + hanging sparkle over the hero art.
-     Artwork never transforms; layer is pointer-events:none, status
+     Vignette + sparse notes + hanging sparkle over the hero art
+     (aurora is global now, above). Artwork never transforms; layer is pointer-events:none, status
      panel/nav/player clicks are never intercepted (drop only fires
      on bare hero). Reduced motion: nothing here runs (static CSS
      vignette only). rAF loop runs only while the hero is on screen,
@@ -1013,12 +1062,12 @@
   (function bannerNight() {
     var fig = $(".hero-banner"), night = $(".hero-night");
     if (!fig || !night || reduced) return;
-    var aurora = $(".hero-aurora", night), hanger = $(".hero-hanger", night),
+    var hanger = $(".hero-hanger", night),
         cable = $(".hero-cable", night), halo = $(".hero-halo", night),
         spark = $(".hero-spark", night);
     var fine = window.matchMedia && window.matchMedia("(hover:hover) and (pointer:fine)").matches;
     var glyphs = ["✦", "♪", "♫", "✧"];
-    var mx = 0, my = 0, ax = 0, ay = 0, hx = 0, seeded = false;
+    var mx = 0, my = 0, hx = 0, seeded = false;
     var lastSpawn = 0, lastX = 0, lastY = 0;
     var inView = false, rafId = 0, dropping = false, dropRaf = 0, dropTimers = [];
     function rect() { return fig.getBoundingClientRect(); }
@@ -1079,7 +1128,6 @@
       dropRaf = requestAnimationFrame(step);
     }
     function place() {
-      aurora.style.transform = "translate(" + ax + "px," + ay + "px) translate(-50%,-50%)";
       hanger.style.transform = "translateX(" + hx + "px)";
     }
     function loop() {
@@ -1087,12 +1135,12 @@
       if (!inView || document.hidden) return;
       var r = rect(), center = r.width / 2, band = r.width * .18;
       var target = center + Math.max(-band, Math.min(band, (mx - center) * .55));
-      var dx = mx - ax, dy = my - ay, dh = target - hx;
-      if (Math.abs(dx) < .1 && Math.abs(dy) < .1 && Math.abs(dh) < .1) {
-        ax = mx; ay = my; hx = target; place();
+      var dh = target - hx;
+      if (Math.abs(dh) < .1) {
+        hx = target; place();
         return; /* settled: loop stops, pointermove restarts it */
       }
-      ax += dx * .06; ay += dy * .06; hx += dh * .045;
+      hx += dh * .045;
       place();
       rafId = requestAnimationFrame(loop);
     }
@@ -1103,7 +1151,6 @@
     function stopAll() {
       if (rafId) cancelAnimationFrame(rafId);
       rafId = 0;
-      aurora.style.opacity = "0";
       clearParticles();
       cancelDrop();
     }
@@ -1111,21 +1158,19 @@
       if (!fine || e.pointerType === "touch") return;
       var r = rect();
       mx = e.clientX - r.left; my = e.clientY - r.top;
-      if (!seeded) { ax = mx; ay = my; hx = r.width / 2; seeded = true; }
-      aurora.style.opacity = "1";
+      if (!seeded) { hx = r.width / 2; seeded = true; }
       startLoop();
       var now = performance.now(), dist = Math.hypot(mx - lastX, my - lastY);
       if (now - lastSpawn > 170 && dist > 46) {
         spawn(mx, my, false); lastSpawn = now; lastX = mx; lastY = my;
       }
     });
-    fig.addEventListener("pointerleave", function () { aurora.style.opacity = "0"; });
     fig.addEventListener("pointerdown", function (e) {
       if (e.button !== undefined && e.button !== 0) return;
       if (e.target.closest && e.target.closest("a,button,.hero-overlay")) return;
       var r = rect();
       mx = e.clientX - r.left; my = e.clientY - r.top;
-      if (!seeded) { ax = mx; ay = my; hx = r.width / 2; seeded = true; }
+      if (!seeded) { hx = r.width / 2; seeded = true; }
       startLoop();
       drop();
     });
