@@ -27,7 +27,8 @@
     "sound alerts": "Little sounds your chat will remember.",
     "stinger": "Three seconds that say: we're live.",
     "og song": "A song only your world could sing.",
-    "lore music": "Music for the story behind the stream."
+    "lore music": "Music for the story behind the stream.",
+    "podcast": "Voices, framed in sound."
   };
 
   /* ---------- unified works model ---------- */
@@ -186,69 +187,271 @@
     if (next) next.addEventListener("click", function () { board.scrollBy({ left: step(), behavior: "smooth" }); });
   })();
 
-  /* live portfolioEmbed: safe YouTube/Vimeo -> nocookie/player embed URL */
-  function embedUrl(value) {
+  /* Embed info: safe YouTube/Vimeo -> nocookie/player embed URL +
+     facade thumbnail. YouTube thumb from video ID; Vimeo has no
+     thumbnail without oEmbed, so facade falls back to cover CMS or
+     the aurora gradient (honest, no invented image). */
+  function embedInfo(value) {
     try {
       var u = new URL(String(value || ""));
-      if (u.protocol !== "https:") return "";
+      if (u.protocol !== "https:") return null;
       var host = u.hostname.toLowerCase(), id = "", m = null;
-      if (host === "youtu.be") {
-        id = u.pathname.split("/").filter(Boolean)[0] || "";
-        return id ? "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(id) + "?rel=0&playsinline=1&iv_load_policy=3" : "";
-      }
-      if (["youtube.com", "www.youtube.com", "youtube-nocookie.com", "www.youtube-nocookie.com"].indexOf(host) > -1) {
-        if (u.pathname === "/watch") {
-          id = u.searchParams.get("v") || "";
-          return id ? "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(id) + "?rel=0&playsinline=1&iv_load_policy=3" : "";
-        }
-        m = u.pathname.match(/^\/(?:embed|shorts)\/([A-Za-z0-9_-]+)/);
-        return m ? "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(m[1]) + "?rel=0&playsinline=1&iv_load_policy=3" : "";
-      }
-      if (["vimeo.com", "www.vimeo.com", "player.vimeo.com"].indexOf(host) > -1) {
+      if (host === "youtu.be") id = u.pathname.split("/").filter(Boolean)[0] || "";
+      else if (["youtube.com", "www.youtube.com", "youtube-nocookie.com", "www.youtube-nocookie.com"].indexOf(host) > -1) {
+        if (u.pathname === "/watch") id = u.searchParams.get("v") || "";
+        else { m = u.pathname.match(/^\/(?:embed|shorts)\/([A-Za-z0-9_-]+)/); id = m ? m[1] : ""; }
+      } else if (["vimeo.com", "www.vimeo.com", "player.vimeo.com"].indexOf(host) > -1) {
         id = u.pathname.split("/").filter(Boolean).pop() || "";
-        return /^\d+$/.test(id) ? "https://player.vimeo.com/video/" + id : "";
-      }
-      return "";
-    } catch (e) { return ""; }
+        return /^\d+$/.test(id)
+          ? { src: "https://player.vimeo.com/video/" + id, thumb: "", provider: "vimeo" } : null;
+      } else return null;
+      if (!/^[A-Za-z0-9_-]+$/.test(id)) return null;
+      return {
+        src: "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(id) +
+          "?rel=0&playsinline=1&iv_load_policy=3",
+        thumb: "https://i.ytimg.com/vi/" + encodeURIComponent(id) + "/hqdefault.jpg",
+        provider: "youtube"
+      };
+    } catch (e) { return null; }
   }
-  /* Card media frame (owner 2026-12-14: old UI showed the embedded
-     video on each card): a work with a YouTube/Vimeo embed URL from
-     the admin CMS (works.video_url) shows that video in the card's
-     16/9 media frame. Works without an embed never reach a card
-     (hidden in renderCatalog); the cover branch below is defensive.
-     loading=lazy keeps offscreen iframes from loading until near the
-     viewport; a broken/private video errors inside the fixed frame. */
-  function cardMedia(work, i, cls, tag) {
-    var src = embedUrl(work.video);
-    if (src) {
-      return '<div class="' + cls + ' g' + ((i || 0) % 3 + 1) + ' has-video">' +
-        '<iframe src="' + esc(src) + '" title="Video preview of ' + esc(work.title) +
-        '" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"' +
-        ' referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>' +
-        (tag || "") + "</div>";
+  function embedUrl(value) { var i = embedInfo(value); return i ? i.src : ""; }
+  function thumbOf(work) {
+    if (work.cover) return work.cover;
+    var i = embedInfo(work.video);
+    return i ? i.thumb : "";
+  }
+  /* ---------- Works Dream Setlist (owner 2026-12-16, Konsep B) ----------
+     Editorial track list by category chapter + persistent sticky
+     stage, from CMS data only: generic titles shown as-is, empty
+     credit/duration/description hidden, nothing invented. Facade
+     thumbnail first; exactly one iframe loads on play. Embed-only
+     rule preserved (owner 2026-12-14): a work without a valid
+     YouTube/Vimeo embed stays hidden until an embed is added in
+     the CMS — a cover-only row would have a dead play button.
+     Service/artist filters + hash preserved; filter FLIP animates
+     rows/chapters and never reloads a playing iframe (stage DOM
+     lives outside the re-rendered list). Home Selected untouched. */
+  var AURORA = {
+    "bgm": ["#ff7ac3", "#9d7bff"], "sound alerts": ["#7ac7ff", "#ff7ac3"],
+    "stinger": ["#ffd27a", "#ff7ac3"], "og song": ["#9d7bff", "#7ac7ff"],
+    "lore music": ["#b48cff", "#ff9ed2"], "podcast": ["#7affc7", "#7ac7ff"]
+  };
+  var AURORA_FALLBACK = [["#ff7ac3", "#9d7bff"], ["#7ac7ff", "#b48cff"],
+    ["#ffd27a", "#ff7ac3"], ["#7affc7", "#7ac7ff"]];
+  var setlist = { works: [], visible: [], activeId: "", playingId: "",
+    thumb: null, lastHover: 0, spy: null, inBand: null, anims: [], bound: false };
+  function reducedMotion() {
+    return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+  function finePointer() {
+    return window.matchMedia && window.matchMedia("(hover:hover) and (pointer:fine)").matches;
+  }
+  function workById(id) {
+    return setlist.visible.filter(function (w) { return String(w.id) === String(id); })[0] ||
+      setlist.works.filter(function (w) { return String(w.id) === String(id); })[0] || null;
+  }
+  function markActive() {
+    $$(".setlist-track").forEach(function (el) {
+      var on = el.dataset.workId === setlist.activeId;
+      el.classList.toggle("active", on);
+      el.classList.toggle("playing", el.dataset.workId === setlist.playingId);
+      if (on) el.setAttribute("aria-current", "true"); else el.removeAttribute("aria-current");
+    });
+    var list = $("[data-catalog]");
+    if (list) list.classList.toggle("has-active", !!setlist.activeId);
+  }
+  function stopPlayer() {
+    var stage = $(".setlist-stage");
+    if (stage) { var f = stage.querySelector("iframe"); if (f) f.remove(); }
+    setlist.playingId = "";
+    var play = $(".setlist-play"), stop = $(".setlist-stop");
+    if (play) play.hidden = false;
+    if (stop) stop.hidden = true;
+    markActive();
+  }
+  function activate(work, force) {
+    if (!work) return;
+    var id = String(work.id), changed = id !== setlist.activeId;
+    setlist.activeId = id;
+    if (setlist.playingId && setlist.playingId !== id) stopPlayer();
+    var title = $(".setlist-stage-title"), meta = $(".setlist-stage-meta-line"),
+      cat = $(".setlist-stage-cat"), desc = $(".setlist-stage-desc"),
+      count = $(".setlist-stage-count"), ruler = $(".setlist-ruler i"),
+      live = $(".setlist-live"), play = $(".setlist-play"), aurora = $(".setlist-aurora");
+    if (title) title.textContent = work.title;
+    var metaParts = [];
+    if (work.featured) metaParts.push("★ FEATURED");
+    if (creditLine(work)) metaParts.push(creditLine(work));
+    if (work.duration) metaParts.push(work.duration);
+    if (meta) meta.textContent = metaParts.join(" · ");
+    if (cat) cat.textContent = work.catName.toUpperCase();
+    if (desc) { desc.textContent = work.desc || ""; desc.hidden = !work.desc; }
+    var pos = setlist.visible.indexOf(work);
+    if (count) count.textContent = pos >= 0 ? "TRACK " + (pos + 1) + " / " + setlist.visible.length : "";
+    if (ruler) ruler.style.width = (pos >= 0 && setlist.visible.length
+      ? ((pos + 1) / setlist.visible.length * 100) : 0) + "%";
+    if (live && changed) live.textContent = work.title + ", " + work.catName;
+    if (play) {
+      play.setAttribute("aria-label", "Play " + work.title);
+      play.hidden = setlist.playingId === id;
     }
-    /* no title text on the frame either (owner 2026-12-14: card
-       carries no text block; title lives in aria-labels only) */
-    return '<div class="' + cls + ' g' + ((i || 0) % 3 + 1) + '">' +
-      (work.cover ? '<img src="' + esc(work.cover) + '" alt="" loading="lazy">' : "") +
-      (tag || "") + "</div>";
+    if (aurora) {
+      var pal = AURORA[work.catName.toLowerCase()] ||
+        AURORA_FALLBACK[Math.abs(pos) % AURORA_FALLBACK.length];
+      aurora.style.setProperty("--aur", pal[0]);
+      aurora.style.setProperty("--aur2", pal[1]);
+    }
+    /* facade crossfade: two stacked imgs, back loads then swaps */
+    var thumb = thumbOf(work);
+    if (thumb !== setlist.thumb || force) {
+      setlist.thumb = thumb;
+      var imgs = $$(".setlist-facade");
+      if (imgs.length === 2) {
+        var front = imgs.filter(function (i) { return !i.classList.contains("is-next"); })[0] || imgs[0];
+        var back = imgs.filter(function (i) { return i !== front; })[0];
+        var swap = function () {
+          back.classList.remove("is-next"); front.classList.add("is-next");
+        };
+        if (!thumb) {
+          imgs.forEach(function (i) { i.removeAttribute("src"); i.style.opacity = "0"; });
+        } else {
+          back.style.opacity = "";
+          back.onerror = function () { back.style.opacity = "0"; };
+          back.onload = function () { back.style.opacity = ""; swap(); };
+          back.src = thumb;
+          if (reducedMotion()) swap();
+          else setTimeout(function () { if (back.classList.contains("is-next")) swap(); }, 400);
+        }
+      }
+    }
+    markActive();
   }
-  /* ---------- Works catalog + filters + featured portfolio ----------
-     Batch item 5 (owner 2026-12-14): OLD arrangement (intro panel,
-     two filter bars, section label, featured panel, category group
-     panels in a grid with media cards) skinned in Alt 4 tokens.
-     Functions unchanged: hash-synced filters, expandable detail
-     (description/video/credits/commission), play drives player bar. */
-  function workCard(w, i) {
-    /* owner 2026-12-14 (superseding): "hilangkan semua karena itu
-       embed youtube", card is the embed frame ONLY: no
-       category/title/description, no play button, no Details.
-       Non-embed works are hidden before this point (renderCatalog).
-       Title survives only as aria-label + iframe title. */
-    var media = cardMedia(w, i, "wcard-media film",
-      w.featured ? '<span class="tag feat">★ FEATURED</span>' : "");
-    return '<article class="wcard witem panel" data-flip-key="work:' + esc(w.id) + '" aria-label="' + esc(w.title) + '">' +
-      media + "</article>";
+  function playActive() {
+    var work = workById(setlist.activeId);
+    if (!work) return;
+    var info = embedInfo(work.video), stage = $(".setlist-stage");
+    if (!info || !stage) return;
+    var old = stage.querySelector("iframe");
+    if (old) old.remove();
+    var f = document.createElement("iframe");
+    f.src = info.src + (info.src.indexOf("?") > -1 ? "&" : "?") + "autoplay=1";
+    f.title = "Video preview of " + work.title;
+    f.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture");
+    f.setAttribute("allowfullscreen", "");
+    f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+    stage.appendChild(f);
+    setlist.playingId = String(work.id);
+    var play = $(".setlist-play"), stop = $(".setlist-stop");
+    if (play) play.hidden = true;
+    if (stop) stop.hidden = false;
+    markActive();
+    f.focus({ preventScroll: true });
+  }
+  function bindSetlist() {
+    if (setlist.bound) return;
+    setlist.bound = true;
+    var box = $("[data-catalog]"), layout = $("#worksSetlist");
+    if (!box || !layout) return;
+    var rowOf = function (e) {
+      return e.target.closest ? e.target.closest(".setlist-track") : null;
+    };
+    box.addEventListener("mouseover", function (e) {
+      var row = rowOf(e);
+      if (!row || (e.relatedTarget && row.contains(e.relatedTarget))) return;
+      setlist.lastHover = Date.now();
+      activate(workById(row.dataset.workId));
+    });
+    box.addEventListener("focusin", function (e) {
+      var row = rowOf(e);
+      if (row) activate(workById(row.dataset.workId));
+    });
+    box.addEventListener("click", function (e) {
+      var row = rowOf(e);
+      if (!row) return;
+      activate(workById(row.dataset.workId));
+      if (window.innerWidth <= 900) {
+        var wrap = $(".setlist-stage-wrap");
+        if (wrap) wrap.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+      }
+    });
+    box.addEventListener("keydown", function (e) {
+      var row = rowOf(e);
+      if (!row) return;
+      var rows = $$(".setlist-track", box), i = rows.indexOf(row), next = null;
+      if (e.key === "ArrowDown") next = rows[i + 1];
+      else if (e.key === "ArrowUp") next = rows[i - 1];
+      else if (e.key === "Home") next = rows[0];
+      else if (e.key === "End") next = rows[rows.length - 1];
+      if (next) {
+        e.preventDefault();
+        activate(workById(next.dataset.workId));
+        next.focus();
+      }
+    });
+    /* floating cover follows cursor, desktop fine-pointer only */
+    var floatBox = $(".setlist-float");
+    box.addEventListener("mousemove", function (e) {
+      if (!floatBox) return;
+      var row = rowOf(e);
+      var work = row ? workById(row.dataset.workId) : null;
+      var thumb = work ? thumbOf(work) : "";
+      if (!finePointer() || reducedMotion() || window.innerWidth <= 900 || !thumb) {
+        floatBox.classList.remove("on"); return;
+      }
+      var img = floatBox.querySelector("img");
+      if (img && img.getAttribute("src") !== thumb) img.src = thumb;
+      floatBox.style.transform = "translate(" + e.clientX + "px," + e.clientY +
+        "px) translate(-50%,-118%) rotate(-3deg)";
+      floatBox.classList.add("on");
+    });
+    box.addEventListener("mouseleave", function () {
+      if (floatBox) floatBox.classList.remove("on");
+    });
+    addEventListener("scroll", function () {
+      if (floatBox) floatBox.classList.remove("on");
+    }, { passive: true });
+    var play = $(".setlist-play"), stop = $(".setlist-stop");
+    if (play) play.addEventListener("click", playActive);
+    if (stop) stop.addEventListener("click", function () {
+      stopPlayer();
+      var row = $('.setlist-track[data-work-id="' + setlist.activeId + '"]');
+      if (row) row.focus({ preventScroll: true });
+    });
+  }
+  function observeSpy(box) {
+    if (setlist.spy) setlist.spy.disconnect();
+    setlist.inBand = new Set();
+    if (!("IntersectionObserver" in window)) return;
+    setlist.spy = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) setlist.inBand.add(en.target);
+        else setlist.inBand.delete(en.target);
+      });
+      if (reducedMotion() || setlist.playingId || !setlist.inBand.size) return;
+      if (Date.now() - setlist.lastHover <= 1000) return;
+      if (finePointer() && box.matches(":hover")) return;
+      var mid = window.innerHeight / 2, best = null, bd = Infinity;
+      setlist.inBand.forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        var d = Math.abs(r.top + r.height / 2 - mid);
+        if (d < bd) { bd = d; best = el; }
+      });
+      if (best) activate(workById(best.dataset.workId));
+    }, { rootMargin: "-42% 0px -42% 0px" });
+    $$(".setlist-track", box).forEach(function (el) { setlist.spy.observe(el); });
+  }
+  function trackRow(w, n) {
+    var meta = creditLine(w);
+    return '<button class="setlist-track" type="button" data-work-id="' + esc(w.id) +
+      '" data-flip-key="work:' + esc(w.id) + '" aria-label="' +
+      esc(w.title + ", " + w.catName + (w.featured ? ", featured" : "")) + '">' +
+      '<span class="setlist-no">' + ("0" + n).slice(-2) +
+      (w.featured ? ' <span class="setlist-star" aria-hidden="true">★</span>' : "") + "</span>" +
+      '<span class="setlist-main"><span class="setlist-ttl">' + esc(w.title) + "</span>" +
+      (meta ? '<span class="setlist-meta">' + esc(meta) + "</span>" : "") + "</span>" +
+      '<span class="setlist-side">' +
+      (w.duration ? '<span class="setlist-dur">' + esc(w.duration) + "</span>" : "") +
+      '<span class="setlist-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span></button>';
   }
   function renderFilters(cats, prods) {
     var svcBox = $("#portfolioServiceFilters .portfolio-filter-links");
@@ -268,79 +471,18 @@
         }).join("");
     }
   }
-  /* One-embed rails (owner 2026-12-14): category panels scroll
-     vertically, Featured Portfolio scrolls sideways; both show
-     exactly one embed and snap per embed (CSS). Hint fades once
-     scrolled past 24px (old-UI behaviour). Keyboard: arrows/page
-     keys step one embed (mandatory snap would otherwise swallow
-     small arrow scrolls). Wheel: vertical rail chains to the page
-     at its ends; horizontal rail converts vertical wheel to
-     sideways scroll while it can move, then chains to the page , 
-     no scroll trap either way. Touch swipes natively. */
-  function bindRail(rail) {
-    if (rail.dataset.railBound) return;
-    rail.dataset.railBound = "1";
-    var horizontal = rail.classList.contains("featured-grid");
-    function pos() { return horizontal ? rail.scrollLeft : rail.scrollTop; }
-    function step() {
-      var card = rail.firstElementChild;
-      if (!card) return 0;
-      var gap = parseFloat(getComputedStyle(rail).gap) || 0;
-      return (horizontal ? card.offsetWidth : card.offsetHeight) + gap;
-    }
-    function go(dir) {
-      var opts = { behavior: "smooth" };
-      if (horizontal) opts.left = pos() + dir * step(); else opts.top = pos() + dir * step();
-      rail.scrollTo(opts);
-    }
-    rail.addEventListener("scroll", function () {
-      var hint = rail.parentElement.querySelector(".wscroll-hint");
-      if (hint) hint.classList.toggle("is-hidden", pos() > 24);
-    }, { passive: true });
-    rail.addEventListener("keydown", function (e) {
-      var next = horizontal ? ["ArrowRight", "PageDown"] : ["ArrowDown", "PageDown"];
-      var prev = horizontal ? ["ArrowLeft", "PageUp"] : ["ArrowUp", "PageUp"];
-      if (next.indexOf(e.key) > -1) { e.preventDefault(); go(1); }
-      else if (prev.indexOf(e.key) > -1) { e.preventDefault(); go(-1); }
-      else if (e.key === "Home") { e.preventDefault(); rail.scrollTo(horizontal ? { left: 0, behavior: "smooth" } : { top: 0, behavior: "smooth" }); }
-      else if (e.key === "End") { e.preventDefault(); rail.scrollTo(horizontal ? { left: rail.scrollWidth, behavior: "smooth" } : { top: rail.scrollHeight, behavior: "smooth" }); }
-    });
-    rail.addEventListener("wheel", function (e) {
-      var delta = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? rail.clientHeight : 1);
-      if (horizontal) {
-        if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; /* native sideways */
-        var canMove = (delta > 0 && rail.scrollLeft + rail.clientWidth < rail.scrollWidth - 1) ||
-                      (delta < 0 && rail.scrollLeft > 0);
-        e.preventDefault();
-        if (canMove) { rail.scrollLeft += delta; return; }
-      } else {
-        var atTop = rail.scrollTop <= 0 && delta < 0;
-        var atBottom = rail.scrollTop + rail.clientHeight >= rail.scrollHeight - 1 && delta > 0;
-        if (!atTop && !atBottom) return;
-        e.preventDefault();
-      }
-      var lenis = window.__perivelleLenis;
-      if (lenis && lenis.scrollTo) lenis.scrollTo(window.scrollY + delta, { duration: 0.6 });
-      else window.scrollBy(0, delta);
-    }, { passive: false });
-  }
-  /* Works filter FLIP (motion phase 4, research 2026-12-15):
-     filter click fades the old catalogue out (170ms), re-renders,
-     then persisting panels/cards FLIP from their old rect to the
-     new one (450ms expo) while entering ones fade+rise with a
-     70ms stagger. Featured embed panel is untouched. Reduced
-     motion / no WAAPI: instant render, exactly as before. Rapid
-     clicks queue the latest render against the original rects. */
-  var flipTimer = 0, flipQueued = null;
-  function reducedMotion() {
-    return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  }
+  /* Filter FLIP: rows/chapters persist by key and glide from their
+     old rect (450ms expo), entering ones fade+rise stagger 70ms.
+     The stage (and any playing iframe) is outside the list and is
+     never re-created. Reduced motion / no WAAPI: instant. */
   function captureFlip(box) {
     var map = {};
     $$("[data-flip-key]", box).forEach(function (el) {
       var r = el.getBoundingClientRect();
       if (r.width && r.height) map[el.dataset.flipKey] = r;
     });
+    setlist.anims.forEach(function (a) { try { a.cancel(); } catch (e) {} });
+    setlist.anims = [];
     return map;
   }
   function playFlip(box, first) {
@@ -348,125 +490,61 @@
     $$("[data-flip-key]", box).forEach(function (el) {
       var last = el.getBoundingClientRect();
       if (!last.width || !last.height) return;
-      var prev = first[el.dataset.flipKey], anim;
-      /* a card inside a persisting/entering panel is carried by the
-         panel's own FLIP/enter; animating both would double-move */
-      var host = el.closest ? el.closest(".wgroup") : null;
-      if (host && host !== el) {
-        var hostPrev = first[host.dataset.flipKey];
-        if (prev && hostPrev) return;
-        if (!prev && !hostPrev) return;
-      }
-      el.classList.add("flip-moving");
+      var prev = first[el.dataset.flipKey], anim = null;
+      var host = el.closest ? el.closest(".setlist-chapter") : null;
+      if (host && host !== el && !!prev === !!first[host.dataset.flipKey]) return;
       if (prev) {
         var dx = prev.left - last.left, dy = prev.top - last.top;
-        var sx = Math.min(1.08, Math.max(.92, prev.width / last.width));
-        var sy = Math.min(1.08, Math.max(.92, prev.height / last.height));
-        if (!dx && !dy && sx === 1 && sy === 1) { el.classList.remove("flip-moving"); return; }
+        if (!dx && !dy) return;
         anim = el.animate([
-          { transform: "translate(" + dx + "px," + dy + "px) scale(" + sx + "," + sy + ")", opacity: .55 },
+          { transform: "translate(" + dx + "px," + dy + "px)", opacity: .55 },
           { transform: "none", opacity: 1 }
         ], { duration: 450, easing: "cubic-bezier(.16,1,.3,1)" });
       } else {
         anim = el.animate([
-          { transform: "translateY(14px) scale(.98)", opacity: 0 },
+          { transform: "translateY(14px)", opacity: 0 },
           { transform: "none", opacity: 1 }
         ], { duration: 450, delay: Math.min(enter++, 6) * 70,
              easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
       }
-      var done = function () { el.classList.remove("flip-moving"); };
-      if (anim && anim.finished && anim.finished.then) anim.finished.then(done, done);
-      else setTimeout(done, 700);
+      if (anim) setlist.anims.push(anim);
     });
   }
   function renderCatalog(works, animate) {
     var box = $("[data-catalog]"); if (!box) return;
-    if (!animate || reducedMotion() || !box.animate ||
-        !box.querySelector("[data-flip-key]")) {
-      flipQueued = null;
-      renderCatalogNow(works);
-      return;
-    }
-    if (flipTimer) { flipQueued = works; return; }
-    var first = captureFlip(box);
+    bindSetlist();
+    var canFlip = animate && !reducedMotion() && box.animate &&
+      box.querySelector("[data-flip-key]");
+    var first = canFlip ? captureFlip(box) : null;
     var active = document.activeElement;
     var focusSel = active && active.hasAttribute && active.hasAttribute("data-filter-service")
       ? '[data-filter-service="' + active.dataset.filterService + '"]'
       : active && active.hasAttribute && active.hasAttribute("data-filter-creator")
         ? '[data-filter-creator="' + active.dataset.filterCreator + '"]' : "";
-    box.classList.add("works-exiting");
-    flipTimer = setTimeout(function () {
-      flipTimer = 0;
-      var latest = flipQueued || works; flipQueued = null;
-      box.classList.remove("works-exiting");
-      renderCatalogNow(latest);
-      playFlip(box, first);
-      /* chips are re-created by renderFilters; give focus back */
-      if (focusSel) {
-        var chip = $(focusSel);
-        if (chip) chip.focus({ preventScroll: true });
-      }
-    }, 170);
+    renderCatalogNow(works);
+    if (first) playFlip(box, first);
+    if (focusSel) {
+      var chip = $(focusSel);
+      if (chip) chip.focus({ preventScroll: true });
+    }
   }
-  function renderCatalogNow(works) {
+  function renderCatalogNow(worksAll) {
     var box = $("[data-catalog]"); if (!box) return;
-    /* owner 2026-12-14: "work yang tidak embed dihidden saja,nanti
-       setelah diberi embed baru muncul", works without a valid
-       YouTube/Vimeo embed are hidden entirely from the category
-       panels and Featured Portfolio; adding an embed in the CMS
-       makes them appear automatically. Categories left with only
-       non-embed works keep their panel with the honest empty state.
-       Home Selected Works storyboard is untouched. */
-    works = works.filter(function (w) { return !!embedUrl(w.video); });
+    /* embed-only preserved: non-embed works hidden until CMS embed */
+    var works = worksAll.filter(function (w) { return !!embedUrl(w.video); });
+    setlist.works = works;
     var cats = categories(), prods = producers();
     renderFilters(cats, prods);
     var label = $("#worksCollectionsLabel");
     if (label && cats.length) {
       label.textContent = "01–" + ("0" + cats.length).slice(-2) + " / COLLECTIONS";
     }
-    /* featured portfolio block (live function) */
-    var featSection = $("#featuredPortfolio"), featGrid = $("#featuredPortfolioGrid");
-    var featured = works.filter(function (w) { return w.featured; });
-    if (featSection && featGrid) {
-      featSection.hidden = !featured.length;
-      featGrid.innerHTML = featured.map(function (w, i) {
-        /* owner 2026-12-14 (superseding): featured card is the
-           embed/cover frame only, same as category cards */
-        return '<article class="featured-card panel" aria-label="' + esc(w.title) + '">' +
-          cardMedia(w, i, "film") + "</article>";
-      }).join("");
-      /* owner 2026-12-14: "kalau yang Featured Portfolio scroll
-         kesamping saja", one embed visible, scroll sideways for
-         the next. Multi-embed rail is a keyboard-focusable region
-         with a sideways hint; single featured needs neither. */
-      var featScrollable = featured.length > 1;
-      if (featScrollable) {
-        featGrid.setAttribute("data-scroll-rail", "");
-        featGrid.setAttribute("tabindex", "0");
-        featGrid.setAttribute("role", "region");
-        featGrid.setAttribute("data-lenis-prevent", "");
-        featGrid.setAttribute("aria-label", "Featured works, scroll sideways");
-      } else {
-        ["data-scroll-rail", "tabindex", "role", "data-lenis-prevent", "aria-label"]
-          .forEach(function (a) { featGrid.removeAttribute(a); });
-      }
-      var featHint = featSection.querySelector(".wscroll-hint");
-      if (featScrollable && !featHint) {
-        featHint = document.createElement("div");
-        featHint.className = "wscroll-hint";
-        featHint.setAttribute("aria-hidden", "true");
-        featHint.innerHTML = '<span class="wscroll-hint-icon">→</span><span>Scroll sideways</span>';
-        featSection.appendChild(featHint);
-      } else if (!featScrollable && featHint) {
-        featHint.remove();
-      }
-      if (featScrollable) bindRail(featGrid);
-    }
     var visible = works.filter(function (w) {
       if (filters.service && String(w.catId) !== filters.service) return false;
       if (filters.creator && !w.credits.some(function (c) { return String(c.id) === filters.creator; })) return false;
       return true;
     });
+    setlist.visible = visible;
     var emptyBox = $("#portfolioProducerEmpty");
     if (emptyBox) {
       var showEmpty = !visible.length && (filters.service || filters.creator);
@@ -477,52 +555,46 @@
         $("#portfolioProducerEmptyText").textContent = "Credits will appear here as new works are released.";
       }
     }
-    if (!works.length) {
-      box.innerHTML = '<p class="wempty">The catalogue is being updated. Check back soon, or <a href="#commission-request" data-drawer-open>commission the first frame</a>.</p>';
+    var stageWrap = $(".setlist-stage-wrap");
+    if (!works.length || !visible.length) {
+      stopPlayer();
+      setlist.activeId = "";
+      if (stageWrap) stageWrap.hidden = true;
+      box.innerHTML = !works.length
+        ? '<p class="wempty">The catalogue is being updated. Check back soon, or <a href="#commission-request" data-drawer-open>commission the first frame</a>.</p>'
+        : '<p class="wempty">No works match this filter yet.</p>';
       return;
     }
-    /* One-embed category panel (owner 2026-12-14): rail shows
-       exactly one embed, scroll vertically for the next (CSS snap).
-       Multi-card rails are keyboard-focusable regions with
-       data-lenis-prevent plus the "Scroll to explore" hint. */
-    function groupPanel(title, note, num, cardsHtml, count, key) {
-      var scrollable = count > 1;
-      return '<section class="wgroup panel" data-flip-key="group:' + esc(key) + '"><h3 class="wgroup-title">' + esc(title) +
-        '<span class="wgroup-no">' + num + " / COLLECTION</span></h3>" +
-        (note ? '<p class="wgroup-note">' + esc(note) + "</p>" : "") +
-        '<div class="wgroup-cards"' +
-        (scrollable
-          ? ' data-scroll-rail tabindex="0" role="region" data-lenis-prevent' +
-            ' aria-label="' + esc(title) + ' works, scrollable list"'
-          : "") +
-        ">" + cardsHtml + "</div>" +
-        (scrollable
-          ? '<div class="wscroll-hint" aria-hidden="true">' +
-            '<span class="wscroll-hint-icon">↓</span><span>Scroll to explore</span></div>'
-          : "") +
-        "</section>";
+    if (stageWrap) stageWrap.hidden = false;
+    var n = 0, chapters = [];
+    function chapter(title, note, num, inCat, key) {
+      if (!inCat.length) return;
+      chapters.push('<section class="setlist-chapter" data-flip-key="group:' + esc(key) + '">' +
+        '<h3 class="setlist-chapter-title"><span class="setlist-chapter-no">' + num + "</span> " +
+        esc(title) + "</h3>" +
+        '<p class="setlist-chapter-note">' +
+        esc([note, inCat.length + (inCat.length > 1 ? " tracks" : " track")]
+          .filter(Boolean).join(" · ").toUpperCase()) + "</p>" +
+        inCat.map(function (w) { return trackRow(w, ++n); }).join("") + "</section>");
     }
-    var groups = [];
     cats.forEach(function (cat, i) {
-      if (filters.service && String(cat.id) !== filters.service) return;
-      var inCat = visible.filter(function (w) { return String(w.catId) === String(cat.id); });
-      var note = CHAPTER_NOTES[cat.name.toLowerCase()] || "";
-      var cards = inCat.length ? inCat.map(workCard).join("")
-        : '<p class="wempty">No showcase work in this collection yet' +
-          (cat.name.toLowerCase() === "sound alerts" ? ", the free alerts on the freebies shelf are the place to hear one" : "") +
-          ". New works land here as they are released.</p>";
-      groups.push(groupPanel(cat.name, note, ("0" + (i + 1)).slice(-2), cards, inCat.length, cat.id));
+      chapter(cat.name, CHAPTER_NOTES[cat.name.toLowerCase()] || "",
+        ("0" + (i + 1)).slice(-2),
+        visible.filter(function (w) { return String(w.catId) === String(cat.id); }), cat.id);
     });
-    /* works whose category is not in the category list still show */
     var known = {}; cats.forEach(function (c) { known[String(c.id)] = true; });
-    var orphans = visible.filter(function (w) { return !known[String(w.catId)]; });
-    if (orphans.length && !filters.service) {
-      groups.push(groupPanel("More Works", "", "✦", orphans.map(workCard).join(""), orphans.length, "more"));
-    }
-    box.innerHTML = groups.length
-      ? '<div class="wcategory-list">' + groups.join("") + "</div>"
-      : '<p class="wempty">No works match this filter yet.</p>';
-    box.querySelectorAll("[data-scroll-rail]").forEach(bindRail);
+    chapter("More Works", "", "✦",
+      visible.filter(function (w) { return !known[String(w.catId)]; }), "more");
+    box.innerHTML = chapters.join("");
+    /* active: keep current if still visible, else featured, else first.
+       A playing track filtered out stops; one still visible keeps
+       its iframe untouched in the persistent stage. */
+    var keep = visible.filter(function (w) { return String(w.id) === setlist.activeId; })[0];
+    var next = keep || visible.filter(function (w) { return w.featured; })[0] || visible[0];
+    if (setlist.playingId &&
+        !visible.some(function (w) { return String(w.id) === setlist.playingId; })) stopPlayer();
+    activate(next, true);
+    observeSpy(box);
   }
   function applyHashFilters() {
     var raw = (location.hash || "").slice(1);
