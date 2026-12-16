@@ -696,6 +696,31 @@ input,select{min-height:44px}
 tr.order-row.is-flash td{background:color-mix(in srgb,var(--pink) 22%,transparent)}
 @media(max-width:760px){.cmd-overlay{padding-top:6vh}.today-item{align-items:flex-start}.cmd-open kbd{display:none}}
 @media(prefers-reduced-motion:reduce){.content>section:not(.hidden),.cmd-box{animation:none}.today-item{transition:none}.today-item:hover{transform:none}}
+.media-toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.media-toolbar input[type=search]{flex:1 1 220px;min-height:44px}
+.media-chips{display:flex;gap:6px;flex-wrap:wrap}
+.media-chip{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface2);color:var(--muted);font:650 .8rem Inter,system-ui,sans-serif;cursor:pointer}
+.media-chip[aria-pressed=true]{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 45%,transparent),color-mix(in srgb,var(--pink) 30%,transparent));color:var(--ink);border-color:var(--accent)}
+.media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.media-card{border:1px solid var(--line);border-radius:14px;background:var(--surface2);overflow:hidden;display:flex;flex-direction:column}
+.media-thumb{height:118px;display:grid;place-items:center;background:repeating-conic-gradient(color-mix(in srgb,var(--surface2) 70%,transparent) 0% 25%,transparent 0% 50%) 0 0/18px 18px;font-size:2rem;color:var(--accent)}
+.media-thumb img{width:100%;height:118px;object-fit:cover}
+.media-body{padding:10px 12px;display:grid;gap:5px;flex:1}
+.media-name{font:700 .84rem/1.35 Sora,Inter,sans-serif;overflow-wrap:anywhere}
+.media-meta{font-size:.72rem;color:var(--muted);overflow-wrap:anywhere}
+.media-used{font-size:.74rem;color:var(--muted);line-height:1.45}
+.media-used b{color:var(--accent)}
+.media-actions{display:flex;gap:8px;padding:0 12px 12px}
+.media-actions .btn{min-height:44px;flex:1}
+.media-scope{font-size:.78rem;color:var(--muted);line-height:1.55;margin:10px 0 0}
+.media-upload{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:999px;background:var(--accent);color:#21172e;font-size:.82rem;font-weight:750;cursor:pointer}
+.media-pick-btn{min-height:44px;margin-top:8px}
+.media-overlay{position:fixed;inset:0;z-index:130;background:#0a0618b8;display:grid;justify-items:center;align-items:start;padding:8vh 16px 16px}
+.media-overlay[hidden]{display:none}
+.media-box{width:min(760px,100%);max-height:84vh;overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:0 28px 80px #08061099;padding:18px;animation:pv-rise .18s ease}
+.media-box .media-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+@media(max-width:560px){.media-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.media-toolbar .media-upload{flex:1;justify-content:center}}
+@media(prefers-reduced-motion:reduce){.media-box{animation:none}}
 @media(max-width:560px){.status-preview{padding:18px 10px}.status-preview .pv-line{font-size:12.5px}.status-preview .pv-label{font-size:9px}#linksPanel .save-row .btn,#commissionStatusPanel .save-row .btn{flex:1;min-height:44px}.site-dirty{flex-basis:100%}}
 </style><link rel="icon" type="image/jpeg" href="/assets/illustrations/perivellelogo.jpg">
 <link rel="apple-touch-icon" href="/assets/illustrations/perivellelogo.jpg">
@@ -711,6 +736,7 @@ tr.order-row.is-flash td{background:color-mix(in srgb,var(--pink) 22%,transparen
 <button class="side-item" data-tab="cms" aria-selected="false"><span class="side-ico">▤</span>Works &amp; Services</button>
 <button class="side-item" data-tab="freebies" aria-selected="false"><span class="side-ico">↓</span>Freebies</button>
 <button class="side-item" data-tab="audio" aria-selected="false"><span class="side-ico">▶</span>Audio Player</button>
+<button class="side-item" data-tab="media" aria-selected="false"><span class="side-ico">▦</span>Media Library</button>
 </div><div class="side-group">SITE</div><div class="side-nav">
 <button class="side-item" data-tab="identity" aria-selected="false"><span class="side-ico">✦</span>Site Identity</button>
 <button class="side-item" data-tab="status" aria-selected="false"><span class="side-ico">●</span>Commission Status</button>
@@ -790,10 +816,15 @@ tr.order-row.is-flash td{background:color-mix(in srgb,var(--pink) 22%,transparen
  <div class="save-row audio-actions sticky-save-bar" id="audioSaveBar"><span class="dirty-state" id="audioDirty" role="status">No unsaved changes</span><button type="button" class="btn alt" id="addAudioTrack">+ Add track</button><button type="button" class="btn" id="saveAudioPlayer">Save audio player</button></div>
  <p class="hint">Up to 12 tracks. Supported formats: MP3, WAV, OGG, and M4A · Maximum 50 MB per file. On upload, each track is analysed and given its own playback gain to bring average loudness closer to a shared -18 dBFS RMS target, with a -1 dBFS peak ceiling. This is an RMS-based estimate, not certified LUFS mastering. Existing external audio URLs without analysis keep their original gain.</p>
  </section>
+<section id="mediaPanel" class="panel hidden"><h2>Media Library</h2><p>Every cover, portrait, icon and audio file your content already points at — in one place. Pick a file into any cover or audio field, or upload a new one and pick it next.</p>
+<div class="media-toolbar"><input type="search" id="mediaSearch" placeholder="Search file name, bucket, or where it is used…" aria-label="Search media"><div class="media-chips" role="group" aria-label="Media type filter"><button type="button" class="media-chip" data-media-filter="all" aria-pressed="true">All</button><button type="button" class="media-chip" data-media-filter="image" aria-pressed="false">Images</button><button type="button" class="media-chip" data-media-filter="audio" aria-pressed="false">Audio</button></div><label class="media-upload" for="mediaUploadInput">Upload image or MP3</label><input class="hidden" type="file" id="mediaUploadInput" accept="image/jpeg,image/png,image/webp,image/avif,.mp3,audio/mpeg"></div>
+<p class="media-scope" id="mediaCount" role="status"></p>
+<div class="media-grid" id="mediaGrid"></div>
+<p class="media-scope">Honest scope: this lists files referenced by loaded CMS records and settings, plus files you upload here in this session. Files sitting in Storage that nothing references are not listed — there is no bucket-listing endpoint, and browsing here never moves or deletes anything. Deleting stays where it already was: staged freebie cleanup and replaced-file cleanup on save. An uploaded file is only live once you pick it into a field and save that page.</p></section>
 <section id="commissionStatusPanel" class="panel hidden"><h2>Public commission status</h2><p>Control the commission availability shown on the public Home page. The preview below mirrors the hero panel exactly, including its fallback text when a field is empty.</p><div class="settings-grid"><div><label for="commissionAvailability">Availability</label><select id="commissionAvailability"><option>Open</option><option>Limited slots</option><option>Waitlist</option><option>Closed</option></select></div><div><label for="commissionBatch">Current batch</label><input id="commissionBatch" maxlength="60" placeholder="e.g. November batch"></div><div><label for="commissionSlots">Available slots / note</label><input id="commissionSlots" maxlength="80" placeholder="e.g. 2 slots available"></div></div><div class="status-preview-wrap"><p class="status-preview-cap"><span><b>Live preview</b> — public Home hero panel</span><span>Updates as you type; nothing is live until you save.</span></p><div class="status-preview" id="statusPreview" data-status="open" aria-label="Preview of the public commission status panel"><div class="pv-panel"><span class="pv-label">COMMISSION AVAILABILITY</span><p class="pv-line"><span class="pv-dot" aria-hidden="true"></span> <span id="pvAvailability">Open</span> · <span id="pvBatch">Batch details will appear here</span> · <span id="pvSlots">Check back for available slots</span></p></div></div></div><div class="save-row"><span class="site-dirty" id="statusDirty" role="status">No unsaved changes</span><button class="btn" id="saveCommissionStatus">Save commission status</button></div></section>
 <section id="identityPanel" class="panel hidden"><h2>Site identity</h2><p>The words and images visitors see: brand, headings, descriptions, call-to-action, and icons. Pick a group, edit, then save. The hero banner is not editable here.</p><div id="identityFields"></div></section>
 <section id="linksPanel" class="panel hidden"><h2>Studio links</h2><p>Manage public contact and social destinations. Discord, VGen, email, Twitter / X, and custom links appear in the public Contact menu.</p><div class="settings-grid"><div><label for="discordLink">Discord invite / contact URL</label><input id="discordLink" placeholder="https://discord.gg/..."><span class="link-where">Shown in the public Contact menu.</span></div><div><label for="portfolioLink">Portfolio URL<span class="link-hidden-badge">Not shown publicly</span></label><input id="portfolioLink" placeholder="https://..."><span class="link-where">Stored only — not shown on the public site currently. Saving it changes nothing visitors see.</span></div><div><label for="youtubeLink">YouTube URL<span class="link-hidden-badge">Not shown publicly</span></label><input id="youtubeLink" placeholder="https://youtube.com/..."><span class="link-where">Stored only — not shown on the public site currently. To show it, add it as a custom link below.</span></div><div><label for="vgenLink">VGen URL</label><input id="vgenLink" placeholder="https://vgen.co/..."><span class="link-where">Shown in the public Contact menu when filled.</span></div><div><label for="emailLink">Contact email</label><input id="emailLink" type="email" placeholder="hello@example.com"><span class="link-where">Shown in the public Contact menu.</span></div><div><label for="twitterLink">Twitter / X URL</label><input id="twitterLink" placeholder="https://x.com/yourstudio"><span class="link-where">Shown in the public Contact menu.</span></div></div><div class="custom-links"><div class="custom-links-head"><div><h3>More social / custom links <span class="custom-count" id="customLinksCount">0 / 12</span></h3><p>Add up to 12 extra links, for example Instagram, TikTok, or SoundCloud. They appear in the public Contact menu in this order, after Email.</p></div><button type="button" class="btn alt" id="addCustomLink">+ Add link</button></div><div id="customLinkRows"></div><p class="custom-links-empty" id="customLinksEmpty">No extra links yet.</p></div><div class="save-row"><span class="site-dirty" id="linksDirty" role="status">No unsaved changes</span><button class="btn" id="saveLinks">Save links</button></div></section>
-</div><p class="message sr-only" id="globalMessage" role="status" aria-live="polite"></p></main></div><div id="toastStack" aria-live="polite"></div><div class="cmd-overlay" id="cmdOverlay" hidden><div class="cmd-box" role="dialog" aria-modal="true" aria-label="Search and jump to"><input id="cmdInput" type="search" placeholder="Jump to a page, order, work, freebie, or setting…" aria-label="Search and jump to" autocomplete="off"><div class="cmd-results" id="cmdResults" role="listbox" aria-label="Search results"></div><div class="cmd-foot">↑↓ move · Enter open · Esc close · Searches loaded data only (orders: 200 newest at most).</div></div></div>
+</div><p class="message sr-only" id="globalMessage" role="status" aria-live="polite"></p></main></div><div id="toastStack" aria-live="polite"></div><div class="media-overlay" id="mediaOverlay" hidden><div class="media-box" role="dialog" aria-modal="true" aria-label="Pick from Media Library"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><h3 style="margin:0">Pick from Media Library</h3><button type="button" class="btn alt" id="mediaPickerClose">Close</button></div><p class="media-scope" id="mediaPickerScope"></p><div class="media-toolbar"><input type="search" id="mediaPickerSearch" placeholder="Search media…" aria-label="Search media to pick"></div><div class="media-grid" id="mediaPickerGrid"></div></div></div><div class="cmd-overlay" id="cmdOverlay" hidden><div class="cmd-box" role="dialog" aria-modal="true" aria-label="Search and jump to"><input id="cmdInput" type="search" placeholder="Jump to a page, order, work, freebie, or setting…" aria-label="Search and jump to" autocomplete="off"><div class="cmd-results" id="cmdResults" role="listbox" aria-label="Search results"></div><div class="cmd-foot">↑↓ move · Enter open · Esc close · Searches loaded data only (orders: 200 newest at most).</div></div></div>
 <script>
 const $=s=>document.querySelector(s);let orders=[],settings={},toastTimer;const collapsedOrders=new Set(),knownOrderIds=new Set();let lastToast={msg:"",at:0};function showToast(message,type){const now=Date.now();if(message===lastToast.msg&&now-lastToast.at<800)return;lastToast={msg:message,at:now};const stack=$("#toastStack");if(!stack)return;const el=document.createElement("div");el.className="toast-item"+(type==="error"?" is-error":"");el.setAttribute("role","status");const icon=document.createElement("span");icon.className="toast-icon";icon.textContent=type==="error"?"!":"✓";const text=document.createElement("span");text.textContent=message;el.append(icon,text);stack.appendChild(el);requestAnimationFrame(()=>el.classList.add("show"));setTimeout(()=>{el.classList.remove("show");setTimeout(()=>el.remove(),250)},type==="error"?5200:3400)}
 function notifyFromGlobal(){const el=$("#globalMessage");if(!el)return;new MutationObserver(()=>{const msg=el.textContent.trim();if(!msg)return;const ok=/saved|copied|uploaded|discarded|updated|deleted/i.test(msg);const busy=/uploading|signing/i.test(msg);showToast(msg,ok||busy?undefined:"error")}).observe(el,{childList:true,characterData:true,subtree:true})}const statuses=["Awaiting Review","Quotation Sent","Awaiting Payment","In Production","Revision","Completed","On Hold","Cancelled","Waiting for client response","Demo ready — Awaiting feedback","Preparing final delivery"];const paymentStatuses=["Unpaid","Partially paid","Paid","Refunded"];
@@ -806,7 +837,7 @@ async function init(){setupPanelMinimize();try{const a=await api("/api/admin-aut
 $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();$("#loginButton").disabled=true;$("#loginMessage").textContent="Signing in…";try{await api("/api/admin-auth",{method:"POST",body:JSON.stringify({password:$("#password").value})});$("#password").value="";showAuth(false);await load()}catch(err){$("#loginMessage").textContent=err.message}finally{$("#loginButton").disabled=false}});
 async function signOut(){try{await api("/api/admin-auth?action=logout",{method:"POST",body:JSON.stringify({action:"logout"})})}finally{showAuth(true)}}$("#logoutTop").addEventListener("click",signOut);
 function setLoading(on){const dash=$("#dashboard");if(!dash)return;dash.setAttribute("aria-busy",String(on));let sk=$("#pvSkeleton");if(on&&!sk){sk=document.createElement("div");sk.id="pvSkeleton";sk.className="pv-skeleton";sk.setAttribute("role","status");sk.innerHTML="<p>Loading admin data\u2026</p><div class=\"pv-skel-row\"></div><div class=\"pv-skel-row\"></div><div class=\"pv-skel-row short\"></div>";const c=dash.querySelector(".content");if(c)c.prepend(sk)}if(!on&&sk)sk.remove()}
-async function load(){setLoading(true);try{const d=await api("/api/admin-data");orders=d.orders||[];orders.forEach(o=>{if(!knownOrderIds.has(o.request_id)){collapsedOrders.add(o.request_id);knownOrderIds.add(o.request_id)}});settings=d.settings||{};orderDrafts.clear();suppressDraftCapture=true;renderStats();renderOrders();renderFreebies();renderLinks();renderCommissionStatus();renderIdentity();renderAudioTracks();showPage(pageFromHash());document.dispatchEvent(new Event("admin-dashboard-loaded"))}finally{setLoading(false)}}
+async function load(){setLoading(true);try{const d=await api("/api/admin-data");orders=d.orders||[];orders.forEach(o=>{if(!knownOrderIds.has(o.request_id)){collapsedOrders.add(o.request_id);knownOrderIds.add(o.request_id)}});settings=d.settings||{};orderDrafts.clear();suppressDraftCapture=true;renderStats();renderOrders();renderFreebies();renderLinks();renderCommissionStatus();renderIdentity();renderAudioTracks();renderMedia();showPage(pageFromHash());document.dispatchEvent(new Event("admin-dashboard-loaded"))}finally{setLoading(false)}}
 function renderStats(){const review=orders.filter(o=>o.status==="Awaiting Review").length,inProgress=orders.filter(o=>ACTIVE_STATUSES.includes(o.status)).length,done=orders.filter(o=>o.status==="Completed").length,cancelled=orders.filter(o=>o.status==="Cancelled").length,overdue=orders.filter(o=>isOverdue(o)).length;$("#statTotal").textContent=orders.length;$("#statTotalLabel").textContent=cancelled?("Total requests · includes "+cancelled+" cancelled"):"Total requests";$("#statReview").textContent=review;$("#statProduction").textContent=inProgress;$("#statDone").textContent=done;$("#statOverdue").textContent=overdue;$("#statReview").closest(".stat").classList.toggle("is-zero",review===0);$("#statProduction").closest(".stat").classList.toggle("is-zero",inProgress===0);$("#statDone").closest(".stat").classList.toggle("is-zero",done===0);$("#statOverdue").closest(".stat").classList.toggle("is-zero",overdue===0);const badge=$("#ordersBadge");if(badge){badge.textContent=review;badge.hidden=!review}const cap=$("#overviewCapNote");if(cap){cap.textContent=orders.length>=200?"Showing the 200 newest requests — older requests are not counted in these figures.":"Figures cover the "+orders.length+" loaded requests (the API returns the 200 newest at most).";cap.classList.toggle("is-capped",orders.length>=200)}const cs=settings.commission_status||{};$("#ovStatusValue").textContent="Commissions: "+(cs.status||"Open");$("#ovStatusDetail").textContent=[cs.batch,cs.slots].filter(Boolean).join(" · ")||"Shown on the public Home page.";$("#ovStatusDot").dataset.s=cs.status||"Open";renderAnalytics();renderToday()}
 function renderAnalytics(){const total=orders.length,completed=orders.filter(o=>o.status==="Completed").length,active=orders.filter(o=>!["Completed","Cancelled"].includes(o.status)).length,rate=total?Math.round(completed/total*100):0;const revenue=orders.reduce((sum,o)=>{if(payStatus(o)==="Paid"){const v=parseUsd(o.quoted_price);return v!=null?sum+v:sum}return sum},0),outstanding=orders.reduce((sum,o)=>{if(payStatus(o)==="Unpaid"){const v=parseUsd(o.quoted_price);return v!=null?sum+v:sum}return sum},0),unpaidCount=orders.filter(o=>["Unpaid","Partially paid"].includes(payStatus(o))).length,revenueCells='<div class="stat"><b>'+fmtMoney(revenue)+'</b><span>Total revenue</span><small class="stat-def">Quoted USD, Paid orders only.</small></div><div class="stat"><b>'+fmtMoney(outstanding)+'</b><span>Outstanding</span><small class="stat-def">Quoted USD, Unpaid orders only.</small></div><div class="stat"><b>'+unpaidCount+'</b><span>Unpaid orders</span><small class="stat-def">Unpaid + Partially paid count; partial amounts are not split.</small></div>',revenueNote=total?'':'<p class="hint">No orders yet — revenue will appear here.</p>';const serviceMap={};orders.forEach(o=>{const name=o.brief?.type||"Unspecified";serviceMap[name]=(serviceMap[name]||0)+1});const services=Object.entries(serviceMap).sort((a,b)=>b[1]-a[1]).slice(0,6);const now=new Date(),months=Array.from({length:6},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-5+i,1);return {label:d.toLocaleDateString("en",{month:"short"}),count:orders.filter(o=>{const x=new Date(o.created_at);return x.getFullYear()===d.getFullYear()&&x.getMonth()===d.getMonth()}).length}});const max=Math.max(1,...months.map(m=>m.count));$("#analyticsContent").innerHTML='<div class="ov-strip"><div class="stat"><b>'+active+'</b><span>Active requests</span><small class="stat-def">Not completed or cancelled; incl. awaiting review. Wider than In progress above.</small></div><div class="stat"><b>'+rate+'%</b><span>Completion rate</span><small class="stat-def">Done ÷ total loaded, incl. cancelled in the total.</small></div>'+revenueCells+'</div>'+revenueNote+'<div class="settings-grid"><div class="panel" style="box-shadow:none"><h3>Requests · last 6 months</h3>'+months.map(m=>'<div style="display:grid;grid-template-columns:42px 1fr 28px;gap:9px;align-items:center;margin:12px 0"><span class="hint">'+m.label+'</span><div style="height:10px;border-radius:99px;background:#40364f;overflow:hidden"><div style="height:100%;width:'+(m.count/max*100)+'%;background:linear-gradient(90deg,#9875cf,#8eb9e5);border-radius:99px"></div></div><strong>'+m.count+'</strong></div>').join("")+'</div><div class="panel" style="box-shadow:none"><h3>Popular services</h3>'+(services.length?services.map(([name,count])=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)"><span>'+esc(name)+'</span><strong>'+count+'</strong></div>').join(""):'<p class="hint">No commission data yet.</p>')+'</div></div>'}
 function isOverdue(o){if(!o||!o.brief?.deadline||o.status==="Completed"||o.status==="Cancelled")return false;const d=new Date(o.brief.deadline);if(isNaN(d))return false;const today=new Date();today.setHours(0,0,0,0);return new Date(d.getFullYear(),d.getMonth(),d.getDate())<today}
@@ -1383,8 +1414,8 @@ async function saveSetting(key,value){
  $("#globalMessage").textContent=message;showToast(message);
  return result;
 }
-const PAGES={home:["homePanel","today"],orders:["ordersPanel","orders"],cms:["cmsPanel","cms"],freebies:["freebiesPanel","freebies"],audio:["audioPanel","audio"],status:["commissionStatusPanel","status"],identity:["identityPanel","identity"],links:["linksPanel","links"]};
-const HASH_PAGES={overview:"home",home:"home",today:"home",orders:"orders",cms:"cms",freebies:"freebies",audio:"audio",status:"status",identity:"identity",links:"links",settings:"status"};
+const PAGES={home:["homePanel","today"],orders:["ordersPanel","orders"],cms:["cmsPanel","cms"],freebies:["freebiesPanel","freebies"],audio:["audioPanel","audio"],media:["mediaPanel","media"],status:["commissionStatusPanel","status"],identity:["identityPanel","identity"],links:["linksPanel","links"]};
+const HASH_PAGES={overview:"home",home:"home",today:"home",orders:"orders",cms:"cms",freebies:"freebies",audio:"audio",media:"media",status:"status",identity:"identity",links:"links",settings:"status"};
 function pageFromHash(){return HASH_PAGES[(location.hash||"").replace("#","").toLowerCase()]||"home"}
 function showPage(key){if(!PAGES[key])key="home";document.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected",String(x.dataset.tab===key)));Object.entries(PAGES).forEach(([k,[panelId]])=>{const panel=document.getElementById(panelId);if(panel)panel.classList.toggle("hidden",k!==key)});if(typeof setNav==="function")setNav(false);else document.body.classList.remove("nav-open")}
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{const hash=PAGES[b.dataset.tab][1];if(location.hash==="#"+hash)showPage(b.dataset.tab);else location.hash=hash}));
@@ -1424,7 +1455,7 @@ function renderToday(){
  const shown=items.slice(0,15);
  list.innerHTML=shown.length?shown.map((it,i)=>'<button type="button" class="today-item" data-today-item="'+i+'"><span class="today-dot" data-tone="'+it.tone+'"></span><span><b>'+esc(it.title)+'</b><small>'+esc(it.sub)+'</small></span><span class="today-go">Open →</span></button>').join("")+(items.length>shown.length?'<p class="today-scope">+ '+(items.length-shown.length)+' more — open Orders or Works &amp; Services for the full list.</p>':""):'<div class="today-clear">Nothing needs you right now. New reviews, overdue work, drafts, and public-site gaps will land here.</div>';
 }
-document.addEventListener("admin-cms-loaded",()=>renderToday());
+document.addEventListener("admin-cms-loaded",()=>{renderToday();renderMedia()});
 document.addEventListener("click",e=>{
  const item=e.target.closest("[data-today-item]");if(item&&todayItems[Number(item.dataset.todayItem)]){todayItems[Number(item.dataset.todayItem)].go();return}
  const go=e.target.closest("[data-today-go]");if(go){gotoPage(go.dataset.todayGo);return}
@@ -1434,7 +1465,7 @@ document.addEventListener("click",e=>{
 let cmdItems=[],cmdActive=0,cmdReturnFocus=null;
 function cmdIndex(){
  const cms=cmsSnapshot();const out=[];
- [["Today","home","Needs attention inbox"],["Orders","orders","Commission requests"],["Works & Services","cms","Works, categories, services, packages, add-ons"],["Freebies","freebies","Free releases playlist"],["Audio Player","audio","Public player tracks"],["Site Identity","identity","Brand, headings, icons"],["Commission Status","status","Availability on Home"],["Studio Links","links","Contact menu destinations"]].forEach(([t,k,sub])=>out.push({group:"Pages",title:t,sub,kind:"Page",go:()=>gotoPage(k)}));
+ [["Today","home","Needs attention inbox"],["Orders","orders","Commission requests"],["Works & Services","cms","Works, categories, services, packages, add-ons"],["Freebies","freebies","Free releases playlist"],["Audio Player","audio","Public player tracks"],["Media Library","media","Covers, portraits, icons, audio files"],["Site Identity","identity","Brand, headings, icons"],["Commission Status","status","Availability on Home"],["Studio Links","links","Contact menu destinations"]].forEach(([t,k,sub])=>out.push({group:"Pages",title:t,sub,kind:"Page",go:()=>gotoPage(k)}));
  out.push({group:"Pages",title:"Legal & Forms",sub:"Terms of Service and commission form versions",kind:"Page",go:()=>gotoCms("tos_versions","",null)});
  orders.forEach(o=>out.push({group:"Orders",title:(o.brief?.name||"Client")+" — "+o.request_id,sub:[o.brief?.type,o.status].filter(Boolean).join(" · "),kind:"Order",go:()=>gotoOrder(o.request_id)}));
  (cms.works||[]).forEach((w,i)=>out.push({group:"Works",title:w.title||w.work_id,sub:[w.work_id,w.visibility].filter(Boolean).join(" · "),kind:"Work",go:()=>gotoCms("works",w.title||w.work_id,i)}));
@@ -1472,6 +1503,113 @@ document.addEventListener("keydown",e=>{
  else if(e.key==="ArrowUp"){e.preventDefault();cmdActive=Math.max(0,cmdActive-1);renderCmd()}
  else if(e.key==="Enter"){e.preventDefault();runCmd(cmdActive)}
 });
+
+/* Overhaul2 Phase 3 — Media Library over referenced files + session uploads.
+   No bucket-list endpoint exists in the frozen contracts, so the library is
+   derived client-side from loaded CMS/settings URLs. Browsing never moves or
+   deletes a file; picking returns the exact same URL value fields store today;
+   upload reuses the existing signed flows (image -> studio-assets portfolio,
+   MP3 -> audio-player). Delete is not offered here (report H: browse/pick/
+   upload only in v1). */
+let mediaFilter="all",mediaSessionUploads=[],mediaPickTarget=null,mediaPickType="all",mediaPickReturnFocus=null;
+function mediaBucketOf(url){const m=String(url||"").match(/\/storage\/v1\/object\/public\/([^/]+)\//);return m?decodeURIComponent(m[1]):"External"}
+function mediaNameOf(url){try{const p=new URL(url).pathname.split("/").filter(Boolean);return decodeURIComponent(p[p.length-1]||url)}catch(e){return String(url||"")}}
+function mediaTypeOf(url,fieldType){if(fieldType)return fieldType;return /\.(mp3|wav|ogg|m4a)(\?|$)/i.test(String(url))?"audio":"image"}
+function collectMedia(){
+ const map=new Map();
+ const add=(url,type,usedBy)=>{url=String(url||"").trim();if(!/^https?:\/\//i.test(url))return;
+  if(!map.has(url))map.set(url,{url,type:mediaTypeOf(url,type),bucket:mediaBucketOf(url),name:mediaNameOf(url),usedBy:[]});
+  const it=map.get(url);if(usedBy&&!it.usedBy.includes(usedBy))it.usedBy.push(usedBy)};
+ const cms=cmsSnapshot();
+ (cms.works||[]).forEach(w=>{add(w.cover_image_url,"image","Work cover · "+(w.title||w.work_id));add(w.audio_url,"audio","Work audio · "+(w.title||w.work_id))});
+ (cms.producers||[]).forEach(r=>{add(r.avatar_url,"image","Producer portrait · "+(r.display_name||r.producer_id));add(r.banner_url,"image","Producer banner · "+(r.display_name||r.producer_id))});
+ (cms.services||[]).forEach(r=>add(r.thumbnail_url,"image","Service thumbnail · "+(r.name||r.service_id)));
+ (Array.isArray(settings.freebies)?settings.freebies:[]).forEach(f=>{add(f.cover_url,"image","Freebie cover · "+(f.title||"Freebie"));add(f.download_url,"audio","Freebie download · "+(f.title||"Freebie"));add(f.preview_url,"audio","Freebie preview · "+(f.title||"Freebie"))});
+ ((settings.audio_player||{}).tracks||[]).forEach(t=>{add(t.cover,"image","Player cover · "+(t.title||"Track"));add(t.src,"audio","Player track · "+(t.title||"Track"))});
+ const identity=settings.site_identity||{};
+ Object.keys(identity).filter(k=>/_url$/.test(k)).forEach(k=>add(identity[k],"image","Site Identity · "+k.replace(/_url$/,"").replace(/_/g," ")));
+ mediaSessionUploads.forEach(u=>{add(u.url,u.type,"");const it=map.get(u.url);if(it&&!it.usedBy.length)it.session=true});
+ return [...map.values()].sort((a,b)=>(a.type===b.type?a.name.localeCompare(b.name):a.type==="image"?-1:1));
+}
+function mediaCardHtml(it,pick){
+ const thumb=it.type==="image"?'<img src="'+esc(it.url)+'" alt="" loading="lazy" onerror="this.remove()">':"♫";
+ const used=it.usedBy.length?'<span class="media-used"><b>Used by</b> '+esc(it.usedBy.join(" · "))+'</span>':'<span class="media-used">Not used yet — pick it into a field, then save that page.</span>';
+ const actions=pick?'<button type="button" class="btn" data-media-pick="'+esc(it.url)+'">Use this file</button>'
+  :'<button type="button" class="btn alt" data-media-copy="'+esc(it.url)+'">Copy URL</button><a class="btn alt" href="'+esc(it.url)+'" target="_blank" rel="noopener noreferrer">Open</a>';
+ return '<article class="media-card"><div class="media-thumb">'+thumb+'</div><div class="media-body"><span class="media-name">'+esc(it.name)+'</span><span class="media-meta">'+esc(it.bucket)+' · '+it.type+(it.session?" · uploaded this session":"")+'</span>'+used+'</div><div class="media-actions">'+actions+'</div></article>';
+}
+function filteredMedia(q,type){q=String(q||"").trim().toLowerCase();
+ return collectMedia().filter(it=>(type==="all"||it.type===type)&&(!q||(it.name+" "+it.bucket+" "+it.usedBy.join(" ")).toLowerCase().includes(q)))}
+function renderMedia(){
+ const grid=$("#mediaGrid");if(!grid)return;
+ const items=filteredMedia($("#mediaSearch")?$("#mediaSearch").value:"",mediaFilter);
+ grid.innerHTML=items.length?items.map(it=>mediaCardHtml(it,false)).join(""):'<div class="empty">No media matches. Upload a cover or MP3, or clear the search.</div>';
+ const count=$("#mediaCount");if(count)count.textContent=items.length+" file"+(items.length===1?"":"s")+" referenced by loaded content"+(mediaSessionUploads.length?" · "+mediaSessionUploads.length+" uploaded this session":"")+".";
+}
+function renderMediaPicker(){
+ const grid=$("#mediaPickerGrid");if(!grid)return;
+ const items=filteredMedia($("#mediaPickerSearch").value,mediaPickType);
+ grid.innerHTML=items.length?items.map(it=>mediaCardHtml(it,true)).join(""):'<div class="empty">No '+(mediaPickType==="all"?"media":mediaPickType+" files")+' yet. Upload one in the Media Library first.</div>';
+ $("#mediaPickerScope").textContent="Picking fills the field with the file URL — exactly what pasting or uploading there stores. Nothing is saved until you save the page.";
+}
+function openMediaPicker(input,type){
+ mediaPickTarget=input;mediaPickType=type||"all";mediaPickReturnFocus=document.activeElement;
+ $("#mediaPickerSearch").value="";renderMediaPicker();$("#mediaOverlay").hidden=false;$("#mediaPickerSearch").focus();
+}
+function closeMediaPicker(){$("#mediaOverlay").hidden=true;mediaPickTarget=null;if(mediaPickReturnFocus&&mediaPickReturnFocus.focus)mediaPickReturnFocus.focus()}
+$("#mediaSearch")&&$("#mediaSearch").addEventListener("input",renderMedia);
+document.querySelectorAll("[data-media-filter]").forEach(b=>b.addEventListener("click",()=>{
+ mediaFilter=b.dataset.mediaFilter;
+ document.querySelectorAll("[data-media-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderMedia()}));
+$("#mediaPickerSearch").addEventListener("input",renderMediaPicker);
+$("#mediaPickerClose").addEventListener("click",closeMediaPicker);
+$("#mediaOverlay").addEventListener("click",e=>{if(e.target.id==="mediaOverlay")closeMediaPicker()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#mediaOverlay").hidden){e.preventDefault();closeMediaPicker()}});
+document.addEventListener("click",async e=>{
+ const copy=e.target.closest("[data-media-copy]");
+ if(copy){try{await navigator.clipboard.writeText(copy.dataset.mediaCopy);showToast("Media URL copied.")}catch(err){showToast("Copy failed — open the file and copy its address.","error")}return}
+ const pick=e.target.closest("[data-media-pick]");
+ if(pick&&mediaPickTarget){
+  mediaPickTarget.value=pick.dataset.mediaPick;
+  mediaPickTarget.dispatchEvent(new Event("input",{bubbles:true}));
+  mediaPickTarget.dispatchEvent(new Event("change",{bubbles:true}));
+  const target=mediaPickTarget;closeMediaPicker();target.focus();
+  showToast("File picked. Save the page to keep it.");return}
+ const btn=e.target.closest("[data-media-pick-for]");
+ if(btn){const input=btn._mediaTarget||document.getElementById(btn.dataset.mediaPickFor)||btn.closest(".cms-field,.idn-slot,label,article,div")?.querySelector(btn.dataset.mediaPickSelector||"input[type=url]");
+  if(input)openMediaPicker(input,btn.dataset.mediaPickType||"all")}
+});
+$("#mediaUploadInput").addEventListener("change",async e=>{
+ const file=e.target.files&&e.target.files[0];e.target.value="";if(!file)return;
+ try{
+  const isAudio=/\.mp3$/i.test(file.name)||/^audio\//.test(file.type);
+  const url=isAudio?await uploadAdminAudio(file):await uploadAdminImage(file,"portfolio");
+  mediaSessionUploads.unshift({url,type:isAudio?"audio":"image"});
+  mediaFilter=isAudio?"audio":"image";
+  document.querySelectorAll("[data-media-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.mediaFilter===mediaFilter)));
+  renderMedia();showToast("Uploaded to Media Library. Pick it into a field, then save that page.");
+ }catch(err){showToast(err.message||"Upload failed.","error")}
+});
+/* Inject "Pick from Media" beside existing upload/cover fields. The fields
+   themselves, their ids and stored values are untouched. */
+function injectMediaPickButtons(root){
+ const add=(input,type,anchor)=>{
+  if(!input||input.dataset.mediaPickAdded)return;input.dataset.mediaPickAdded="1";
+  const b=document.createElement("button");b.type="button";b.className="btn alt media-pick-btn";b.textContent="Pick from Media";
+  b.dataset.mediaPickType=type;b._mediaTarget=input;
+  b.dataset.mediaPickFor=input.id||"";b.dataset.mediaPickSelector="input[type=url]";
+  (anchor||input).insertAdjacentElement("afterend",b)};
+ (root||document).querySelectorAll(".cms-upload-field").forEach(f=>{
+  const input=f.querySelector("input[type=url][data-cms-field]");if(!input)return;
+  const isAudio=!!f.querySelector('[data-upload-kind="audio"]');
+  add(input,isAudio?"audio":"image",f.querySelector(".cms-upload-trigger")||input)});
+ (root||document).querySelectorAll(".idn-slot").forEach(slot=>{
+  const input=slot.querySelector("[data-identity-field]");if(!input)return;
+  add(input,"image",slot.querySelector(".idn-slot-actions")||input)});
+ (root||document).querySelectorAll("[data-freebie-cover],[data-audio-cover]").forEach(input=>add(input,"image",input));
+}
+new MutationObserver(()=>injectMediaPickButtons(document)).observe(document.body,{childList:true,subtree:true});
+injectMediaPickButtons(document);
 function syncThemeToggle(){$("#themeToggle").textContent=document.documentElement.dataset.theme==="light"?"☾ Dark":"☀ Light"}
 $("#themeToggle").addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="light"?"dark":"light";document.documentElement.dataset.theme=next;try{localStorage.setItem("pv_admin_theme",next)}catch(e){}syncThemeToggle()});
 syncThemeToggle();notifyFromGlobal();
