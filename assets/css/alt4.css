@@ -1292,15 +1292,11 @@ html.pv-welcome-complete .hero-cue i{animation:pvCueTick 2.2s ease-in-out 1.2s i
 .hero-shade{position:absolute;inset:0;background:
   radial-gradient(ellipse 90% 85% at 50% 46%,transparent 0 36%,rgba(28,10,56,.10) 62%,rgba(18,6,42,.30) 100%),
   linear-gradient(to bottom,rgba(20,8,48,.26),transparent 30%,transparent 74%,rgba(16,5,38,.22))}
-/* Stardust global + banner-only Aurora Wake (owner corrections
-   2026-12-16): no aurora outside the banner, and no sprite/blob
-   inside it either. Stardust canvas behind content every view,
-   moving only. Hero wake is a canvas clipped by .hero-night
-   (overflow:hidden) over the shade, under status panel: soft
-   pale lavender/plum curtain stamped along the movement path,
-   dissipating after the cursor stops. Artwork untouched. */
-.aurora-dust{position:fixed;inset:0;z-index:-1;pointer-events:none}
-.hero-wake{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen}
+/* Stardust global (owner correction 2026-12-16): sparkle/note
+   canvas behind content every view, moving only. No aurora
+   anywhere: banner keeps only vignette, floating notes and the
+   hanging sparkle. Artwork untouched. */
+.stardust-canvas{position:fixed;inset:0;z-index:-1;pointer-events:none}
 .hero-particle{position:absolute;pointer-events:none;color:#ffc2e2;font-style:normal;
   text-shadow:0 0 16px rgba(255,120,200,1),0 0 4px #fff;
   animation:heroParticleRise 2.6s ease-out forwards;will-change:transform,opacity}
@@ -1320,8 +1316,8 @@ html.pv-welcome-complete .hero-cue i{animation:pvCueTick 2.2s ease-in-out 1.2s i
   .hero-spark svg{width:34px;height:34px}
 }
 @media(prefers-reduced-motion:reduce){
-  /* static vignette stays; no wake/particles/hanger motion */
-  .aurora-dust,.hero-wake,.hero-hanger,.hero-particle{display:none}
+  /* static vignette stays; no particles/hanger motion */
+  .stardust-canvas,.hero-hanger,.hero-particle{display:none}
 }
 
 /* Mobile footer tidy (owner HP screenshot: EXPLORE covered by Freebies
