@@ -272,6 +272,8 @@
       const result = await api("all");
       state.data = result.data || {};
       state.loaded = true;
+      window.__pvCmsData = state.data;
+      document.dispatchEvent(new Event("admin-cms-loaded"));
       renderRecords();
       setNotice("CMS records are up to date.", "success");
     } catch (error) {
