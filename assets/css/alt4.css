@@ -336,6 +336,13 @@ html[data-theme="light"] .hero{background:#6e3acc}
 [data-catalog].has-active .setlist-track:not(.active){opacity:.55}
 .setlist-track.active{transform:translateX(14px);background:linear-gradient(90deg,rgba(255,80,147,.14),transparent 72%)}
 html[data-theme="light"] .setlist-track.active{background:linear-gradient(90deg,rgba(194,24,91,.12),transparent 72%)}
+/* light contrast (owner 2026-12-16): inactive rows were pale grey
+   at .55 opacity on lavender; keep hierarchy via active indent/
+   pink/gradient, not by washing inactive text out */
+html[data-theme="light"] [data-catalog].has-active .setlist-track:not(.active){opacity:.85}
+html[data-theme="light"] .setlist-chapter-note,html[data-theme="light"] .setlist-no,html[data-theme="light"] .setlist-meta,html[data-theme="light"] .setlist-dur,html[data-theme="light"] .setlist-stage-desc,html[data-theme="light"] .setlist-stage-meta{color:#453252}
+html[data-theme="light"] .setlist-float{border:1px solid rgba(42,28,51,.4);box-shadow:0 24px 50px rgba(74,40,110,.45)}
+html[data-theme="light"] .setlist-float img{filter:saturate(1.12) contrast(1.06)}
 .setlist-track.active .setlist-ttl{color:var(--pink);font-style:italic}
 .setlist-track:focus-visible,.setlist-play:focus-visible,.setlist-stop:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .setlist-eq{display:none;gap:2.5px;align-items:flex-end;height:16px}
