@@ -708,7 +708,7 @@ tr.order-row.is-flash td{background:color-mix(in srgb,var(--pink) 22%,transparen
 <button class="side-item" data-tab="home" aria-selected="true"><span class="side-ico">☀</span>Today<span class="side-badge" id="todayBadge" hidden>0</span></button>
 <button class="side-item" data-tab="orders" aria-selected="false"><span class="side-ico">♪</span>Orders<span class="side-badge" id="ordersBadge" hidden>0</span></button>
 </div><div class="side-group">CONTENT</div><div class="side-nav">
-<button class="side-item" data-tab="cms" aria-selected="false"><span class="side-ico">▤</span>CMS Studio</button>
+<button class="side-item" data-tab="cms" aria-selected="false"><span class="side-ico">▤</span>Works &amp; Services</button>
 <button class="side-item" data-tab="freebies" aria-selected="false"><span class="side-ico">↓</span>Freebies</button>
 <button class="side-item" data-tab="audio" aria-selected="false"><span class="side-ico">▶</span>Audio Player</button>
 </div><div class="side-group">SITE</div><div class="side-nav">
@@ -721,7 +721,7 @@ tr.order-row.is-flash td{background:color-mix(in srgb,var(--pink) 22%,transparen
 <div class="scrim" id="navScrim" aria-hidden="true"></div>
 <div class="content">
 <section id="homePanel" class="home-panel"><div class="welcome"><div><h1>Today</h1><p>What needs you first: reviews, overdue work, unpublished drafts, and gaps in the public site. Press <b>Ctrl K</b> to jump anywhere.</p></div></div>
-<div class="today-inbox"><div class="today-head"><h2>Needs attention</h2><span class="today-count" id="todayCount" role="status"></span></div><div class="today-list" id="todayList"><div class="today-clear">Loading…</div></div><div class="today-quick"><button type="button" class="btn alt" data-today-go="orders">Review orders</button><button type="button" class="btn alt" data-today-go="cms">Open CMS Studio</button><button type="button" class="btn alt" data-today-go="freebies">Freebies</button><button type="button" class="btn alt" data-today-go="identity">Site Identity</button></div><p class="today-scope">Built from the loaded requests (200 newest at most) and CMS records already loaded in this session.</p></div>
+<div class="today-inbox"><div class="today-head"><h2>Needs attention</h2><span class="today-count" id="todayCount" role="status"></span></div><div class="today-list" id="todayList"><div class="today-clear">Loading…</div></div><div class="today-quick"><button type="button" class="btn alt" data-today-go="orders">Review orders</button><button type="button" class="btn alt" data-today-go="cms">Open Works &amp; Services</button><button type="button" class="btn alt" data-today-go="freebies">Freebies</button><button type="button" class="btn alt" data-today-go="identity">Site Identity</button></div><p class="today-scope">Built from the loaded requests (200 newest at most) and CMS records already loaded in this session.</p></div>
 <div class="stats">
 <button type="button" class="stat" data-ov-filter="total"><b id="statTotal">0</b><span id="statTotalLabel">Total requests</span><small class="stat-def">All loaded requests, incl. archived &amp; cancelled.</small><span class="stat-go">View orders →</span></button>
 <button type="button" class="stat" data-ov-filter="review"><b id="statReview">0</b><span>Awaiting review</span><small class="stat-def">Status is Awaiting Review, incl. archived.</small><span class="stat-go">View orders →</span></button>
@@ -735,20 +735,20 @@ tr.order-row.is-flash td{background:color-mix(in srgb,var(--pink) 22%,transparen
 <div id="analyticsContent"></div></div></section>
 <section id="ordersPanel" class="panel hidden"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div><h2>Commission requests</h2><p>Update order status, quotation, client notes, and preview or delivery links.</p></div><button class="btn alt" id="refresh">Refresh</button></div><div class="filters"><div><label for="searchOrders">Search orders</label><input id="searchOrders" placeholder="Search name, Request ID, Discord…"></div><div><label for="filterStatus">Status</label><select id="filterStatus"><option value="">All statuses</option><option>Awaiting Review</option><option>Quotation Sent</option><option>Awaiting Payment</option><option>In Production</option><option>Revision</option><option>Completed</option><option>On Hold</option><option>Cancelled</option><option>Waiting for client response</option><option>Demo ready — Awaiting feedback</option><option>Preparing final delivery</option></select></div><div><label for="filterArchive">Archive</label><select id="filterArchive"><option value="active">Active requests</option><option value="archived">Archived requests</option><option value="all">All requests</option></select></div></div><div class="ov-chip" id="overviewFilterChip" hidden><span id="overviewFilterText"></span><button type="button" class="btn alt" id="overviewFilterClear">Clear filter</button></div><div class="orders-toolbar"><span class="orders-result-count" id="ordersResultCount" role="status"></span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn alt" id="expandAllOrders">Expand all</button><button class="btn alt" id="collapseAllOrders">Collapse all</button><button class="btn alt" id="exportCsv">Export visible orders as CSV ↓</button></div><div id="orders" class="orders"><div class="empty">Loading requests…</div></div></section>
 <section id="cmsPanel" class="panel hidden">
- <div class="cms-intro"><div><h2>CMS Studio</h2><p>Manage the studio catalogue, producer credits, Terms of Service, and versioned commission forms in one place.</p></div><span class="cms-phase-label">CMS STUDIO · CONTENT MANAGEMENT</span></div>
+ <div class="cms-intro"><div><h2>Works &amp; Services</h2><p>One content workspace: pick a view, pick a record, edit it beside the list. Credits, packages and add-ons are edited inline with their work or service — no ping-pong between collections.</p></div><span class="cms-phase-label">CONTENT WORKSPACE · 3-PANE</span></div>
  <div class="cms-mode-note"><strong>Publishing workflow:</strong> Save content as a draft, review it, then use Publish on a version to make it public. Published Terms and form versions are immutable; create a new version when the wording or fields need to change.</div>
  <div id="cmsNotice" class="cms-notice" role="status" aria-live="polite"></div>
  <div class="cms-layout">
-  <nav id="cmsResourceNav" class="cms-resource-nav" aria-label="CMS collections">
-   <span class="cms-nav-group-label">Content</span>
-   <button type="button" data-cms-resource="works" aria-pressed="false"><span class="cms-nav-line">Works <span data-cms-count="works">0</span></span><small class="cms-nav-desc">Portfolio pieces &amp; videos</small></button>
-   <button type="button" data-cms-resource="producers" aria-pressed="true"><span class="cms-nav-line">Producers <span data-cms-count="producers">0</span></span><small class="cms-nav-desc">Studio team members</small></button>
-   <button type="button" data-cms-resource="services" aria-pressed="false"><span class="cms-nav-line">Services <span data-cms-count="services">0</span></span><small class="cms-nav-desc">Commission services &amp; prices</small></button>
+  <nav id="cmsResourceNav" class="cms-resource-nav" aria-label="Content views">
+   <span class="cms-nav-group-label">Views</span>
+   <button type="button" data-cms-resource="works" aria-pressed="true"><span class="cms-nav-line">Works <span data-cms-count="works">0</span></span><small class="cms-nav-desc">Portfolio pieces &amp; videos</small></button>
    <button type="button" data-cms-resource="categories" aria-pressed="false"><span class="cms-nav-line">Categories <span data-cms-count="categories">0</span></span><small class="cms-nav-desc">Portfolio categories</small></button>
-   <button type="button" data-cms-resource="work_producers" aria-pressed="false"><span class="cms-nav-line">Work credits <span data-cms-count="work_producers">0</span></span><small class="cms-nav-desc">Links between works &amp; producers</small></button>
-   <span class="cms-nav-group-label">Pricing</span>
-   <button type="button" data-cms-resource="service_packages" aria-pressed="false"><span class="cms-nav-line">Packages <span data-cms-count="service_packages">0</span></span><small class="cms-nav-desc">Service bundles</small></button>
-   <button type="button" data-cms-resource="service_addons" aria-pressed="false"><span class="cms-nav-line">Add-ons <span data-cms-count="service_addons">0</span></span><small class="cms-nav-desc">Optional extras</small></button>
+   <button type="button" data-cms-resource="services" aria-pressed="false"><span class="cms-nav-line">Services <span data-cms-count="services">0</span></span><small class="cms-nav-desc">Commission services &amp; prices</small></button>
+   <button type="button" data-cms-resource="service_packages" aria-pressed="false"><span class="cms-nav-line">Packages <span data-cms-count="service_packages">0</span></span><small class="cms-nav-desc">Service bundles · inline in Services</small></button>
+   <button type="button" data-cms-resource="service_addons" aria-pressed="false"><span class="cms-nav-line">Add-ons <span data-cms-count="service_addons">0</span></span><small class="cms-nav-desc">Optional extras · inline in Services</small></button>
+   <span class="cms-nav-group-label">Team</span>
+   <button type="button" data-cms-resource="producers" aria-pressed="false"><span class="cms-nav-line">Producers <span data-cms-count="producers">0</span></span><small class="cms-nav-desc">Studio team members</small></button>
+   <button type="button" data-cms-resource="work_producers" aria-pressed="false"><span class="cms-nav-line">Work credits <span data-cms-count="work_producers">0</span></span><small class="cms-nav-desc">Links · inline in Works</small></button>
    <span class="cms-nav-group-label">Legal</span>
    <button type="button" data-cms-resource="tos_versions" aria-pressed="false"><span class="cms-nav-line">Terms of Service <span data-cms-count="tos_versions">0</span></span><small class="cms-nav-desc">ToS versions</small></button>
    <button type="button" data-cms-resource="tos_sections" aria-pressed="false"><span class="cms-nav-line">ToS sections <span data-cms-count="tos_sections">0</span></span><small class="cms-nav-desc">ToS content blocks</small></button>
@@ -757,16 +757,21 @@ tr.order-row.is-flash td{background:color-mix(in srgb,var(--pink) 22%,transparen
    <button type="button" data-cms-resource="commission_form_versions" aria-pressed="false"><span class="cms-nav-line">Form versions <span data-cms-count="commission_form_versions">0</span></span><small class="cms-nav-desc">Form revisions</small></button>
   </nav>
   <div class="cms-content">
-   <div class="cms-collection-heading"><h3 id="cmsCollectionTitle">Producers</h3><small id="cmsCollectionMeta">Loading…</small></div>
-   <div class="cms-toolbar"><input id="cmsSearch" type="search" aria-label="Search this collection" placeholder="Search this collection…"><button class="btn alt" id="cmsRefresh" type="button">Refresh</button><button class="btn" id="cmsAddRecord" type="button">＋ Add producer</button></div>
+   <div class="cms-collection-heading"><h3 id="cmsCollectionTitle">Works</h3><small id="cmsCollectionMeta">Loading…</small></div>
+   <div class="cms-toolbar"><input id="cmsSearch" type="search" aria-label="Search this collection" placeholder="Search this collection…"><button class="btn alt" id="cmsRefresh" type="button">Refresh</button><button class="btn" id="cmsAddRecord" type="button">＋ Add work</button></div>
+   <div id="cmsRecords" class="cms-record-list"><div class="cms-empty">Open Works &amp; Services to load records.</div></div>
+
+  </div>
+  <aside class="cms-editor-pane" aria-label="Record editor">
+   <div id="cmsEditorEmpty" class="cms-editor-empty"><strong>Select a record</strong><p>Choose a work or service from the list, or add a new one. The editor stays here while you browse — credits, packages and add-ons edit inline below the record.</p></div>
    <div id="cmsEditorHost" class="cms-editor-host"></div>
-   <div id="cmsRecords" class="cms-record-list"><div class="cms-empty">Open CMS Studio to load records.</div></div>
    <section id="cmsEditor" class="cms-editor hidden" aria-labelledby="cmsEditorTitle">
-    <div class="cms-editor-head"><div><h3 id="cmsEditorTitle">Add record</h3><small id="cmsEditorMeta"></small></div><button type="button" class="btn alt" id="cmsCancelEdit">Close</button></div>
+    <div class="cms-editor-head"><div><h3 id="cmsEditorTitle">Add record</h3><span class="cms-status cms-editor-badge" id="cmsEditorBadge" hidden></span><small id="cmsEditorMeta"></small></div><button type="button" class="btn alt" id="cmsCancelEdit">Close</button></div>
     <div id="cmsEditorFields" class="cms-editor-fields"></div>
+    <div id="cmsRelated" class="cms-related"></div>
     <div class="cms-editor-actions"><button type="button" class="btn alt" id="cmsCancelEditBottom">Cancel</button><button type="button" class="btn" id="cmsSaveRecord">Save changes</button></div>
    </section>
-  </div>
+  </aside>
  </div>
 </section>
 <section id="freebiesPanel" class="panel hidden">
@@ -1406,7 +1411,7 @@ function renderToday(){
  const items=[];const cms=cmsSnapshot();
  orders.filter(o=>o.status==="Awaiting Review"&&!o.is_archived).forEach(o=>items.push({tone:"review",title:"Review: "+(o.brief?.name||o.request_id),sub:o.request_id+" · "+(o.brief?.type||"Commission"),go:()=>gotoOrder(o.request_id)}));
  orders.filter(o=>isOverdue(o)&&!o.is_archived).forEach(o=>items.push({tone:"overdue",title:"Overdue: "+(o.brief?.name||o.request_id),sub:o.request_id+" · due "+fmtDate(o.brief.deadline)+" · "+o.status,go:()=>gotoOrder(o.request_id)}));
- (cms.works||[]).forEach((w,i)=>{if(w.visibility==="draft")items.push({tone:"draft",title:"Draft work: "+(w.title||w.work_id),sub:"Not public yet — publish or archive it in CMS Studio.",go:()=>gotoCms("works",w.title||w.work_id,i)})});
+ (cms.works||[]).forEach((w,i)=>{if(w.visibility==="draft")items.push({tone:"draft",title:"Draft work: "+(w.title||w.work_id),sub:"Not public yet — publish or archive it in Works &amp; Services.",go:()=>gotoCms("works",w.title||w.work_id,i)})});
  (cms.tos_versions||[]).forEach((v,i)=>{if(v.status==="draft")items.push({tone:"draft",title:"Draft Terms of Service v"+(v.version_number??""),sub:"Unpublished legal version in Legal & Forms.",go:()=>gotoCms("tos_versions","",i)})});
  (cms.commission_form_versions||[]).forEach((v,i)=>{if(v.status==="draft")items.push({tone:"draft",title:"Draft commission form version",sub:"Unpublished form version in Legal & Forms.",go:()=>gotoCms("commission_form_versions","",i)})});
  (cms.works||[]).forEach((w,i)=>{if(w.visibility!=="archived"&&!String(w.cover_image_url||"").trim())items.push({tone:"gap",title:"No cover: "+(w.title||w.work_id),sub:"Works without a cover fall back to a video thumbnail on the public site.",go:()=>gotoCms("works",w.title||w.work_id,i)})});
@@ -1417,7 +1422,7 @@ function renderToday(){
  const badge=$("#todayBadge");if(badge){badge.textContent=items.length;badge.hidden=!items.length}
  const count=$("#todayCount");if(count)count.textContent=items.length?items.length+" item"+(items.length===1?"":"s"):"All clear";
  const shown=items.slice(0,15);
- list.innerHTML=shown.length?shown.map((it,i)=>'<button type="button" class="today-item" data-today-item="'+i+'"><span class="today-dot" data-tone="'+it.tone+'"></span><span><b>'+esc(it.title)+'</b><small>'+esc(it.sub)+'</small></span><span class="today-go">Open →</span></button>').join("")+(items.length>shown.length?'<p class="today-scope">+ '+(items.length-shown.length)+' more — open Orders or CMS Studio for the full list.</p>':""):'<div class="today-clear">Nothing needs you right now. New reviews, overdue work, drafts, and public-site gaps will land here.</div>';
+ list.innerHTML=shown.length?shown.map((it,i)=>'<button type="button" class="today-item" data-today-item="'+i+'"><span class="today-dot" data-tone="'+it.tone+'"></span><span><b>'+esc(it.title)+'</b><small>'+esc(it.sub)+'</small></span><span class="today-go">Open →</span></button>').join("")+(items.length>shown.length?'<p class="today-scope">+ '+(items.length-shown.length)+' more — open Orders or Works &amp; Services for the full list.</p>':""):'<div class="today-clear">Nothing needs you right now. New reviews, overdue work, drafts, and public-site gaps will land here.</div>';
 }
 document.addEventListener("admin-cms-loaded",()=>renderToday());
 document.addEventListener("click",e=>{
@@ -1429,7 +1434,7 @@ document.addEventListener("click",e=>{
 let cmdItems=[],cmdActive=0,cmdReturnFocus=null;
 function cmdIndex(){
  const cms=cmsSnapshot();const out=[];
- [["Today","home","Needs attention inbox"],["Orders","orders","Commission requests"],["CMS Studio","cms","Works, producers, services, legal, forms"],["Freebies","freebies","Free releases playlist"],["Audio Player","audio","Public player tracks"],["Site Identity","identity","Brand, headings, icons"],["Commission Status","status","Availability on Home"],["Studio Links","links","Contact menu destinations"]].forEach(([t,k,sub])=>out.push({group:"Pages",title:t,sub,kind:"Page",go:()=>gotoPage(k)}));
+ [["Today","home","Needs attention inbox"],["Orders","orders","Commission requests"],["Works & Services","cms","Works, categories, services, packages, add-ons"],["Freebies","freebies","Free releases playlist"],["Audio Player","audio","Public player tracks"],["Site Identity","identity","Brand, headings, icons"],["Commission Status","status","Availability on Home"],["Studio Links","links","Contact menu destinations"]].forEach(([t,k,sub])=>out.push({group:"Pages",title:t,sub,kind:"Page",go:()=>gotoPage(k)}));
  out.push({group:"Pages",title:"Legal & Forms",sub:"Terms of Service and commission form versions",kind:"Page",go:()=>gotoCms("tos_versions","",null)});
  orders.forEach(o=>out.push({group:"Orders",title:(o.brief?.name||"Client")+" — "+o.request_id,sub:[o.brief?.type,o.status].filter(Boolean).join(" · "),kind:"Order",go:()=>gotoOrder(o.request_id)}));
  (cms.works||[]).forEach((w,i)=>out.push({group:"Works",title:w.title||w.work_id,sub:[w.work_id,w.visibility].filter(Boolean).join(" · "),kind:"Work",go:()=>gotoCms("works",w.title||w.work_id,i)}));
