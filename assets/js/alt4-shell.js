@@ -999,88 +999,127 @@
     }
   })();
 
-  /* ---------- global aurora (owner 2026-12-16) ----------
-     Fixed organic ribbon on every view (240x128, was a 260px
-     circle). Visible ONLY while the cursor moves: opacity is
-     driven by pointer velocity, energy decays with a ~320ms
-     time constant so it fades out ~500-700ms after the cursor
-     stops, then the rAF loop stops entirely. The ribbon rotates
-     toward the movement direction and stretches with speed.
-     Fine-pointer only; reduced motion: never runs. Cancelled +
-     hidden on tab hide / pointer leave. Transform + opacity
-     only, pointer-events none (CSS). */
-  (function globalAurora() {
-    var el = $(".global-aurora");
-    if (!el || reduced) return;
+  /* ---------- Stardust global (owner correction 2026-12-16) ----
+     No aurora outside the banner. Sparkle/note particles along
+     the cursor path on every view, canvas behind content
+     (CSS z-index:-1), moving only: spawn is distance+speed
+     throttled, particles drift up and fade, rAF stops idle.
+     Palette Perivelle only: pale lavender-pink, lavender, deep
+     violet; light theme soft plum. Fine-pointer move; touch
+     tap leaves a brief burst. Reduced motion: never runs.
+     DPR capped 1. Tab-hide cancels + clears. */
+  (function stardust() {
+    var dust = $(".aurora-dust");
+    if (!dust || reduced) return;
+    var dctx = dust.getContext("2d");
+    if (!dctx) return;
     var fine = window.matchMedia && window.matchMedia("(hover:hover) and (pointer:fine)").matches;
-    if (!fine) return;
-    var mx = 0, my = 0, ax = 0, ay = 0, seeded = false, rafId = 0;
-    var lastX = 0, lastY = 0, lastT = 0, vel = 0, energy = 0;
-    var angle = 0, targetAngle = 0, lastFrame = 0;
-    function place() {
-      var stretch = .82 + .18 * Math.min(1, vel / 2);
-      var squash = 1.08 - .18 * energy;
-      el.style.transform = "translate(" + ax + "px," + ay + "px) translate(-50%,-50%)" +
-        " rotate(" + angle + "deg) scale(" + stretch + "," + squash + ")";
-      el.style.opacity = energy.toFixed(3);
+    var W = 0, H = 0;
+    function resize() {
+      W = window.innerWidth; H = window.innerHeight;
+      dust.width = W; dust.height = H;
+      dust.style.width = W + "px"; dust.style.height = H + "px";
+    }
+    resize();
+    window.addEventListener("resize", resize);
+    var last = null, lastT = 0, raf = 0, prevFrame = 0;
+    var particles = [], distSinceDust = 0;
+    var DARK = [[232, 203, 230], [183, 162, 224], [112, 78, 182]];
+    var LIGHT = [[196, 152, 198], [156, 122, 192], [112, 82, 162]];
+    function cols() {
+      return document.documentElement.dataset.theme === "light" ? LIGHT : DARK;
+    }
+    function rgba(c, a) { return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; }
+    function spawnDust(x, y) {
+      if (particles.length > 42) return;
+      var C = cols(), c = C[Math.floor(Math.random() * 3)];
+      particles.push({
+        x: x + (Math.random() - 0.5) * 16, y: y + (Math.random() - 0.5) * 16,
+        vx: (Math.random() - 0.5) * 14, vy: -16 - Math.random() * 26,
+        life: 0, ttl: 700 + Math.random() * 500, size: 3 + Math.random() * 5,
+        note: Math.random() < 0.3, c: c, rot: (Math.random() - 0.5) * 0.9
+      });
+      ensureLoop();
+    }
+    function drawDust(dt) {
+      dctx.clearRect(0, 0, W, H);
+      particles = particles.filter(function (p) { return p.life < p.ttl; });
+      particles.forEach(function (p) {
+        p.life += dt; p.x += p.vx * dt / 1000; p.y += p.vy * dt / 1000;
+        p.vy -= 6 * dt / 1000;
+        var k = p.life / p.ttl, a = Math.sin(Math.PI * Math.min(1, k)) * 0.85;
+        dctx.save(); dctx.translate(p.x, p.y); dctx.rotate(p.rot);
+        dctx.fillStyle = rgba(p.c, a);
+        if (p.note) {
+          dctx.font = p.size * 2.6 + "px Georgia,serif";
+          dctx.textAlign = "center"; dctx.textBaseline = "middle";
+          dctx.fillText("\u266a", 0, 0);
+        } else {
+          var sz = p.size * (0.7 + 0.5 * Math.sin(p.life * 0.02));
+          dctx.beginPath();
+          dctx.moveTo(0, -sz); dctx.quadraticCurveTo(0, 0, sz, 0);
+          dctx.quadraticCurveTo(0, 0, 0, sz); dctx.quadraticCurveTo(0, 0, -sz, 0);
+          dctx.quadraticCurveTo(0, 0, 0, -sz); dctx.fill();
+        }
+        dctx.restore();
+      });
     }
     function loop(now) {
-      rafId = 0;
-      if (document.hidden) return;
-      var dt = Math.min(64, Math.max(1, now - lastFrame));
-      lastFrame = now;
-      energy *= Math.exp(-dt / 320);       /* fade after stop */
-      vel *= Math.exp(-dt / 180);
-      var k = 1 - Math.exp(-dt / 70);      /* position lerp */
-      ax += (mx - ax) * k; ay += (my - ay) * k;
-      var da = targetAngle - angle;
-      while (da > 180) da -= 360;
-      while (da < -180) da += 360;
-      angle += da * (1 - Math.exp(-dt / 90));
-      if (energy < .015 && Math.abs(mx - ax) < .5 && Math.abs(my - ay) < .5) {
-        energy = 0; vel = 0; ax = mx; ay = my; place();
-        return; /* invisible + settled: loop stops, movement restarts */
+      raf = 0;
+      var dt = Math.min(50, now - (prevFrame || now)); prevFrame = now;
+      if (particles.length) drawDust(dt);
+      if (particles.length) {
+        raf = requestAnimationFrame(loop);
+      } else {
+        dctx.clearRect(0, 0, W, H); prevFrame = 0; /* rAF stops idle */
       }
-      place();
-      rafId = requestAnimationFrame(loop);
     }
-    function startLoop() {
-      if (!seeded || rafId || document.hidden) return;
-      lastFrame = performance.now();
-      rafId = requestAnimationFrame(loop);
+    function ensureLoop() {
+      if (!raf && !document.hidden) { prevFrame = 0; raf = requestAnimationFrame(loop); }
     }
-    function stopAll() {
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = 0; energy = 0; vel = 0;
-      el.style.opacity = "0";
+    function onMove(x, y) {
+      var now = performance.now();
+      if (last) {
+        var dt = Math.max(1, now - lastT);
+        var dist = Math.hypot(x - last.x, y - last.y);
+        var speed = dist / dt * 1000;
+        distSinceDust += dist;
+        if (distSinceDust > 26 && speed > 80) {
+          distSinceDust = 0; spawnDust(x, y);
+        }
+      }
+      last = { x: x, y: y }; lastT = now;
     }
     window.addEventListener("pointermove", function (e) {
-      if (e.pointerType === "touch") return;
-      var now = performance.now();
-      mx = e.clientX; my = e.clientY;
-      if (!seeded) {
-        ax = mx; ay = my; lastX = mx; lastY = my; lastT = now;
-        seeded = true; place(); return;
-      }
-      var dx = mx - lastX, dy = my - lastY;
-      var dist = Math.hypot(dx, dy);
-      var dt = Math.max(1, now - lastT);
-      lastX = mx; lastY = my; lastT = now;
-      if (dist < .5) return;               /* no real movement */
-      vel = vel * .6 + (dist / dt) * .4;   /* px per ms, smoothed */
-      energy = Math.max(energy, Math.min(1, .48 + vel * .55));
-      targetAngle = Math.atan2(dy, dx) * 180 / Math.PI;
-      startLoop();
+      if (!fine || e.pointerType === "touch") return;
+      onMove(e.clientX, e.clientY);
     }, { passive: true });
-    document.addEventListener("pointerleave", stopAll);
+    window.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "touch") {
+        for (var j = 0; j < 8; j++) spawnDust(e.clientX, e.clientY);
+        last = null;
+      } else if (fine) {
+        last = { x: e.clientX, y: e.clientY }; lastT = performance.now();
+      }
+    }, { passive: true });
+    document.addEventListener("pointerleave", function () { last = null; });
     document.addEventListener("visibilitychange", function () {
-      if (document.hidden) stopAll();
+      if (document.hidden) {
+        if (raf) cancelAnimationFrame(raf);
+        raf = 0; particles = []; last = null;
+        dctx.clearRect(0, 0, W, H);
+      }
     });
+    window.__stardust = {
+      get particles() { return particles.length; },
+      get rafRunning() { return !!raf; }
+    };
   })();
 
   /* ---------- banner Night synthesis (owner 2026-12-16) ----------
-     Vignette + sparse notes + hanging sparkle over the hero art
-     (aurora is global now, above). Artwork never transforms; layer is pointer-events:none, status
+     Vignette + banner-only aurora + sparse notes + hanging
+     sparkle over the hero art. Artwork never transforms;
+     layer is pointer-events:none, status
      panel/nav/player clicks are never intercepted (drop only fires
      on bare hero). Reduced motion: nothing here runs (static CSS
      vignette only). rAF loop runs only while the hero is on screen,
@@ -1092,12 +1131,14 @@
   (function bannerNight() {
     var fig = $(".hero-banner"), night = $(".hero-night");
     if (!fig || !night || reduced) return;
-    var hanger = $(".hero-hanger", night),
+    var aurora = $(".hero-aurora", night),
+        hanger = $(".hero-hanger", night),
         cable = $(".hero-cable", night), halo = $(".hero-halo", night),
         spark = $(".hero-spark", night);
     var fine = window.matchMedia && window.matchMedia("(hover:hover) and (pointer:fine)").matches;
     var glyphs = ["✦", "♪", "♫", "✧"];
     var mx = 0, my = 0, hx = 0, seeded = false;
+    var ax = 0, ay = 0, aOpacity = 0, lastMove = 0;
     var lastSpawn = 0, lastX = 0, lastY = 0;
     var inView = false, rafId = 0, dropping = false, dropRaf = 0, dropTimers = [];
     function rect() { return fig.getBoundingClientRect(); }
@@ -1159,6 +1200,10 @@
     }
     function place() {
       hanger.style.transform = "translateX(" + hx + "px)";
+      if (aurora) {
+        aurora.style.transform = "translate(" + ax + "px," + ay + "px) translate(-50%,-50%)";
+        aurora.style.opacity = aOpacity.toFixed(3);
+      }
     }
     function loop() {
       rafId = 0;
@@ -1166,21 +1211,26 @@
       var r = rect(), center = r.width / 2, band = r.width * .18;
       var target = center + Math.max(-band, Math.min(band, (mx - center) * .55));
       var dh = target - hx;
-      if (Math.abs(dh) < .1) {
-        hx = target; place();
-        return; /* settled: loop stops, pointermove restarts it */
+      var dax = mx - ax, day = my - ay;
+      var aTarget = (performance.now() - lastMove < 900) ? .9 : 0;
+      aOpacity += (aTarget - aOpacity) * .07;
+      if (Math.abs(dh) < .1 && Math.hypot(dax, day) < .5 && aOpacity < .01) {
+        hx = target; ax = mx; ay = my; aOpacity = 0; place();
+        return; /* settled + faded: loop stops, pointermove restarts */
       }
       hx += dh * .045;
+      ax += dax * .08; ay += day * .08;
       place();
       rafId = requestAnimationFrame(loop);
     }
     function startLoop() {
-      if (!fine || !seeded || rafId || !inView || document.hidden) return;
+      if (!seeded || rafId || !inView || document.hidden) return;
       rafId = requestAnimationFrame(loop);
     }
     function stopAll() {
       if (rafId) cancelAnimationFrame(rafId);
       rafId = 0;
+      aOpacity = 0; place();
       clearParticles();
       cancelDrop();
     }
@@ -1188,7 +1238,8 @@
       if (!fine || e.pointerType === "touch") return;
       var r = rect();
       mx = e.clientX - r.left; my = e.clientY - r.top;
-      if (!seeded) { hx = r.width / 2; seeded = true; }
+      if (!seeded) { hx = r.width / 2; ax = mx; ay = my; seeded = true; }
+      lastMove = performance.now();
       startLoop();
       var now = performance.now(), dist = Math.hypot(mx - lastX, my - lastY);
       if (now - lastSpawn > 170 && dist > 46) {
@@ -1200,7 +1251,8 @@
       if (e.target.closest && e.target.closest("a,button,.hero-overlay")) return;
       var r = rect();
       mx = e.clientX - r.left; my = e.clientY - r.top;
-      if (!seeded) { hx = r.width / 2; seeded = true; }
+      if (!seeded) { hx = r.width / 2; ax = mx; ay = my; seeded = true; }
+      lastMove = performance.now();
       startLoop();
       drop();
     });
