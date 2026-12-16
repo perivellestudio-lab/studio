@@ -82,9 +82,9 @@ button{font-family:inherit}
    background so text stays readable over every section. --- */
 .topbar{position:fixed;left:0;right:0;top:0;height:60px;z-index:80;display:flex;align-items:center;gap:18px;padding:0 clamp(16px,3vw,32px);background:transparent;border-bottom:1px solid transparent;transition:background .3s ease,border-color .3s ease}
 .topbar.scrolled{background:rgba(22,13,32,.90);border-bottom:1px solid rgba(244,238,252,.16);box-shadow:0 10px 30px rgba(10,5,18,.28);backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%)} /* Modern navbar (owner 2026-12-15 + antislop R-10/R-25): glass is an accent on ONE element only, this bar. Tint opacity does the contrast work, blur alone does not: 90% plum tint holds nav text AA over any content scrolling beneath (worst case white: ink 12.2:1, dim 6.7:1), saturate keeps the frosted colour alive, hairline + soft shadow separate bar from page. No pill overload added, no decorative arrows/kickers. */
-html[data-theme="light"] .topbar.scrolled{background:rgba(250,244,255,.92);border-bottom-color:#d9bdf0;box-shadow:0 10px 30px rgba(90,50,140,.14)} /* light tint 92%: ink 11.9:1+ and dim 5.0:1+ even over black beneath, no bleed-through washout (owner screenshot) */
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.topbar.scrolled{background:#160d20}html[data-theme="light"] .topbar.scrolled{background:#faf4ff}}
-@media(prefers-reduced-transparency:reduce){.topbar.scrolled{backdrop-filter:none;-webkit-backdrop-filter:none;background:#160d20}html[data-theme="light"] .topbar.scrolled{background:#faf4ff}}
+html[data-theme="light"] .topbar.scrolled{background:rgba(250,244,255,.94);border-bottom-color:rgba(122,82,166,.22);box-shadow:0 10px 30px rgba(90,50,140,.14)} /* light frosted bar: pale lavender in BOTH states (owner 2026-12-16) */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.topbar.scrolled{background:#160d20}html[data-theme="light"] .topbar,html[data-theme="light"] .topbar.scrolled{background:#faf4ff}}
+@media(prefers-reduced-transparency:reduce){.topbar.scrolled{backdrop-filter:none;-webkit-backdrop-filter:none;background:#160d20}html[data-theme="light"] .topbar,html[data-theme="light"] .topbar.scrolled{backdrop-filter:none;-webkit-backdrop-filter:none;background:#faf4ff}}
 .topbar .brand{display:flex;align-items:center;gap:10px;flex:none;min-height:44px} /* QA 2026-12-15: brand link tap target 44 (was 34 img height); bar is 60px flex-centred so layout unchanged */
 .topbar .brand img{width:34px;height:34px;border-radius:50%;object-fit:cover}
 .topbar .brand b{font-size:16px;font-weight:700;letter-spacing:.08em}
@@ -129,25 +129,33 @@ html[data-theme="light"] .theme-toggle-icon .tt-moon{opacity:1;transform:rotate(
 ::view-transition-new(root){z-index:1}
 html.theme-fading,html.theme-fading *,html.theme-fading *::before,html.theme-fading *::after{transition:background-color .35s ease,color .35s ease,border-color .35s ease,fill .35s ease,stroke .35s ease!important}
 @media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none!important}html.theme-fading,html.theme-fading *,html.theme-fading *::before,html.theme-fading *::after{transition:none!important}}
-/* Rev 3 (2026-12-11) + batch item 7 (2026-12-14): the banner runs under
-   the topbar at scroll 0, so light-theme chrome uses near-white text.
-   But that state also applies at the top of non-hero views, where the
-   page behind it is lavender: measured tab contrast was 1.14:1 there
-   (owner: light-mode navbar not visible). A translucent plum scrim in
-   light unscrolled state keeps the over-hero feel while guaranteeing
-   contrast over any backdrop — worst case over pure white, tab text
-   #e6d9f5 on rgba(26,16,36,.78) reads 6.83:1. Once .scrolled, the
-   light background returns and dark ink reads 5.67:1+. Dark theme is
-   unchanged. */
-html[data-theme="light"] .topbar:not(.scrolled){color:#f5effc;background:rgba(26,16,36,.78);border-bottom-color:rgba(255,255,255,.14)}
-html[data-theme="light"] .topbar:not(.scrolled) .brand small,html[data-theme="light"] .topbar:not(.scrolled) nav a{color:#e6d9f5}
+/* Light navbar redesign (owner screenshot 2026-12-16: dark plum bar
+   + grey Studio chip in light mode was ugly). Root cause: the old
+   light-unscrolled plum scrim rgba(26,16,36,.78) with a white-16%
+   active wash read as a dark bar with a grey chip on every non-hero
+   view. Light chrome is now a pale lavender frosted bar in BOTH
+   states: alpha .88 unscrolled / .94 scrolled + blur keeps dark plum
+   text AA over the violet banner, white, or black beneath (worst
+   nav-dim 5.47:1, brand-small 5.07:1, ink 11.31:1+). Active chip is
+   white-to-lavender with plum text + hairline; Contact is a plum
+   outline on transparent; Commission pink retained (white 4.95:1);
+   theme/burger pale. Dark theme untouched. */
+html[data-theme="light"] .topbar{color:#2a1c33;background:rgba(250,244,255,.88);border-bottom-color:rgba(122,82,166,.22);box-shadow:0 8px 28px rgba(74,38,110,.10);backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%);transition:background .3s ease,border-color .3s ease,box-shadow .3s ease}
+html[data-theme="light"] .topbar.scrolled{background:rgba(250,244,255,.94)}
+html[data-theme="light"] .topbar .brand{color:#2a1c33}
+html[data-theme="light"] .topbar .brand small{color:#6a557e}
+html[data-theme="light"] .topbar nav a{color:#5f4a73}
+html[data-theme="light"] .topbar nav a:hover{background:rgba(255,255,255,.62);color:#2a1c33;box-shadow:inset 0 0 0 1px rgba(154,116,196,.28)}
+html[data-theme="light"] .topbar nav a.on{background:linear-gradient(135deg,#ffffff,#f1e4ff);color:#351b4d;box-shadow:inset 0 0 0 1px #c9a6ea,0 4px 14px rgba(122,82,166,.16)}
+html[data-theme="light"] .topbar nav.chip-on a.on{background:transparent;box-shadow:none;color:#351b4d} /* FLIP chip carries the fill */
+html[data-theme="light"] .topbar .tb-btn:not(.hot){background:transparent;border-color:#8a6aa8;color:#351b4d}
+html[data-theme="light"] .topbar .tb-btn:not(.hot):hover{background:rgba(255,255,255,.65);border-color:#75529b}
+html[data-theme="light"] .topbar .tb-btn.hot{background:#d81b60;border-color:#d81b60;color:#fff}
+html[data-theme="light"] .topbar .theme-toggle,html[data-theme="light"] .topbar .burger{background:rgba(255,255,255,.58);border-color:#cdb2e8;color:#351b4d}
+html[data-theme="light"] .topbar .theme-toggle:hover,html[data-theme="light"] .topbar .burger:hover{background:rgba(255,255,255,.88);border-color:#b87bd8}
+html[data-theme="light"] .topbar a:focus-visible,html[data-theme="light"] .topbar button:focus-visible{outline:2px solid #c2185b;outline-offset:2px}
 html[data-theme="dark"] .topbar:not(.scrolled) nav a{color:#e6d9f5}
 html[data-theme="dark"] .topbar:not(.scrolled) nav a.on{background:rgba(255,255,255,.16);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)} /* owner 2026-12-15: black active pill ugly over violet hero only. Mirror light mode wash: white 16% over #6e3acc = #855ad4, white text 4.76:1; scrolled dark + hover untouched */
-html[data-theme="light"] .topbar:not(.scrolled) nav a:hover,html[data-theme="light"] .topbar:not(.scrolled) nav a.on{background:rgba(255,255,255,.16);color:#fff}
-html[data-theme="light"] .topbar:not(.scrolled) .tb-btn,html[data-theme="light"] .topbar:not(.scrolled) .theme-toggle{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:#fff}
-html[data-theme="light"] .topbar:not(.scrolled) .tb-btn.hot{background:#d81b60;border-color:#d81b60;color:#fff} /* white on --hot is 3.53:1; this pink reads 4.95:1 */
-html[data-theme="light"] .topbar.scrolled .tb-btn.hot{background:#d81b60;border-color:#d81b60;color:#fff}
-html[data-theme="light"] .topbar:not(.scrolled) .burger{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:#fff}
 .burger{display:none;width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--ink);font-size:17px;cursor:pointer}
 .mmenu{display:none;position:fixed;left:0;right:0;top:60px;z-index:79;background:var(--bg2);border-bottom:1px solid var(--line);padding:10px 16px 16px}
 .mmenu.open{display:block}
@@ -1206,7 +1214,7 @@ footer .fine{font-size:11px;line-height:1.45;margin-top:2px}
 .nav-chip{position:absolute;left:0;top:0;border-radius:10px;background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line);opacity:0;pointer-events:none;transform-origin:left center;will-change:transform}
 .topbar nav.chip-on a.on{background:transparent;box-shadow:none}
 html[data-theme="dark"] .topbar:not(.scrolled) .nav-chip{background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
-html[data-theme="light"] .topbar:not(.scrolled) .nav-chip{background:rgba(255,255,255,.16);box-shadow:none}
+html[data-theme="light"] .topbar .nav-chip{background:linear-gradient(135deg,#ffffff,#f1e4ff);box-shadow:inset 0 0 0 1px #c9a6ea,0 4px 14px rgba(122,82,166,.16)}
 footer{position:relative}
 .foot-sig{width:104px;height:14px;vertical-align:-3px;margin-left:8px;overflow:visible}
 .foot-sig path{fill:none;stroke:var(--hot);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:240;stroke-dashoffset:240}
@@ -1284,20 +1292,15 @@ html.pv-welcome-complete .hero-cue i{animation:pvCueTick 2.2s ease-in-out 1.2s i
 .hero-shade{position:absolute;inset:0;background:
   radial-gradient(ellipse 90% 85% at 50% 46%,transparent 0 36%,rgba(28,10,56,.10) 62%,rgba(18,6,42,.30) 100%),
   linear-gradient(to bottom,rgba(20,8,48,.26),transparent 30%,transparent 74%,rgba(16,5,38,.22))}
-/* Stardust global + banner-only aurora (owner correction
-   2026-12-16): no aurora outside the banner. Stardust canvas
-   behind content every view, moving only. Hero aurora lives
-   inside .hero-night over the shade, under status panel:
-   pale lavender/plum, no blue/candy, screen blend, damped
-   cursor follow, fades when cursor stops. Artwork untouched. */
+/* Stardust global + banner-only Aurora Wake (owner corrections
+   2026-12-16): no aurora outside the banner, and no sprite/blob
+   inside it either. Stardust canvas behind content every view,
+   moving only. Hero wake is a canvas clipped by .hero-night
+   (overflow:hidden) over the shade, under status panel: soft
+   pale lavender/plum curtain stamped along the movement path,
+   dissipating after the cursor stops. Artwork untouched. */
 .aurora-dust{position:fixed;inset:0;z-index:-1;pointer-events:none}
-.hero-aurora{position:absolute;left:0;top:0;width:320px;height:200px;pointer-events:none;
-  opacity:0;mix-blend-mode:screen;will-change:transform,opacity;
-  border-radius:58% 42% 55% 45%/62% 48% 52% 38%;filter:blur(18px);
-  background:
-    radial-gradient(ellipse 62% 58% at 38% 42%,rgba(232,203,230,.55),transparent 70%),
-    radial-gradient(ellipse 55% 62% at 68% 58%,rgba(183,162,224,.42),transparent 72%),
-    radial-gradient(ellipse 70% 55% at 52% 72%,rgba(112,78,182,.34),transparent 75%)}
+.hero-wake{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen}
 .hero-particle{position:absolute;pointer-events:none;color:#ffc2e2;font-style:normal;
   text-shadow:0 0 16px rgba(255,120,200,1),0 0 4px #fff;
   animation:heroParticleRise 2.6s ease-out forwards;will-change:transform,opacity}
@@ -1312,14 +1315,13 @@ html.pv-welcome-complete .hero-cue i{animation:pvCueTick 2.2s ease-in-out 1.2s i
 .hero-spark{position:absolute;top:17vh;left:0;transform:translate(-50%,-50%);will-change:transform}
 .hero-spark svg{display:block;filter:drop-shadow(0 0 12px rgba(255,170,220,.95))}
 @media(max-width:640px){
-  .hero-aurora{width:200px;height:128px}
   .hero-cable{height:42px}
   .hero-halo,.hero-spark{top:42px}
   .hero-spark svg{width:34px;height:34px}
 }
 @media(prefers-reduced-motion:reduce){
   /* static vignette stays; no wake/particles/hanger motion */
-  .aurora-dust,.hero-aurora,.hero-hanger,.hero-particle{display:none}
+  .aurora-dust,.hero-wake,.hero-hanger,.hero-particle{display:none}
 }
 
 /* Mobile footer tidy (owner HP screenshot: EXPLORE covered by Freebies
