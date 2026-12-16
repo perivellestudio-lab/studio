@@ -1000,46 +1000,76 @@
   })();
 
   /* ---------- global aurora (owner 2026-12-16) ----------
-     Fixed cursor glow on every view (260px, was banner-local
-     400px). Fine-pointer only; reduced motion: never runs.
-     rAF lerp stops once settled (<0.1px), restarts on
-     pointermove, cancelled + faded on tab hide / pointer leave.
-     Transform only, pointer-events none (CSS). */
+     Fixed organic ribbon on every view (240x128, was a 260px
+     circle). Visible ONLY while the cursor moves: opacity is
+     driven by pointer velocity, energy decays with a ~320ms
+     time constant so it fades out ~500-700ms after the cursor
+     stops, then the rAF loop stops entirely. The ribbon rotates
+     toward the movement direction and stretches with speed.
+     Fine-pointer only; reduced motion: never runs. Cancelled +
+     hidden on tab hide / pointer leave. Transform + opacity
+     only, pointer-events none (CSS). */
   (function globalAurora() {
     var el = $(".global-aurora");
     if (!el || reduced) return;
     var fine = window.matchMedia && window.matchMedia("(hover:hover) and (pointer:fine)").matches;
     if (!fine) return;
     var mx = 0, my = 0, ax = 0, ay = 0, seeded = false, rafId = 0;
+    var lastX = 0, lastY = 0, lastT = 0, vel = 0, energy = 0;
+    var angle = 0, targetAngle = 0, lastFrame = 0;
     function place() {
-      el.style.transform = "translate(" + ax + "px," + ay + "px) translate(-50%,-50%)";
+      var stretch = .82 + .18 * Math.min(1, vel / 2);
+      var squash = 1.08 - .18 * energy;
+      el.style.transform = "translate(" + ax + "px," + ay + "px) translate(-50%,-50%)" +
+        " rotate(" + angle + "deg) scale(" + stretch + "," + squash + ")";
+      el.style.opacity = energy.toFixed(3);
     }
-    function loop() {
+    function loop(now) {
       rafId = 0;
       if (document.hidden) return;
-      var dx = mx - ax, dy = my - ay;
-      if (Math.abs(dx) < .1 && Math.abs(dy) < .1) {
-        ax = mx; ay = my; place();
-        return; /* settled: loop stops, pointermove restarts it */
+      var dt = Math.min(64, Math.max(1, now - lastFrame));
+      lastFrame = now;
+      energy *= Math.exp(-dt / 320);       /* fade after stop */
+      vel *= Math.exp(-dt / 180);
+      var k = 1 - Math.exp(-dt / 70);      /* position lerp */
+      ax += (mx - ax) * k; ay += (my - ay) * k;
+      var da = targetAngle - angle;
+      while (da > 180) da -= 360;
+      while (da < -180) da += 360;
+      angle += da * (1 - Math.exp(-dt / 90));
+      if (energy < .015 && Math.abs(mx - ax) < .5 && Math.abs(my - ay) < .5) {
+        energy = 0; vel = 0; ax = mx; ay = my; place();
+        return; /* invisible + settled: loop stops, movement restarts */
       }
-      ax += dx * .08; ay += dy * .08;
       place();
       rafId = requestAnimationFrame(loop);
     }
     function startLoop() {
       if (!seeded || rafId || document.hidden) return;
+      lastFrame = performance.now();
       rafId = requestAnimationFrame(loop);
     }
     function stopAll() {
       if (rafId) cancelAnimationFrame(rafId);
-      rafId = 0;
+      rafId = 0; energy = 0; vel = 0;
       el.style.opacity = "0";
     }
     window.addEventListener("pointermove", function (e) {
       if (e.pointerType === "touch") return;
+      var now = performance.now();
       mx = e.clientX; my = e.clientY;
-      if (!seeded) { ax = mx; ay = my; seeded = true; place(); }
-      el.style.opacity = "1";
+      if (!seeded) {
+        ax = mx; ay = my; lastX = mx; lastY = my; lastT = now;
+        seeded = true; place(); return;
+      }
+      var dx = mx - lastX, dy = my - lastY;
+      var dist = Math.hypot(dx, dy);
+      var dt = Math.max(1, now - lastT);
+      lastX = mx; lastY = my; lastT = now;
+      if (dist < .5) return;               /* no real movement */
+      vel = vel * .6 + (dist / dt) * .4;   /* px per ms, smoothed */
+      energy = Math.max(energy, Math.min(1, .48 + vel * .55));
+      targetAngle = Math.atan2(dy, dx) * 180 / Math.PI;
       startLoop();
     }, { passive: true });
     document.addEventListener("pointerleave", stopAll);
