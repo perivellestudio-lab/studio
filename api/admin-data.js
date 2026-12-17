@@ -80,6 +80,17 @@ export default async function handler(req,res) {
         const rows=await response.json();if(!rows.length)return res.status(404).json({ok:false,message:"Order not found."});
         return res.status(200).json({ok:true,order:rows[0]});
       }
+      if(body.kind==="delete-order") {
+        const rawId=String(body.requestId||"").trim();
+        const legacy=/^PV-\d{8}-[A-F0-9]{6,24}$/i.test(rawId);
+        const id=legacy?rawId.toUpperCase():rawId;
+        const readable=/^\d{6} - [\p{L}\p{N} '&.]{1,80} - [\p{L}\p{N} '&.]{1,80}(?: - \d{2,4})?$/u.test(id);
+        if((!legacy&&!readable)||body.confirm!==true)return res.status(400).json({ok:false,message:"Invalid delete request."});
+        const response=await db("commission_requests?request_id=eq."+encodeURIComponent(id),{method:"DELETE",headers:{Prefer:"return=representation"}});
+        if(!response.ok)throw new Error("Delete failed");
+        const rows=await response.json();if(!rows.length)return res.status(404).json({ok:false,message:"Order not found."});
+        return res.status(200).json({ok:true,deleted:id});
+      }
       if(body.kind==="order") {
         const rawId=String(body.requestId||"").trim();
         const id=/^PV-\\d{8}-[A-F0-9]{6,24}$/i.test(rawId)?rawId.toUpperCase():rawId;
