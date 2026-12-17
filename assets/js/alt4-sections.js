@@ -469,22 +469,149 @@
       (w.duration ? '<span class="setlist-dur">' + esc(w.duration) + "</span>" : "") +
       '<span class="setlist-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span></button>';
   }
-  function renderFilters(cats, prods) {
+  /* Hidden filter bottom sheet (owner 2026-12-17): closed bar with
+     active chips + count; service/artist options in a sheet at
+     every viewport. Counts come from the embed-only works list, so
+     an option never promises a work the setlist cannot show. */
+  var filterSheet = { open: false, bound: false, timer: 0 };
+  function setFilterSheet(open, focusReturn) {
+    var btn = $("#worksFilterBtn"), sheet = $("#worksFilterSheet"),
+      scrim = $("#worksFilterScrim");
+    if (!btn || !sheet || !scrim) return;
+    filterSheet.open = open;
+    btn.setAttribute("aria-expanded", String(open));
+    clearTimeout(filterSheet.timer);
+    if (open) {
+      sheet.hidden = false; scrim.hidden = false;
+      sheet.removeAttribute("inert");
+      document.body.style.overflow = "hidden";
+      requestAnimationFrame(function () {
+        if (!filterSheet.open) return;
+        sheet.classList.add("open"); scrim.classList.add("open");
+        var first = sheet.querySelector(".works-filter-opt.on") ||
+          sheet.querySelector("button");
+        if (first) first.focus({ preventScroll: true });
+      });
+    } else {
+      sheet.classList.remove("open"); scrim.classList.remove("open");
+      sheet.setAttribute("inert", "");
+      document.body.style.overflow = "";
+      if (focusReturn !== false) btn.focus({ preventScroll: true });
+      filterSheet.timer = setTimeout(function () {
+        if (!filterSheet.open) { sheet.hidden = true; scrim.hidden = true; }
+      }, reducedMotion() ? 0 : 460);
+    }
+  }
+  function bindFilterSheet() {
+    if (filterSheet.bound) return;
+    var btn = $("#worksFilterBtn"), scrim = $("#worksFilterScrim");
+    if (!btn || !scrim) return;
+    filterSheet.bound = true;
+    btn.addEventListener("click", function () {
+      setFilterSheet(!filterSheet.open);
+    });
+    scrim.addEventListener("click", function () { setFilterSheet(false); });
+    document.addEventListener("keydown", function (e) {
+      if (!filterSheet.open) return;
+      if (e.key === "Escape") { setFilterSheet(false); return; }
+      if (e.key !== "Tab") return;
+      var sheet = $("#worksFilterSheet");
+      var els = $$("button:not([disabled])", sheet);
+      if (!els.length) return;
+      var first = els[0], last = els[els.length - 1];
+      if (e.shiftKey && (document.activeElement === first ||
+          !sheet.contains(document.activeElement))) {
+        e.preventDefault(); last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last ||
+          !sheet.contains(document.activeElement))) {
+        e.preventDefault(); first.focus();
+      }
+    });
+    /* leaving Works closes the sheet without stealing focus back
+       to a now-hidden filter button */
+    addEventListener("hashchange", function () {
+      if (filterSheet.open) setFilterSheet(false, false);
+    });
+  }
+  function renderFilters(cats, prods, works) {
+    bindFilterSheet();
+    works = works || [];
+    var countFor = function (service, creator) {
+      return works.filter(function (w) {
+        if (service && String(w.catId) !== service) return false;
+        if (creator && !w.credits.some(function (c) {
+          return String(c.id) === creator;
+        })) return false;
+        return true;
+      }).length;
+    };
+    var visibleCount = countFor(filters.service, filters.creator);
+    var opt = function (attr, id, name, count, on) {
+      return '<button class="works-filter-opt' + (on ? " on" : "") +
+        '" type="button" ' + attr + '="' + esc(id) + '" aria-pressed="' +
+        String(!!on) + '">' + esc(name) +
+        '<span class="n">' + count + "</span></button>";
+    };
     var svcBox = $("#portfolioServiceFilters .portfolio-filter-links");
     var artBox = $("#portfolioArtistFilters .portfolio-filter-links");
     if (svcBox) {
       svcBox.innerHTML =
-        '<button class="chip' + (!filters.service ? " on" : "") + '" type="button" data-filter-service=""' + (!filters.service ? ' aria-current="true"' : "") + '>All services</button>' +
+        opt("data-filter-service", "", "All services",
+          countFor("", filters.creator), !filters.service) +
         cats.map(function (c) {
-          return '<button class="chip' + (filters.service === String(c.id) ? " on" : "") + '" type="button" data-filter-service="' + esc(c.id) + '"' + (filters.service === String(c.id) ? ' aria-current="true"' : "") + ">" + esc(c.name) + "</button>";
+          return opt("data-filter-service", c.id, c.name,
+            countFor(String(c.id), filters.creator),
+            filters.service === String(c.id));
         }).join("");
     }
     if (artBox) {
       artBox.innerHTML =
-        '<button class="chip' + (!filters.creator ? " on" : "") + '" type="button" data-filter-creator=""' + (!filters.creator ? ' aria-current="true"' : "") + '>All artists</button>' +
+        opt("data-filter-creator", "", "All artists",
+          countFor(filters.service, ""), !filters.creator) +
         prods.map(function (p) {
-          return '<button class="chip' + (filters.creator === String(p.id) ? " on" : "") + '" type="button" data-filter-creator="' + esc(p.id) + '"' + (filters.creator === String(p.id) ? ' aria-current="true"' : "") + ">" + esc(p.name) + "</button>";
+          return opt("data-filter-creator", p.id, p.name,
+            countFor(filters.service, String(p.id)),
+            filters.creator === String(p.id));
         }).join("");
+    }
+    /* closed bar: removable summary chips + badge + clear + count */
+    var active = [];
+    if (filters.service) {
+      var svc = cats.filter(function (c) {
+        return String(c.id) === filters.service;
+      })[0];
+      active.push(["service", svc ? svc.name : filters.service]);
+    }
+    if (filters.creator) {
+      var who = prods.filter(function (p) {
+        return String(p.id) === filters.creator;
+      })[0];
+      active.push(["creator", who ? who.name : filters.creator]);
+    }
+    var chipsBox = $("#worksActiveChips");
+    if (chipsBox) {
+      chipsBox.innerHTML = active.map(function (a) {
+        return '<button class="works-active-chip" type="button" data-clear-filter="' +
+          a[0] + '" aria-label="Remove ' + esc(a[1]) + ' filter">' + esc(a[1]) +
+          '<span class="x" aria-hidden="true">✕</span></button>';
+      }).join("");
+    }
+    var badge = $("#worksFilterBadge");
+    if (badge) {
+      badge.textContent = String(active.length);
+      badge.hidden = !active.length;
+    }
+    var clearBtn = $("#worksClearFilters");
+    if (clearBtn) clearBtn.hidden = !active.length;
+    var count = $("#worksFilterCount");
+    if (count) {
+      count.textContent = visibleCount + " of " + works.length +
+        (works.length === 1 ? " work" : " works");
+    }
+    var showBtn = $("[data-filter-show]");
+    if (showBtn) {
+      showBtn.textContent = "Show " + visibleCount +
+        (visibleCount === 1 ? " work" : " works");
     }
   }
   /* Filter FLIP: rows/chapters persist by key and glide from their
@@ -533,10 +660,13 @@
       box.querySelector("[data-flip-key]");
     var first = canFlip ? captureFlip(box) : null;
     var active = document.activeElement;
+    var escSel = function (v) {
+      return window.CSS && CSS.escape ? CSS.escape(v) : String(v).replace(/"/g, "");
+    };
     var focusSel = active && active.hasAttribute && active.hasAttribute("data-filter-service")
-      ? '[data-filter-service="' + active.dataset.filterService + '"]'
+      ? '[data-filter-service="' + escSel(active.dataset.filterService) + '"]'
       : active && active.hasAttribute && active.hasAttribute("data-filter-creator")
-        ? '[data-filter-creator="' + active.dataset.filterCreator + '"]' : "";
+        ? '[data-filter-creator="' + escSel(active.dataset.filterCreator) + '"]' : "";
     renderCatalogNow(works);
     if (first) playFlip(box, first);
     if (focusSel) {
@@ -550,7 +680,7 @@
     var works = worksAll.filter(function (w) { return !!embedUrl(w.video); });
     setlist.works = works;
     var cats = categories(), prods = producers();
-    renderFilters(cats, prods);
+    renderFilters(cats, prods, works);
     var label = $("#worksCollectionsLabel");
     if (label && cats.length) {
       label.textContent = "01–" + ("0" + cats.length).slice(-2) + " / COLLECTIONS";
@@ -631,24 +761,50 @@
     applyHashFilters();
     if (settings || cms) renderCatalog(unifiedWorks());
   };
-  document.addEventListener("click", function (e) {
-    var clear = e.target.closest && e.target.closest("[data-clear-filters]");
-    if (clear) {
-      filters.service = ""; filters.creator = "";
-      history.pushState(null, "", "#portfolio");
-      renderCatalog(unifiedWorks(), true);
-      return;
-    }
-    var chip = e.target.closest && e.target.closest("[data-filter-service],[data-filter-creator]");
-    if (!chip) return;
-    if (chip.hasAttribute("data-filter-service")) filters.service = chip.dataset.filterService;
-    if (chip.hasAttribute("data-filter-creator")) filters.creator = chip.dataset.filterCreator;
+  function applyFilters() {
     var params = new URLSearchParams();
     if (filters.service) params.set("service", filters.service);
     if (filters.creator) params.set("creator", filters.creator);
-    var hash = "#portfolio" + (params.toString() ? "?" + params.toString() : "");
-    history.pushState(null, "", hash);
+    history.pushState(null, "", "#portfolio" +
+      (params.toString() ? "?" + params.toString() : ""));
     renderCatalog(unifiedWorks(), true);
+  }
+  document.addEventListener("click", function (e) {
+    var closest = function (sel) {
+      return e.target.closest ? e.target.closest(sel) : null;
+    };
+    if (closest("[data-filter-show],[data-filter-close]")) {
+      setFilterSheet(false);
+      return;
+    }
+    if (closest("[data-filter-reset]")) {
+      filters.service = ""; filters.creator = "";
+      applyFilters();
+      return;
+    }
+    var removeChip = closest("[data-clear-filter]");
+    if (removeChip) {
+      if (removeChip.dataset.clearFilter === "service") filters.service = "";
+      if (removeChip.dataset.clearFilter === "creator") filters.creator = "";
+      applyFilters();
+      var btn = $("#worksFilterBtn");
+      if (btn) btn.focus({ preventScroll: true });
+      return;
+    }
+    if (closest("[data-clear-filters]") || closest("#worksClearFilters")) {
+      filters.service = ""; filters.creator = "";
+      applyFilters();
+      var filterBtn = $("#worksFilterBtn");
+      if (filterBtn && !filterSheet.open) {
+        filterBtn.focus({ preventScroll: true });
+      }
+      return;
+    }
+    var chip = closest("[data-filter-service],[data-filter-creator]");
+    if (!chip) return;
+    if (chip.hasAttribute("data-filter-service")) filters.service = chip.dataset.filterService;
+    if (chip.hasAttribute("data-filter-creator")) filters.creator = chip.dataset.filterCreator;
+    applyFilters();
   });
 
   /* ---------- services cards decoration (CMS cards from public-cms.js) ----------
