@@ -1,7 +1,7 @@
 /* Perivelle Studio — admin workspace design system */
 :root{
-  --admin-content:1280px;
-  --admin-gutter:clamp(16px,3vw,28px);
+  --admin-content:1920px;
+  --admin-gutter:clamp(14px,1.5vw,28px);
   --admin-gap:16px;
   --admin-radius-sm:11px;
   --admin-radius-card:18px;
