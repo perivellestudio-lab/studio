@@ -22,7 +22,7 @@
         { key: "credits", label: "Additional credits (one per line)", type: "tags", wide: true },
         { key: "commission_status", label: "Commission status", type: "select", options: [["not_listed","Not listed"],["open","Open"],["limited_slots","Limited slots"],["waitlist","Waitlist"],["closed","Closed"]], default: "not_listed" },
         { key: "appearance", label: "Appearance settings", type: "json", default: "{}", wide: true },
-        { key: "is_visible", label: "Visible on the future public CMS", type: "boolean", default: true },
+        { key: "is_visible", label: "Visible on site", type: "boolean", default: true },
         { key: "display_order", label: "Display order", type: "number", integer: true, default: 0 }
       ]
     },
@@ -33,7 +33,7 @@
         { key: "category_id", label: "Category ID", type: "text", required: true, hint: "Lowercase ID, e.g. cinematic-music." },
         { key: "name", label: "Category name", type: "text", required: true },
         { key: "description", label: "Description", type: "textarea", wide: true },
-        { key: "is_visible", label: "Visible on the future public CMS", type: "boolean", default: true },
+        { key: "is_visible", label: "Visible on site", type: "boolean", default: true },
         { key: "display_order", label: "Display order", type: "number", integer: true, default: 0 }
       ]
     },
@@ -70,7 +70,7 @@
         { key: "pricing_model", label: "Pricing model", type: "select", options: [["quote","Quote"],["fixed","Fixed price"],["starting_at","Starting at"],["packages","Packages"]], default: "quote" },
         { key: "starting_price", label: "Starting price", type: "number", nullable: true },
         { key: "currency", label: "Currency", type: "text", default: "USD" },
-        { key: "legacy_price_label", label: "Legacy price label", type: "text", hint: "Preserves the old price text when no numeric price is set." },
+        { key: "legacy_price_label", label: "Old price text", type: "text", hint: "Preserves the old price text when no numeric price is set." },
         { key: "estimated_delivery_days", label: "Estimated delivery (days)", type: "number", integer: true, nullable: true },
         { key: "included_revisions", label: "Included revisions", type: "number", integer: true, nullable: true },
         { key: "deliverables", label: "Deliverables (one per line)", type: "tags", wide: true },
@@ -129,8 +129,8 @@
         { key: "title", label: "Policy title", type: "text", required: true, default: "Terms of Service" },
         { key: "agreement_text", label: "Acceptance statement", type: "text", required: true, default: "I have read and agree to the Terms of Service." },
         { key: "status", label: "Status", type: "select", options: [["draft","Draft"],["published","Published"],["archived","Archived"]], default: "draft" },
-        { key: "effective_at", label: "Effective date (ISO format)", type: "text", nullable: true, hint: "Optional ISO timestamp. Leave blank to publish immediately." },
-        { key: "published_at", label: "Published at", type: "text", nullable: true }
+        { key: "effective_at", label: "Effective date", type: "date", nullable: true, hint: "Optional. Leave blank to publish immediately when you publish." },
+        { key: "published_at", label: "Published at", type: "text", nullable: true, readOnly: true, hint: "Set automatically when this version is published." }
       ]
     },
     {
@@ -165,7 +165,7 @@
       subtitle: r => state.data.commission_forms?.find(x => x.form_id === r.form_id)?.service_id || r.form_id,
       status: r => r.status === "published" ? "Published" : r.status === "archived" ? "Archived" : "Draft",
       fields: [
-        { key: "form_id", label: "Commission form", type: "relation", relation: "commission_forms", relationKey: "form_id", relationLabel: r => r.name, relationFilter: r => r.is_active === true, required: true },
+        { key: "form_id", label: "Commission form", type: "relation", relation: "commission_forms", relationKey: "form_id", relationLabel: r => r.name, relationFilter: r => r.is_active === true, required: true, relationEmptyLabel: "No active commission form yet", relationEmptyHint: "A form version needs an active commission form. Create a commission form first (new forms start active), then add its version.", relationCreateLabel: "＋ Create commission form first" },
         { key: "version_number", label: "Version number", type: "number", integer: true, required: true, default: 1 },
         { key: "status", label: "Status", type: "select", options: [["draft","Draft"],["published","Published"],["archived","Archived"]], default: "draft" },
         { key: "schema", label: "Form fields", type: "json", wide: true, default: JSON.stringify({ fields: [
@@ -205,6 +205,91 @@
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[character]);
   const encodeParams = values => new URLSearchParams(values).toString();
+
+  // --- Simplify S1+S2: Basic/Advanced split, auto-suggested IDs, dirty state ---
+  // Technical fields live in a collapsed Advanced section; nothing is removed
+  // and serialize order/payload shape are unchanged (def.fields order).
+  const ADVANCED_KEYS = new Set(["slug", "display_order", "legacy_price_label", "is_visible", "section_key", "published_at"]);
+  function isAdvancedField(def, field) {
+    if (ADVANCED_KEYS.has(field.key)) return true;
+    // Record IDs/keys, but never relation keys (parent service, work, producer…)
+    return def.keys.includes(field.key) && field.type !== "relation";
+  }
+  function fieldsHtml(def, values, editing, idPrefix = "") {
+    const basic = def.fields.filter(field => !isAdvancedField(def, field));
+    const advanced = def.fields.filter(field => isAdvancedField(def, field));
+    const render = field => renderField(field, values?.[field.key], editing, idPrefix, def);
+    let html = basic.map(render).join("");
+    if (advanced.length) {
+      html += `<details class="cms-advanced"><summary>Advanced — ID, order &amp; technical fields</summary>`
+        + `<div class="cms-editor-fields cms-advanced-fields">${advanced.map(render).join("")}</div></details>`;
+    }
+    return html;
+  }
+  function focusField(node) {
+    if (!node) return;
+    const details = node.closest("details");
+    if (details) details.open = true;
+    node.focus();
+  }
+  const slugify = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50).replace(/-+$/g, "");
+  // Auto-suggest targets/sources for NEW records only.
+  const AUTO_SOURCE_KEYS = ["title", "name", "display_name", "heading"];
+  function autoTargetKeys(def) {
+    return def.fields.filter(field => (field.key === "slug" || field.key === "section_key"
+      || (def.keys.includes(field.key) && field.type !== "relation"))).map(field => field.key);
+  }
+  function suggestAutoFields(def, root) {
+    const sourceKey = AUTO_SOURCE_KEYS.find(key => def.fields.some(field => field.key === key));
+    if (!sourceKey) return;
+    const source = $(`[data-cms-field="${sourceKey}"]`, root);
+    if (!source) return;
+    const base = slugify(source.value);
+    for (const key of autoTargetKeys(def)) {
+      const node = $(`[data-cms-field="${key}"]`, root);
+      if (!node || node.disabled || node.dataset.cmsManual === "1") continue;
+      let suggestion = base;
+      if (suggestion) {
+        const taken = new Set((state.data[def.id] || []).map(row => String(row[key] ?? "")));
+        let suffix = 2;
+        while (taken.has(suggestion)) suggestion = base + "-" + (suffix++);
+      }
+      node.value = suggestion;
+    }
+  }
+
+  // Dirty tracking for the main record editor. Console listens for
+  // 'admin-cms-dirty' on window and/or reads window.__pvCmsDirty.
+  let editorBaseline = null;
+  let editorDirty = false;
+  let relatedDirty = false; // inline package/add-on/credit edits (own save)
+  function editorFingerprint() {
+    const host = $("#cmsEditorFields");
+    if (!host) return "";
+    return JSON.stringify($$("[data-cms-field]", host).map(node => [
+      node.dataset.cmsField, node.type === "checkbox" ? node.checked : node.value
+    ]));
+  }
+  function setDirty(dirty, force = false) {
+    const changed = dirty !== editorDirty;
+    editorDirty = dirty;
+    window.__pvCmsDirty = dirty;
+    $("#cmsEditor")?.classList.toggle("is-dirty", dirty);
+    if (changed || force) window.dispatchEvent(new CustomEvent("admin-cms-dirty", { detail: { dirty } }));
+  }
+  function refreshDirty() {
+    const mainDirty = editorBaseline !== null && editorFingerprint() !== editorBaseline;
+    setDirty(mainDirty || relatedDirty);
+  }
+  function resetDirtyBaseline() {
+    editorBaseline = editorFingerprint();
+    setDirty(false, true);
+  }
+  function confirmLeaveIfDirty() {
+    if (!editorDirty) return true;
+    return window.confirm("You have unsaved changes in this record. Leave without saving?");
+  }
 
   async function api(resource, method = "GET", body = null, keys = {}) {
     const params = { resource, ...keys };
@@ -255,6 +340,9 @@
   function closeEditor() {
     const editor = $("#cmsEditor");
     if (editor) editor.classList.add("hidden");
+    editorBaseline = null;
+    relatedDirty = false;
+    setDirty(false, true);
     state.editing = null;
     state.editorTarget = null;
     const related = $("#cmsRelated");
@@ -323,6 +411,33 @@
     </div>`;
   }
 
+  // Legal/Form empty states: one sentence on the static fallback + first step.
+  function emptyStateHtml() {
+    const addBtn = label => '<div class="cms-empty-action"><button class="btn" type="button" data-cms-empty-add>' + escapeHtml(label) + "</button></div>";
+    const goBtn = (resource, label) => '<div class="cms-empty-action"><button class="btn" type="button" data-cms-empty-resource="' + resource + '">' + escapeHtml(label) + "</button></div>";
+    switch (state.resource) {
+      case "tos_versions":
+        return "No Terms yet — the public site shows no CMS Terms until you create and publish a version here."
+          + addBtn("＋ Create draft Terms version");
+      case "tos_sections":
+        return (state.data.tos_versions || []).some(row => row.status === "draft")
+          ? "No sections yet — add the first section to your draft Terms version." + addBtn("＋ Add section")
+          : "No sections yet — sections belong to a draft Terms version, and the public site shows no CMS Terms until one is published."
+            + goBtn("tos_versions", "＋ Create draft Terms version first");
+      case "commission_forms":
+        return "No commission form yet — the public site uses its built-in static commission form until you publish a CMS form version."
+          + addBtn("＋ Add commission form");
+      case "commission_form_versions":
+        return (state.data.commission_forms || []).some(row => row.is_active === true)
+          ? "No form version yet — the public site uses its built-in static commission form until you publish a version."
+            + addBtn("＋ Add form version")
+          : "No form version yet — the public site uses its built-in static commission form until you publish a version."
+            + goBtn("commission_forms", "＋ Create commission form first");
+      default:
+        return "No records yet. Add the first one to get started.";
+    }
+  }
+
   function renderRecords() {
     const def = activeDefinition();
     const search = ($("#cmsSearch")?.value || "").trim().toLowerCase();
@@ -336,9 +451,7 @@
     $("#cmsCollectionMeta").textContent = search ? "Showing " + visible.length + " of " + records.length + " records" : records.length + (records.length === 1 ? " record" : " records");
     $("#cmsRecords").innerHTML = visible.length
       ? visible.map(({ record, index }) => recordSummary(record, def, index)).join("")
-      : '<div class="cms-empty">' + (search ? "No records match this search." : ["tos_versions","tos_sections","commission_forms","commission_form_versions"].includes(state.resource)
-        ? "No CMS records yet — this is expected, not broken. Until a version is created and published here, the public site uses its built-in static commission form and shows no CMS Terms. Add the first record when you are ready to manage it from the CMS."
-        : "No records yet. Add the first one to get started.") + '</div>';
+      : '<div class="cms-empty">' + (search ? "No records match this search." : emptyStateHtml()) + '</div>';
     $("#cmsAddRecord").textContent = "＋ Add " + def.noun;
     placeEditorUnderTarget();
   }
@@ -375,13 +488,19 @@
         }
         options = options.concat(rows.map(row => [row[field.relationKey], field.relationLabel(row)]));
       }
+      // Required relation with no options: always explain why + offer the
+      // Create-first step (generalized Terms pattern, incl. related forms).
+      const relationDef = field.type === "relation" ? byId(field.relation) : null;
+      const deadEnd = field.type === "relation" && field.required && !options.length;
       const empty = field.nullable ? '<option value="">' + escapeHtml(field.emptyLabel || "None") + "</option>"
-        : options.length ? "" : '<option value="" disabled selected>' + escapeHtml(field.relationEmptyLabel || "No options available yet") + "</option>";
+        : options.length ? "" : '<option value="" disabled selected>' + escapeHtml(field.relationEmptyLabel || ("No " + relationDef.noun + " yet")) + "</option>";
       const optionHtml = options.map(([key, label]) => `<option value="${escapeHtml(key)}" ${String(val ?? "") === String(key) ? "selected" : ""}>${escapeHtml(label)}</option>`).join("");
-      const emptyHint = !options.length && field.relationEmptyHint
-        ? '<small class="cms-field-hint">' + escapeHtml(field.relationEmptyHint) + "</small>" : "";
-      const createAction = !options.length && field.relationCreateLabel && !ownerDef
-        ? '<button class="btn alt cms-relation-create" type="button" data-cms-relation-create="' + escapeHtml(field.relation) + '">' + escapeHtml(field.relationCreateLabel) + "</button>" : "";
+      const emptyHint = deadEnd
+        ? '<small class="cms-field-hint">' + escapeHtml(field.relationEmptyHint
+          || ("This " + ((ownerDef || activeDefinition()).noun) + " needs a " + relationDef.noun + " first — none exists yet.")) + "</small>" : "";
+      const createAction = deadEnd
+        ? '<button class="btn alt cms-relation-create" type="button" data-cms-relation-create="' + escapeHtml(field.relation) + '">'
+          + escapeHtml(field.relationCreateLabel || ("＋ Create " + relationDef.noun + " first")) + "</button>" : "";
       return `<label class="cms-field${wide}" for="${id}"><span>${escapeHtml(field.label)}${field.required ? " *" : ""}</span>
         <select id="${id}" data-cms-field="${field.key}" ${disabled ? "disabled" : ""}>${empty}${optionHtml}</select>${hint}${emptyHint}${createAction}</label>`;
     }
@@ -403,10 +522,14 @@
         <label class="cms-upload-trigger">Upload MP3 <input type="file" accept=".mp3,audio/mpeg" data-cms-upload="${field.key}" data-upload-kind="audio"></label>
         <small class="cms-field-hint" data-upload-status="${field.key}">MP3 only · max 50 MB</small>${hint}</div>`;
     }
-    const inputType = field.type === "number" ? "number" : field.type === "url" ? "url" : "text";
+    const inputType = field.type === "number" ? "number" : field.type === "url" ? "url" : field.type === "date" ? "date" : "text";
     const extras = field.type === "number" ? `step="${field.integer ? "1" : "0.01"}" min="0"` : "";
+    // Date picker shows YYYY-MM-DD; keep the original ISO so an unchanged
+    // date serializes back byte-identically (see serialize* date branch).
+    const displayVal = field.type === "date" ? String(val || "").slice(0, 10) : val;
+    const original = field.type === "date" && val ? ` data-cms-original="${escapeHtml(val)}"` : "";
     return `<label class="cms-field${wide}" for="${id}"><span>${escapeHtml(field.label)}${field.required ? " *" : ""}</span>
-      <input id="${id}" type="${inputType}" data-cms-field="${field.key}" value="${escapeHtml(val)}" ${extras} ${disabled ? "disabled" : ""} ${field.required ? "required" : ""}>
+      <input id="${id}" type="${inputType}" data-cms-field="${field.key}" value="${escapeHtml(displayVal)}" ${extras} ${disabled ? "disabled" : ""} ${field.readOnly ? "readonly" : ""}${original} ${field.required ? "required" : ""}>
       ${hint}</label>`;
   }
 
@@ -426,7 +549,7 @@
     const title = document.createElement("strong");
     title.textContent = "Form field builder";
     const hint = document.createElement("p");
-    hint.textContent = "Add and arrange the questions clients will answer. Map the four required fields to Name, Contact, License and Creative brief.";
+    hint.textContent = "Add and arrange the questions clients will answer. Connect the four required fields to Name, Contact, License and Creative brief.";
     copy.append(title, hint);
     head.appendChild(copy);
     const list = document.createElement("div");
@@ -458,7 +581,7 @@
 
     const types = ["text","textarea","select","checkbox","email","url","number","date"];
     const systems = ["","name","contact","license","moodBpm","duration","character","reference","deadline","budget","extra"];
-    const labels = { "": "No mapping", name: "Client name", contact: "Discord contact", license: "License preference", moodBpm: "Genre / mood / BPM", duration: "Duration / deliverables", character: "Creative brief", reference: "References", deadline: "Preferred deadline", budget: "Budget", extra: "Additional notes" };
+    const labels = { "": "Not connected", name: "Client name", contact: "Discord contact", license: "License preference", moodBpm: "Genre / mood / BPM", duration: "Duration / deliverables", character: "Creative brief", reference: "References", deadline: "Preferred deadline", budget: "Budget", extra: "Additional notes" };
 
     function sync() {
       rawNode.value = JSON.stringify({ fields }, null, 2);
@@ -521,7 +644,7 @@
           control("Field ID", field.id, "text", value => { field.id = value.trim(); sync(); }),
           control("Question label", field.label, "text", value => { field.label = value; sync(); }),
           selectControl("Input type", field.type, types.map(value => ({ value, label: value })), value => { field.type = value; if (value === "select" && !Array.isArray(field.options)) field.options = ["Option 1","Option 2"]; render(); }),
-          selectControl("System mapping", field.system, systems.map(value => ({ value, label: labels[value] })), value => { if (value) field.system = value; else delete field.system; sync(); })
+          selectControl("Connected to:", field.system, systems.map(value => ({ value, label: labels[value] })), value => { if (value) field.system = value; else delete field.system; sync(); })
         );
         const required = document.createElement("label");
         required.className = "cms-form-builder-required";
@@ -801,6 +924,11 @@
         catch { throw new Error('Field "' + field.label + '" must contain valid JSON.'); }
       } else if (field.type === "tags") {
         payload[field.key] = node.value.split(/[\n,]/).map(item => item.trim()).filter(Boolean);
+      } else if (field.type === "date") {
+        const day = node.value.trim();
+        payload[field.key] = !day ? null
+          : (node.dataset.cmsOriginal && node.dataset.cmsOriginal.slice(0, 10) === day)
+            ? node.dataset.cmsOriginal : day + "T00:00:00.000Z";
       } else {
         payload[field.key] = field.nullable && node.value.trim() === "" ? null : node.value.trim();
       }
@@ -826,13 +954,73 @@
   function renderRelated() {
     const host = $("#cmsRelated");
     if (!host) return;
+    relatedDirty = false;
     host.innerHTML = "";
+    // Legal/Form task flow shows guidance even for a not-yet-saved record.
+    if (state.resource === "tos_versions") { host.innerHTML = tosSectionsHtml(); return; }
+    if (state.resource === "commission_forms") { host.innerHTML = formVersionsHtml(); return; }
     if (!state.editing) return;
     if (state.resource === "works") host.innerHTML = creditsHtml(state.editing.work_id);
     else if (state.resource === "services") {
       host.innerHTML = relatedListHtml("service_packages", "Packages", state.editing.service_id)
         + relatedListHtml("service_addons", "Add-ons", state.editing.service_id);
     }
+  }
+
+  // Terms editor: its sections inline. Edit/Add reuse the tos_sections
+  // resource/editor (switch + open), so payloads stay identical.
+  function tosSectionsHtml() {
+    if (!state.editing) {
+      return `<section class="cms-related-section" aria-label="Terms sections">
+        <div class="cms-related-head"><h4>Sections</h4></div>
+        <p class="cms-legal-guidance">Save this draft Terms version first, then add its sections here. Nothing is public until you publish.</p>
+      </section>`;
+    }
+    const version = state.editing;
+    const sections = (state.data.tos_sections || []).filter(row => row.tos_version_id === version.tos_version_id)
+      .slice().sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
+    const locked = version.status !== "draft";
+    const guidance = version.status === "draft"
+      ? "Draft: edit the sections below, then use Publish on this version in the list. Publishing locks this version."
+      : version.status === "published"
+        ? "Published versions are locked. Use “New version” in the list to create an editable draft copy."
+        : "Archived versions are not shown publicly. Create a new draft version to make changes.";
+    const rows = sections.map(row => `<div class="cms-related-row">
+        <strong>${escapeHtml(row.heading || row.section_key)}</strong>
+        <small>${escapeHtml(row.section_key)}</small>
+        <button class="btn alt" type="button" data-legal-edit-section="${escapeHtml(row.tos_section_id)}" ${locked ? "disabled" : ""}>Edit section</button>
+      </div>`).join("");
+    return `<section class="cms-related-section" aria-label="Terms sections">
+      <div class="cms-related-head"><h4>Sections</h4><span>${sections.length} in v${escapeHtml(version.version_number)}</span>
+      <button class="btn alt" type="button" data-legal-add-section ${locked ? "disabled" : ""}>＋ Add section</button></div>
+      <p class="cms-legal-guidance">${escapeHtml(guidance)}</p>
+      ${rows || '<p class="cms-related-empty">No sections yet. Add at least one complete section before publishing.</p>'}
+    </section>`;
+  }
+
+  // Commission form editor: its versions inline + create-draft action
+  // reusing createNextVersion. Edit reuses commission_form_versions editor.
+  function formVersionsHtml() {
+    if (!state.editing) {
+      return `<section class="cms-related-section" aria-label="Form versions">
+        <div class="cms-related-head"><h4>Versions</h4></div>
+        <p class="cms-legal-guidance">Save this commission form first, then create a draft version here to build its fields. The public site keeps using its built-in static form until a version is published.</p>
+      </section>`;
+    }
+    const form = state.editing;
+    const versions = (state.data.commission_form_versions || []).filter(row => row.form_id === form.form_id)
+      .slice().sort((a, b) => Number(b.version_number) - Number(a.version_number));
+    const rows = versions.map(row => `<div class="cms-related-row">
+        <strong>Version ${escapeHtml(row.version_number)}</strong>
+        <span class="cms-status" data-status="${escapeHtml(row.status)}">${escapeHtml(row.status === "published" ? "Live" : row.status)}</span>
+        <button class="btn alt" type="button" data-legal-edit-form-version="${escapeHtml(row.form_version_id)}" ${row.status === "published" ? "disabled" : ""}>Edit version</button>
+      </div>`).join("");
+    return `<section class="cms-related-section" aria-label="Form versions">
+      <div class="cms-related-head"><h4>Versions</h4><span>${versions.length} for this form</span>
+      <button class="btn alt" type="button" data-legal-create-draft-version>＋ Create draft version</button></div>
+      <p class="cms-legal-guidance">Create a draft version, build its fields, then publish it from the Form versions list. Published versions are locked.</p>
+      ${rows || '<p class="cms-related-empty">No version yet — the public site uses its built-in static commission form until you publish one.</p>'}
+    </section>`;
   }
 
   function creditsHtml(workId) {
@@ -852,7 +1040,10 @@
         <label>Role <input type="text" data-credit-new-role value="Producer"></label>
         <label>Order <input type="number" step="1" min="0" data-credit-new-order value="${credits.length}"></label>
         <button class="btn" type="button" data-credit-add>Add credit</button>
-      </div>` : '<p class="cms-related-empty">Every producer is already credited on this work.</p>';
+      </div>` : (state.data.producers || []).length
+        ? '<p class="cms-related-empty">Every producer is already credited on this work.</p>'
+        : '<p class="cms-related-empty">No producer yet — a credit needs a producer first.</p>'
+          + '<button class="btn alt cms-relation-create" type="button" data-cms-relation-create="producers">＋ Create producer first</button>';
     return `<section class="cms-related-section" aria-label="Work credits">
       <div class="cms-related-head"><h4>Credits</h4><span>${credits.length} credited</span></div>
       ${rows || '<p class="cms-related-empty">No credits yet. Add the producers who made this work.</p>'}${add}
@@ -886,8 +1077,7 @@
   function relatedFormHtml(resource, record) {
     const def = byId(resource);
     const preset = record || { service_id: state.editing.service_id };
-    const fields = def.fields.map(field =>
-      renderField(field, preset[field.key], Boolean(record), "rel-" + resource + "-", def)).join("");
+    const fields = fieldsHtml(def, preset, Boolean(record), "rel-" + resource + "-");
     return `<div class="cms-related-form" data-related-form="${resource}">
       <div class="cms-editor-fields">${fields}</div>
       <div class="cms-editor-actions">
@@ -900,6 +1090,7 @@
   async function refreshRelated(message) {
     await loadData();
     renderRelated();
+    refreshDirty();
     placeEditorUnderTarget();
     if (message) setNotice(message, "success");
   }
@@ -918,7 +1109,26 @@
       const relArchive = event.target.closest("[data-related-archive]");
       const relSave = event.target.closest("[data-related-save]");
       const relCancel = event.target.closest("[data-related-cancel]");
-      if (creditAdd) {
+      const legalEditSection = event.target.closest("[data-legal-edit-section]");
+      const legalAddSection = event.target.closest("[data-legal-add-section]");
+      const legalEditFormVersion = event.target.closest("[data-legal-edit-form-version]");
+      const legalCreateDraft = event.target.closest("[data-legal-create-draft-version]");
+      if (legalEditSection || legalAddSection || legalEditFormVersion || legalCreateDraft) {
+        if (!confirmLeaveIfDirty()) return;
+        if (legalEditSection) {
+          const section = (state.data.tos_sections || []).find(row => String(row.tos_section_id) === legalEditSection.dataset.legalEditSection);
+          if (section) switchResource("tos_sections", section);
+        } else if (legalAddSection) {
+          switchResource("tos_sections", null, { tos_version_id: state.editing.tos_version_id });
+          setNotice("Add the section, save it, then return to Terms of Service to publish the draft.", "info");
+        } else if (legalEditFormVersion) {
+          const version = (state.data.commission_form_versions || []).find(row => String(row.form_version_id) === legalEditFormVersion.dataset.legalEditFormVersion);
+          if (version) switchResource("commission_form_versions", version);
+        } else if (legalCreateDraft) {
+          const index = (state.data.commission_forms || []).findIndex(row => row.form_id === state.editing.form_id);
+          if (index >= 0) await createNextVersion(index);
+        }
+      } else if (creditAdd) {
         await api("work_producers", "POST", {
           work_id: workId,
           producer_id: $("[data-credit-new-producer]", host).value,
@@ -971,7 +1181,7 @@
           const node = $(`[data-cms-field="${field.key}"]`, form);
           if (!node || !String(node.value || "").trim()) {
             setNotice("Please complete " + field.label + ".", "error");
-            node?.focus();
+            focusField(node);
             return;
           }
         }
@@ -981,18 +1191,34 @@
         relatedForm = null;
         await refreshRelated(def.noun[0].toUpperCase() + def.noun.slice(1) + " saved successfully.");
       }
+      refreshDirty();
     } catch (error) {
       setNotice(error.message, "error");
       renderRelated();
+      refreshDirty();
     }
   }
 
-  function openEditor(record = null) {
+  // Switch collection and open its editor (legal flow / create-first reuse).
+  // Caller confirms leaving a dirty editor first when needed.
+  function switchResource(resource, record = null, preset = null) {
+    closeEditor();
+    const searchBox = $("#cmsSearch");
+    if (searchBox) searchBox.value = "";
+    state.resource = resource;
+    renderRecords();
+    openEditor(record, preset);
+  }
+
+  function openEditor(record = null, preset = null) {
     const def = activeDefinition();
+    const values = record || preset || {};
     state.editing = record ? { ...record } : null;
     state.editorTarget = record ? Object.fromEntries(def.keys.map(key => [key, record[key]])) : null;
     $("#cmsEditorTitle").textContent = record ? "Edit " + def.noun : "Add " + def.noun;
-    $("#cmsEditorFields").innerHTML = def.fields.map(field => renderField(field, record?.[field.key], Boolean(record))).join("");
+    const saveButton = $("#cmsSaveRecord");
+    if (saveButton) saveButton.textContent = "Save record";
+    $("#cmsEditorFields").innerHTML = fieldsHtml(def, values, Boolean(record));
     if (state.resource === "commission_form_versions") initCommissionFormBuilder();
     if (state.resource === "producers") {
       initKeyValueBuilder("social_links", { title: "Social links", hint: "Add each platform with its profile link.", itemLabel: "LINK", keyLabel: "Platform", valueLabel: "Profile link", valueType: "url", addLabel: "+ Add link" });
@@ -1017,6 +1243,7 @@
     renderRelated();
     $("#cmsEditor").classList.remove("hidden");
     placeEditorUnderTarget();
+    resetDirtyBaseline();
     if (window.innerWidth <= 1080) $("#cmsEditor").scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
@@ -1034,6 +1261,11 @@
         catch { throw new Error('Field "' + field.label + '" must contain valid JSON.'); }
       } else if (field.type === "tags") {
         payload[field.key] = node.value.split(/[\n,]/).map(item => item.trim()).filter(Boolean);
+      } else if (field.type === "date") {
+        const day = node.value.trim();
+        payload[field.key] = !day ? null
+          : (node.dataset.cmsOriginal && node.dataset.cmsOriginal.slice(0, 10) === day)
+            ? node.dataset.cmsOriginal : day + "T00:00:00.000Z";
       } else {
         payload[field.key] = field.nullable && node.value.trim() === "" ? null : node.value.trim();
       }
@@ -1056,7 +1288,7 @@
       const node = $(`[data-cms-field="${field.key}"]`, $("#cmsEditorFields"));
       if (!node || !String(node.value || "").trim()) {
         setNotice("Please complete " + field.label + ".", "error");
-        node?.focus();
+        focusField(node);
         return;
       }
     }
@@ -1070,6 +1302,7 @@
       } else {
         await api(state.resource, "POST", payload);
       }
+      setDirty(false, true); // saved: closing must not ask to confirm
       closeEditor();
       await loadData();
       setNotice(def.noun[0].toUpperCase() + def.noun.slice(1) + " saved successfully.", "success");
@@ -1077,7 +1310,7 @@
       setNotice(error.message, "error");
     } finally {
       saveButton.disabled = false;
-      saveButton.textContent = "Save changes";
+      saveButton.textContent = "Save record";
     }
   }
 
@@ -1120,19 +1353,25 @@
         await loadData();
         state.resource = "tos_versions";
         renderRecords();
-        setNotice("Draft Terms v" + version + " created with a copy of the previous sections. Edit the draft before publishing.", "success");
+        const draft = (state.data.tos_versions || []).find(row => row.tos_version_id === next.tos_version_id);
+        if (draft) openEditor(draft);
+        setNotice("Draft Terms v" + version + " created with a copy of the previous sections. Edit the draft sections below, then publish.", "success");
       } else {
         const siblings = (state.data.commission_form_versions || []).filter(row => row.form_id === record.form_id);
         const version = Math.max(0, ...siblings.map(row => Number(row.version_number) || 0)) + 1;
         const latest = siblings.slice().sort((a,b) => Number(b.version_number)-Number(a.version_number))[0];
-        await api("commission_form_versions", "POST", {
+        const created = await api("commission_form_versions", "POST", {
           form_id: record.form_id, version_number: version, status: "draft",
           schema: latest?.schema || JSON.parse(byId("commission_form_versions").fields.find(field => field.key === "schema").default)
         });
         await loadData();
         state.resource = "commission_form_versions";
         renderRecords();
-        setNotice("Draft form v" + version + " created. Edit its field schema, then publish it when ready.", "success");
+        const draft = (state.data.commission_form_versions || []).find(row =>
+          row.form_version_id === created.data?.form_version_id
+          || (row.form_id === record.form_id && Number(row.version_number) === version));
+        if (draft) openEditor(draft);
+        setNotice("Draft form v" + version + " created. Build its fields below, then publish it when ready.", "success");
       }
     } catch (error) { setNotice(error.message, "error"); }
   }
@@ -1171,7 +1410,7 @@
       const systemKeys = ["name","contact","license","character"];
       const systems = new Set(fields.map(field => field.system));
       if (systemKeys.some(key => !systems.has(key))) {
-        setNotice("The form must include the required system fields: name, contact, license, and character.", "error"); return;
+        setNotice("The form must include fields connected to: name, contact, license, and character.", "error"); return;
       }
     }
     const scope = resource === "tos_versions" ? row => row.service_id === record.service_id : row => row.form_id === record.form_id;
@@ -1199,6 +1438,7 @@
       const button = event.target.closest("[data-cms-resource]");
       if (!button) return;
       if (state.resource !== button.dataset.cmsResource) {
+        if (!confirmLeaveIfDirty()) return;
         closeEditor();
         const searchBox = $("#cmsSearch");
         if (searchBox) searchBox.value = "";
@@ -1211,32 +1451,64 @@
       const archive = event.target.closest("[data-cms-archive]");
       const publish = event.target.closest("[data-cms-publish]");
       const nextVersion = event.target.closest("[data-cms-next-version]");
-      if (edit) openEditor(activeRecords()[Number(edit.dataset.cmsEdit)]);
-      if (archive) archiveRecord(Number(archive.dataset.cmsArchive));
+      const emptyAdd = event.target.closest("[data-cms-empty-add]");
+      const emptyResource = event.target.closest("[data-cms-empty-resource]");
+      if (emptyAdd) { if (confirmLeaveIfDirty()) openEditor(); return; }
+      if (emptyResource) {
+        if (confirmLeaveIfDirty()) switchResource(emptyResource.dataset.cmsEmptyResource);
+        return;
+      }
+      if (edit) { if (confirmLeaveIfDirty()) openEditor(activeRecords()[Number(edit.dataset.cmsEdit)]); }
+      if (archive) { if (confirmLeaveIfDirty()) archiveRecord(Number(archive.dataset.cmsArchive)); }
       if (publish) publishVersion(Number(publish.dataset.cmsPublish));
-      if (nextVersion) createNextVersion(Number(nextVersion.dataset.cmsNextVersion));
+      if (nextVersion) { if (confirmLeaveIfDirty()) createNextVersion(Number(nextVersion.dataset.cmsNextVersion)); }
     });
-    $("#cmsAddRecord").addEventListener("click", () => openEditor());
+    $("#cmsAddRecord").addEventListener("click", () => { if (confirmLeaveIfDirty()) openEditor(); });
     $("#cmsEditor").addEventListener("click", event => {
       const create = event.target.closest("[data-cms-relation-create]");
-      if (!create) return;
+      if (!create) {
+        // Builder add/remove/move buttons sync the raw JSON before this
+        // bubbled handler runs, so dirty state can be recomputed here.
+        if (event.target.closest(".cms-form-builder button")) refreshDirty();
+        return;
+      }
       event.preventDefault();
       const target = create.dataset.cmsRelationCreate;
       if (!definitions.some(def => def.id === target)) return;
-      if (!window.confirm("Leave this unsaved record and create a new " + byId(target).noun + " first?")) return;
-      closeEditor();
-      const searchBox = $("#cmsSearch");
-      if (searchBox) searchBox.value = "";
-      state.resource = target;
-      renderRecords();
-      openEditor();
-      setNotice("Create and save the draft first, then return to add its sections.", "info");
+      if (!window.confirm("Leave this unsaved record and create a new " + byId(target).noun + " first? Unsaved changes here will be lost.")) return;
+      switchResource(target);
+      setNotice(target === "tos_versions"
+        ? "Create and save the draft Terms version first, then return to add its sections."
+        : "Create and save the " + byId(target).noun + " first, then come back to finish this record.", "info");
+    });
+    // Auto-suggest ID/slug/section_key for new records until manually edited;
+    // any editor input also recomputes dirty state (builders sync raw first).
+    $("#cmsEditor").addEventListener("input", event => {
+      if (event.target.closest?.("#cmsRelated")) relatedDirty = true;
+      const node = event.target.closest?.("[data-cms-field]");
+      if (node) {
+        const form = node.closest("[data-related-form]");
+        const def = form ? byId(form.dataset.relatedForm) : activeDefinition();
+        const isNew = form ? Boolean(relatedForm && relatedForm.keyValue === null) : !state.editing;
+        if (isNew) {
+          if (autoTargetKeys(def).includes(node.dataset.cmsField)) node.dataset.cmsManual = "1";
+          else suggestAutoFields(def, form || $("#cmsEditorFields"));
+        }
+      }
+      refreshDirty();
+    });
+    $("#cmsEditor").addEventListener("change", event => {
+      if (event.target.closest?.("#cmsRelated")) relatedDirty = true;
+      refreshDirty();
     });
     $("#cmsRelated")?.addEventListener("click", relatedAction);
-    const closeEditorAction = () => closeEditor();
-    $("#cmsCancelEdit").addEventListener("click", closeEditorAction);
-    $("#cmsCancelEditBottom").addEventListener("click", closeEditorAction);
-    $("#cmsSaveRecord").addEventListener("click", saveEditor);
+    const closeEditorAction = () => { if (confirmLeaveIfDirty()) closeEditor(); };
+    // Console owns the single Cancel; guard both ids so removing one is safe.
+    $("#cmsCancelEdit")?.addEventListener("click", closeEditorAction);
+    $("#cmsCancelEditBottom")?.addEventListener("click", closeEditorAction);
+    $("#cmsSaveRecord")?.addEventListener("click", saveEditor);
+    const saveButton = $("#cmsSaveRecord");
+    if (saveButton) saveButton.textContent = "Save record";
     $("#cmsRefresh").addEventListener("click", loadData);
     $("#cmsSearch").addEventListener("input", renderRecords);
     $("#cmsEditor").addEventListener("change", async event => {
@@ -1260,7 +1532,8 @@
           url = await window.uploadAdminImage(file, input.dataset.uploadCategory);
         }
         if (field) field.value = url;
-        if (status) status.textContent = isAudio ? "MP3 uploaded. Save the record to keep this URL." : "Image uploaded. Save the record to keep this URL.";
+        if (status) status.textContent = "Uploaded, not live yet — save this record/page";
+        refreshDirty();
       } catch (error) {
         if (status) status.textContent = error.message;
         setNotice(error.message, "error");
@@ -1275,6 +1548,7 @@
     const root = $("#cmsPanel");
     if (!root || root.dataset.initialized) return;
     root.dataset.initialized = "true";
+    window.__pvCmsDirty = false;
     bindEvents();
     renderResources();
     document.addEventListener("admin-dashboard-loaded", () => {
