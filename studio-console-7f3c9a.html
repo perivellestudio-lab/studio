@@ -838,6 +838,15 @@ html[data-theme=light] .comm-meta .is-overdue{color:#b4233c}
 @media(max-width:900px){.comm-stats{grid-template-columns:1fr 1fr}.comm-board{grid-template-columns:repeat(5,82vw)}}
 @media(max-width:560px){.comm-stats{grid-template-columns:1fr}.svc-cards{grid-template-columns:1fr}.comm-note{max-width:none}}
 @media(prefers-reduced-motion:reduce){.comm-card,.svc-card{transition:none}.comm-card:hover,.svc-card:hover{transform:none}}
+
+/* Owner 2026-12-17 — desktop sidebar attached to left edge, fixed while content scrolls */
+@media(min-width:901px){
+ body.is-authed>.shell{width:min(1920px,calc(100% - 232px))!important;margin-left:232px!important;margin-right:auto!important;padding-inline:clamp(18px,1.5vw,28px)}
+ body.is-authed .dashboard{grid-template-columns:minmax(0,1fr)}
+ body.is-authed .sidebar{position:fixed;inset:0 auto 0 0;width:232px;height:100dvh;z-index:60;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;border:0;border-right:1px solid var(--line);border-radius:0;box-shadow:none;padding:18px 10px 16px}
+ body.is-authed .sidebar nav{flex:0 0 auto}
+ body.is-authed .side-foot{margin-top:auto}
+}
 </style><link rel="icon" type="image/jpeg" href="/assets/illustrations/perivellelogo.jpg">
 <link rel="apple-touch-icon" href="/assets/illustrations/perivellelogo.jpg">
 <link rel="stylesheet" href="assets/css/admin-design-system.css">
