@@ -75,6 +75,7 @@
 .cms-field-check input{width:17px;height:17px;min-height:17px;margin:2px 0 0;accent-color:var(--accent,#8063b7);flex:0 0 auto}
 .cms-field-check span{display:grid;gap:4px}
 .cms-field-hint{font-size:.67rem;font-weight:450;line-height:1.45;color:var(--muted,#84798f)}
+.cms-relation-create{justify-self:start}
 .cms-upload-field{display:grid;gap:7px;min-width:0;margin:0}
 .cms-upload-trigger{display:inline-flex;align-items:center;min-height:40px;justify-self:start;padding:7px 11px;border:1px solid var(--line,#dcd2e8);border-radius:999px;background:var(--surface2,#f2edf8);color:var(--accent,#61487d);font-size:.7rem;font-weight:750;cursor:pointer}
 .cms-upload-trigger input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
