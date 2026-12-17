@@ -860,11 +860,23 @@
   }
 
 
-  /* ---------- Home Services Album Spines (owner-approved Concept C) ----------
-     CMS name/price/description/deliverables stay dynamic; static fallback
-     in index.html mirrors this markup. Fixed-height container + fixed
-     text column: hover/focus widens the sleeve and lifts the words with
-     transform/opacity only, so nothing below (FAQ) ever shifts. */
+  /* ---------- Home Services Album Spines M1xD3 L1 (owner-approved) ----------
+     CMS name/price/use/deliverables stay dynamic; static fallback in
+     index.html mirrors this markup. D3 clean tick list (no chips, no
+     ellipsis: long copy is shortened at a clause/word boundary), M1
+     lyric sweep paint only, cover-art rail right. Fixed 480px container
+     + fixed text column, so the FAQ below never shifts. Format line is
+     derived only from formats actually named in CMS copy. */
+  function glanceShort(text, max) {
+    var t = clean(text); if (t.length <= max) return t;
+    var sentence = t.split(/(?<=[.!?])\s+/)[0];
+    if (sentence.length >= 24 && sentence.length <= max) return sentence;
+    var cut = t.slice(0, max);
+    var clause = Math.max(cut.lastIndexOf(", "), cut.lastIndexOf("; "), cut.lastIndexOf(" — "));
+    if (clause >= max * 0.55) cut = cut.slice(0, clause);
+    else cut = cut.slice(0, cut.lastIndexOf(" "));
+    return cut.replace(/[\s,;:—-]+$/, "") + ".";
+  }
   function renderServicesGlance() {
     var box = $("[data-services-glance]"); if (!box) return;
     var cmsServices = arr(settings && settings.cms_services).slice()
@@ -873,30 +885,35 @@
     var prices = {};
     arr(settings.service_prices).forEach(function (p) { prices[clean(p.name)] = clean(p.price); });
     var colors = ["#ff5093", "#8b5cc7", "#5b8fd6", "#d81b60", "#6e3acc"];
-    var barSets = [[12,22,16,28,18,24,14],[8,30,10,26,12,20,9],[18,14,24,30,22,16,20],
-      [14,20,30,18,26,15,22],[16,26,18,30,20,28,17]];
     var rows = cmsServices.map(function (svc, i) {
       var name = clean(svc.name); if (!name) return "";
       var rawPrice = prices[name] ||
         (svc.starting_price == null ? "" : (svc.currency || "USD") + " " + svc.starting_price);
       var price = rawPrice ? "STARTING AT \u00b7 " + rawPrice : "CONTACT FOR A QUOTE";
-      var use = clean(svc.short_description) || clean(svc.description);
-      var chips = arr(svc.deliverables).map(function (d) {
+      var use = glanceShort(clean(svc.short_description) || clean(svc.description), 92);
+      var items = arr(svc.deliverables).map(function (d) {
         return typeof d === "string" ? clean(d) : clean(d && (d.label || d.name || d.title));
-      }).filter(Boolean).slice(0, 3);
-      var details = (use ? '<span class="glance-use">' + esc(use) + "</span>" : "") +
-        (chips.length ? '<span class="glance-chips">' + chips.map(function (c) {
-          return "<span>" + esc(c) + "</span>"; }).join("") + "</span>" : "");
-      var bars = barSets[i % barSets.length].map(function (h) {
-        return '<i style="--h:' + h + 'px"></i>'; }).join("");
+      }).filter(Boolean).slice(0, 3).map(function (d) { return glanceShort(d, 78); });
+      var hay = (name + " " + use + " " + items.join(" ")).toLowerCase();
+      var fmt = "";
+      if (/\bwav\b/.test(hay) && /\bmp3\b/.test(hay)) fmt = "WAV + MP3";
+      else if (/\bwav\b/.test(hay)) fmt = "WAV";
+      else if (/\bmp3\b/.test(hay)) fmt = "MP3";
+      if (fmt && /seamless loop|loop-ready|loop ready/.test(hay)) fmt += " \u00b7 LOOP-READY";
+      var details = (use ? '<span class="glance-use glance-sweep">' + esc(use) + "</span>" : "") +
+        (items.length ? '<ul class="glance-items">' + items.map(function (d) {
+          return '<li class="glance-sweep">' + esc(d) + "</li>"; }).join("") + "</ul>" : "");
+      var num = String(i + 1).padStart(2, "0");
       return '<a class="glance-spine" href="#services" style="--spine-c:' + colors[i % colors.length] +
         '" aria-label="' + esc(name + ", " + price.toLowerCase() + ". View services") + '">' +
+        '<span class="glance-art" aria-hidden="true"><span class="glance-disc"></span>' +
+        '<span class="glance-wave"></span><span class="glance-ghost">' + num + "</span></span>" +
         '<span class="glance-spine-body">' +
-        '<span class="glance-track">TRACK ' + String(i + 1).padStart(2, "0") + ' \u00b7 PERIVELLE</span>' +
-        '<span class="glance-name">' + esc(name) + "</span>" +
+        '<span class="glance-track">TRACK ' + num + ' \u00b7 PERIVELLE</span>' +
+        '<span class="glance-name glance-sweep">' + esc(name) + "</span>" +
         (details ? '<span class="glance-details">' + details + "</span>" : "") +
-        '<span class="glance-price">' + esc(price) + "</span></span>" +
-        '<span class="glance-bars" aria-hidden="true">' + bars + "</span></a>";
+        '<span class="glance-format">' + esc(fmt) + "</span>" +
+        '<span class="glance-price">' + esc(price) + "</span></span></a>";
     }).filter(Boolean);
     if (!rows.length) return;
     box.dataset.count = String(rows.length);
