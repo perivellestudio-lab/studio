@@ -336,7 +336,9 @@
     $("#cmsCollectionMeta").textContent = search ? "Showing " + visible.length + " of " + records.length + " records" : records.length + (records.length === 1 ? " record" : " records");
     $("#cmsRecords").innerHTML = visible.length
       ? visible.map(({ record, index }) => recordSummary(record, def, index)).join("")
-      : '<div class="cms-empty">' + (search ? "No records match this search." : "No records yet. Add the first one to get started.") + '</div>';
+      : '<div class="cms-empty">' + (search ? "No records match this search." : ["tos_versions","tos_sections","commission_forms","commission_form_versions"].includes(state.resource)
+        ? "No CMS records yet — this is expected, not broken. Until a version is created and published here, the public site uses its built-in static commission form and shows no CMS Terms. Add the first record when you are ready to manage it from the CMS."
+        : "No records yet. Add the first one to get started.") + '</div>';
     $("#cmsAddRecord").textContent = "＋ Add " + def.noun;
     placeEditorUnderTarget();
   }
@@ -1180,7 +1182,11 @@
     $("#cmsResourceNav").addEventListener("click", event => {
       const button = event.target.closest("[data-cms-resource]");
       if (!button) return;
-      if (state.resource !== button.dataset.cmsResource) closeEditor();
+      if (state.resource !== button.dataset.cmsResource) {
+        closeEditor();
+        const searchBox = $("#cmsSearch");
+        if (searchBox) searchBox.value = "";
+      }
       state.resource = button.dataset.cmsResource;
       renderRecords();
     });
