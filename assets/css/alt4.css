@@ -309,7 +309,7 @@ html[data-theme="light"] .hero{background:#6e3acc}
 /* Hidden filter (owner 2026-12-17): compact closed bar + bottom
    sheet at every viewport (desktop centered 760px, mobile full
    width). Adapted from the approved prototype; Alt 4 tokens. */
-.works-filterbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;border-radius:18px}
+.works-filterbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .works-filter-btn{display:inline-flex;gap:10px;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:600 13px var(--body);cursor:pointer;transition:border-color var(--dur-1) var(--ease-out)}
 .works-filter-btn:hover{border-color:var(--pink)}
 .works-filter-bars{display:inline-flex;flex-direction:column;gap:3px}
