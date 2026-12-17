@@ -932,7 +932,10 @@
   }
 
   function applyStatus(status) {
-    if (!status) return;
+    if (typeof status === "string") {
+      try { status = JSON.parse(status); } catch (e) { status = null; }
+    }
+    if (!status || typeof status !== "object") return;
     var clean = function (value, fallback) {
       var text = String(value == null ? "" : value).trim();
       return text || fallback;
@@ -964,6 +967,10 @@
       if (legacyResponse && legacyResponse.ok) {
         var legacyPayload = await legacyResponse.json().catch(function () { return {}; });
         settings = legacyPayload.settings || {};
+        /* Apply hero status immediately: it must not wait on (or be
+           lost to) CMS projection / freebies / audio rendering below. */
+        applyStatus(settings.commission_status);
+        applyIdentity(settings.site_identity);
       }
       if (cmsResponse && cmsResponse.ok && window.perivelleApplyPublicCms) {
         var cmsPayload = await cmsResponse.json().catch(function () { return {}; });
