@@ -1545,6 +1545,96 @@
   addEventListener("resize", requestCalmStack);
   addEventListener("hashchange", requestCalmStack);
 
+  /* ---------- FAQ Simple & Clear (owner-approved 2026-12-17) ----------
+     Static markup in index.html; this only enhances: accordion,
+     search, expand/collapse, topic jump + scrollspy, arrow-key travel.
+     Jump controls are buttons (not hash links) so the tab router and
+     #faq hash contract stay untouched. */
+  (function initFaq() {
+    var root = $("#faq");
+    if (!root) return;
+    var items = $$("[data-faq-item]", root);
+    var reducedFaq = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    root.classList.add("faq-enhanced");
+    function setOpen(item, open) {
+      item.classList.toggle("open", open);
+      $(".faq-q", item).setAttribute("aria-expanded", String(open));
+    }
+    items.forEach(function (item) {
+      $(".faq-q", item).addEventListener("click", function () {
+        setOpen(item, !item.classList.contains("open"));
+      });
+    });
+    root.addEventListener("keydown", function (e) {
+      if (["ArrowDown", "ArrowUp", "Home", "End"].indexOf(e.key) < 0) return;
+      var btns = items.filter(function (i) { return !i.hidden; }).map(function (i) { return $(".faq-q", i); });
+      var i = btns.indexOf(document.activeElement);
+      if (i < 0) return;
+      e.preventDefault();
+      var next = e.key === "ArrowDown" ? btns[i + 1] : e.key === "ArrowUp" ? btns[i - 1]
+        : e.key === "Home" ? btns[0] : btns[btns.length - 1];
+      if (next) next.focus();
+    });
+    var expandBtn = $("#faqExpandAll", root), collapseBtn = $("#faqCollapseAll", root);
+    if (expandBtn) expandBtn.addEventListener("click", function () {
+      items.filter(function (i) { return !i.hidden; }).forEach(function (i) { setOpen(i, true); });
+    });
+    if (collapseBtn) collapseBtn.addEventListener("click", function () {
+      items.forEach(function (i) { setOpen(i, false); });
+    });
+    var input = $("#faqSearch", root), clearBtn = $("#faqClearSearch", root),
+        countEl = $("#faqCount", root), emptyEl = $("#faqEmpty", root);
+    function applySearch() {
+      var term = input.value.trim().toLowerCase();
+      clearBtn.hidden = !term;
+      var shown = 0;
+      items.forEach(function (item) {
+        var hit = !term || (item.getAttribute("data-text") || "").indexOf(term) >= 0;
+        item.hidden = !hit;
+        if (hit) shown++;
+        var qt = $(".faq-qt", item), plain = qt.textContent;
+        var at = term ? plain.toLowerCase().indexOf(term) : -1;
+        if (at >= 0) {
+          qt.innerHTML = esc(plain.slice(0, at)) + "<mark>" + esc(plain.slice(at, at + term.length)) + "</mark>" + esc(plain.slice(at + term.length));
+        } else qt.textContent = plain;
+      });
+      $$(".faq-group", root).forEach(function (g) {
+        g.hidden = !$$("[data-faq-item]", g).some(function (i) { return !i.hidden; });
+      });
+      emptyEl.hidden = shown > 0;
+      countEl.textContent = term ? shown + " of " + items.length + " questions" : items.length + " questions";
+    }
+    if (input) {
+      input.addEventListener("input", applySearch);
+      clearBtn.addEventListener("click", function () { input.value = ""; applySearch(); input.focus(); });
+      applySearch();
+    }
+    var jumps = $$("[data-faq-jump]", root);
+    function markJump(id) {
+      jumps.forEach(function (j) {
+        if (j.getAttribute("data-faq-jump") === id) j.setAttribute("aria-current", "true");
+        else j.removeAttribute("aria-current");
+      });
+    }
+    jumps.forEach(function (j) {
+      j.addEventListener("click", function () {
+        var el = document.getElementById(j.getAttribute("data-faq-jump"));
+        if (!el || el.hidden) return;
+        markJump(el.id);
+        var lenis = window.__perivelleLenis;
+        if (lenis && !reducedFaq) lenis.scrollTo(el, { offset: -84, duration: 0.9 });
+        else el.scrollIntoView({ behavior: reducedFaq ? "auto" : "smooth", block: "start" });
+      });
+    });
+    if (jumps.length) markJump(jumps[0].getAttribute("data-faq-jump"));
+    if ("IntersectionObserver" in window) {
+      var spy = new IntersectionObserver(function (es) {
+        es.forEach(function (en) { if (en.isIntersecting) markJump(en.target.id); });
+      }, { rootMargin: "-15% 0px -55% 0px" });
+      $$(".faq-group", root).forEach(function (g) { spy.observe(g); });
+    }
+  })();
+
   /* ---------- render orchestration ---------- */
   function renderAll() {
     var works = unifiedWorks();
