@@ -341,38 +341,103 @@
   <h2 data-identity-heading="heading_faq">Before you <em>choose.</em></h2>
   <p class="lede" data-identity="lede_faq">No silly questions, only unasked ones. The short answers are here; your quotation confirms the exact scope for your project.</p>
   <div class="faq-layout">
-    <aside class="faq-index" aria-label="FAQ topics">
-      <span>01</span><strong>Getting started</strong><small>Projects, briefs, packages</small>
-      <span>02</span><strong>Quote &amp; timeline</strong><small>Payment, delivery, rush</small>
-      <span>03</span><strong>Production</strong><small>Previews, revisions, files</small>
-      <span>04</span><strong>Rights &amp; support</strong><small>License, tracking, contact</small>
+    <aside class="faq-index">
+      <p class="faq-index-k">TOPICS</p>
+      <nav aria-label="FAQ topics">
+      <button type="button" class="faq-jump" data-faq-jump="faq-start-group"><span class="faq-jump-no">01</span><span>Getting started</span><small>4</small></button>
+      <button type="button" class="faq-jump" data-faq-jump="faq-quote-group"><span class="faq-jump-no">02</span><span>Quote &amp; timeline</span><small>3</small></button>
+      <button type="button" class="faq-jump" data-faq-jump="faq-production-group"><span class="faq-jump-no">03</span><span>Production &amp; delivery</span><small>4</small></button>
+      <button type="button" class="faq-jump" data-faq-jump="faq-rights-group"><span class="faq-jump-no">04</span><span>Rights &amp; support</span><small>3</small></button>
+      </nav>
+      <div class="faq-help"><strong>Still unsure?</strong>Message us on Discord through Contact Us — we will help you choose before you submit anything.</div>
     </aside>
-    <div class="faq-groups">
-      <section class="faq-group" aria-labelledby="faq-start"><h3 id="faq-start"><span>01</span> Getting started</h3>
-        <details open><summary>What kind of projects do you accept?</summary><p>Custom BGM, original songs, instrumental covers, sound alerts, stingers, lore or cinematic music, debut bundles, and other custom audio for VTubers, streamers, and creators.</p></details>
-        <details><summary>How does the commission process work?</summary><p>Send your brief and references through the commission form. We review the request, discuss the details with you on Discord, and prepare a personal quotation. Submitting a request is free and does not commit you to an order.</p></details>
-        <details><summary>What should I include in my brief?</summary><p>Your concept, intended use, mood, references, preferred deadline, and anything the sound must match, such as a character, scene, or existing stream identity. Optional details can be clarified together on Discord.</p></details>
-        <details><summary>Can I request a custom package?</summary><p>Yes. Describe the combination you need in the commission form and we will quote it as a custom package, with the deliverables and scope stated before you confirm.</p></details>
+    <div class="faq-main">
+      <div class="faq-toolbar">
+        <div class="faq-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+          <input id="faqSearch" type="search" placeholder="Search questions…" aria-label="Search questions" autocomplete="off">
+          <button class="faq-clear" id="faqClearSearch" type="button" aria-label="Clear search" hidden>×</button>
+        </div>
+        <span class="faq-count" id="faqCount" aria-live="polite">14 questions</span>
+        <div class="faq-tools">
+          <button id="faqExpandAll" type="button">Expand all</button>
+          <button id="faqCollapseAll" type="button">Collapse all</button>
+        </div>
+      </div>
+      <div class="faq-groups">
+      <section class="faq-group" id="faq-start-group" aria-labelledby="faq-start">
+        <div class="faq-group-head"><span class="faq-group-no">01</span><h3 id="faq-start">Getting started</h3><small>Projects, briefs, packages</small></div>
+        <div class="faq-item open" data-faq-item data-text="what kind of projects do you accept? custom bgm, original songs, instrumental covers, sound alerts, stingers, lore or cinematic music, debut bundles, and other custom audio for vtubers, streamers, and creators.">
+          <h4 class="faq-qh"><button class="faq-q" type="button" id="faq-q1" aria-expanded="true" aria-controls="faq-a1"><span class="faq-qt">What kind of projects do you accept?</span><span class="faq-icon" aria-hidden="true">+</span></button></h4>
+          <div class="faq-answer" id="faq-a1" role="region" aria-labelledby="faq-q1"><div><p>Custom BGM, original songs, instrumental covers, sound alerts, stingers, lore or cinematic music, debut bundles, and other custom audio for VTubers, streamers, and creators.</p></div></div>
+        </div>
+        <div class="faq-item" data-faq-item data-text="how does the commission process work? send your brief and references through the commission form. we review the request, discuss the details with you on discord, and prepare a personal quotation. submitting a request is free and does not commit you to an order.">
+          <h4 class="faq-qh"><button class="faq-q" type="button" id="faq-q2" aria-expanded="false" aria-controls="faq-a2"><span class="faq-qt">How does the commission process work?</span><span class="faq-icon" aria-hidden="true">+</span></button></h4>
+          <div class="faq-answer" id="faq-a2" role="region" aria-labelledby="faq-q2"><div><p>Send your brief and references through the commission form. We review the request, discuss the details with you on Discord, and prepare a personal quotation. Submitting a request is free and does not commit you to an order.</p></div></div>
+        </div>
+        <div class="faq-item" data-faq-item data-text="what should i include in my brief? your concept, intended use, mood, references, preferred deadline, and anything the sound must match, such as a character, scene, or existing stream identity. optional details can be clarified together on discord.">
+          <h4 class="faq-qh"><button class="faq-q" type="button" id="faq-q3" aria-expanded="false" aria-controls="faq-a3"><span class="faq-qt">What should I include in my brief?</span><span class="faq-icon" aria-hidden="true">+</span></button></h4>
+          <div class="faq-answer" id="faq-a3" role="region" aria-labelledby="faq-q3"><div><p>Your concept, intended use, mood, references, preferred deadline, and anything the sound must match, such as a character, scene, or existing stream identity. Optional details can be clarified together on Discord.</p></div></div>
+        </div>
+        <div class="faq-item" data-faq-item data-text="can i request a custom package? yes. describe the combination you need in the commission form and we will quote it as a custom package, with the deliverables and scope stated before you confirm.">
+          <h4 class="faq-qh"><button class="faq-q" type="button" id="faq-q4" aria-expanded="false" aria-controls="faq-a4"><span class="faq-qt">Can I request a custom package?</span><span class="faq-icon" aria-hidden="true">+</span></button></h4>
+          <div class="faq-answer" id="faq-a4" role="region" aria-labelledby="faq-q4"><div><p>Yes. Describe the combination you need in the commission form and we will quote it as a custom package, with the deliverables and scope stated before you confirm.</p></div></div>
+        </div>
       </section>
-      <section class="faq-group" aria-labelledby="faq-quote"><h3 id="faq-quote"><span>02</span> Quote &amp; timeline</h3>
-        <details><summary>How do I buy, and when do I pay?</summary><p>After you approve the quotation and terms, full payment is made before production begins. Your slot is confirmed after payment. The quotation states the price, timeline, deliverables, and revision terms for your project.</p></details>
-        <details><summary>How long does a commission take?</summary><p>It depends on the service and scope. Current service estimates are shown on the Services page; several services are estimated at 14 days, while Lore / Cinematic Music is estimated at 21 days. Your quotation confirms the timeline before production begins.</p></details>
-        <details><summary>Can I request a rush order?</summary><p>Ask when you send your brief and include your deadline. Rush work may incur an extra fee, agreed in advance and stated in your quotation.</p></details>
+      <section class="faq-group" id="faq-quote-group" aria-labelledby="faq-quote">
+        <div class="faq-group-head"><span class="faq-group-no">02</span><h3 id="faq-quote">Quote &amp; timeline</h3><small>Payment, delivery, rush</small></div>
+        <div class="faq-item" data-faq-item data-text="how do i buy, and when do i pay? after you approve the quotation and terms, full payment is made before production begins. your slot is confirmed after payment. the quotation states the price, timeline, deliverables, and revision terms for your project.">
+          <h4 class="faq-qh"><button class="faq-q" type="button" id="faq-q5" aria-expanded="false" aria-controls="faq-a5"><span class="faq-qt">How do I buy, and when do I pay?</span><span class="faq-icon" aria-hidden="true">+</span></button></h4>
+          <div class="faq-answer" id="faq-a5" role="region" aria-labelledby="faq-q5"><div><p>After you approve the quotation and terms, full payment is made before production begins. Your slot is confirmed after payment. The quotation states the price, timeline, deliverables, and revision terms for your project.</p></div></div>
+        </div>
+        <div class="faq-item" data-faq-item data-text="how long does a commission take? it depends on the service and scope. current service estimates are shown on the services page; several services are estimated at 14 days, while lore / cinematic music is estimated at 21 days. your quotation confirms the timeline before production begins.">
+          <h4 class="faq-qh"><button class="faq-q" type="button" id="faq-q6" aria-expanded="false" aria-controls="faq-a6"><span class="faq-qt">How long does a commission take?</span><span class="faq-icon" aria-hidden="true">+</span></button></h4>
+          <div class="faq-answer" id="faq-a6" role="region" aria-labelledby="faq-q6"><div><p>It depends on the service and scope. Current service estimates are shown on the Services page; several services are estimated at 14 days, while Lore / Cinematic Music is estimated at 21 days. Your quotation confirms the timeline before production begins.</p></div></div>
+        </div>
+        <div class="faq-item" data-faq-item data-text="can i request a rush order? ask when you send your brief and include your deadline. rush work may incur an extra fee, agreed in advance and stated in your quotation.">
+          <h4 class="faq-qh"><button class="faq-q" type="button" id="faq-q7" aria-expanded="false" aria-controls="faq-a7"><span class="faq-qt">Can I request a rush order?</span><span class="faq-icon" aria-hidden="true">+</span></button></h4>
+          <div class="faq-answer" id="faq-a7" role="region" aria-labelledby="faq-q7"><div><p>Ask when you send your brief and include your deadline. Rush work may incur an extra fee, agreed in advance and stated in your quotation.</p></div></div>
+        </div>
       </section>
-      <section class="faq-group" aria-labelledby="faq-production"><h3 id="faq-production"><span>03</span> Production &amp; delivery</h3>
-        <details><summary>Will I hear previews during production?</summary><p>Yes. We share previews at the stages agreed for your project, starting with approval of the musical direction before full production where that stage applies.</p></details>
-        <details><summary>How many revisions are included?</summary><p>Two minor revisions after demo approval are included under the licensing terms. Major concept changes and out-of-scope revisions may incur extra fees agreed in advance; your quotation confirms the revision scope.</p></details>
-        <details><summary>What files will I receive?</summary><p>Final masters are delivered as 24-bit WAV files, with MP3 versions where listed for the service. BGM is exported as a loop that repeats without a gap where applicable. Stems are included according to your package or available as an add-on.</p></details>
-        <details><summary>How do I track my commission?</summary><p>Keep the Request ID from your confirmation message and enter it on the <a href="#track">Track Order</a> page to see the latest progress. Include the same ID if you contact us about the request.</p></details>
+      <section class="faq-group" id="faq-production-group" aria-labelledby="faq-production">
+        <div class="faq-group-head"><span class="faq-group-no">03</span><h3 id="faq-production">Production &amp; delivery</h3><small>Previews, revisions, files</small></div>
+        <div class="faq-item" data-faq-item data-text="will i hear previews during production? yes. we share previews at the stages agreed for your project, starting with approval of the musical direction before full production where that stage applies.">
+          <h4 class="faq-qh"><button class="faq-q" type="button" id="faq-q8" aria-expanded="false" aria-controls="faq-a8"><span class="faq-qt">Will I hear previews during production?</span><span class="faq-icon" aria-hidden="true">+</span></button></h4>
+          <div class="faq-answer" id="faq-a8" role="region" aria-labelledby="faq-q8"><div><p>Yes. We share previews at the stages agreed for your project, starting with approval of the musical direction before full production where that stage applies.</p></div></div>
+        </div>
+        <div class="faq-item" data-faq-item data-text="how many revisions are included? two minor revisions after demo approval are included under the licensing terms. major concept changes and out-of-scope revisions may incur extra fees agreed in advance; your quotation confirms the revision scope.">
+          <h4 class="faq-qh"><button class="faq-q" type="button" id="faq-q9" aria-expanded="false" aria-controls="faq-a9"><span class="faq-qt">How many revisions are included?</span><span class="faq-icon" aria-hidden="true">+</span></button></h4>
+          <div class="faq-answer" id="faq-a9" role="region" aria-labelledby="faq-q9"><div><p>Two minor revisions after demo approval are included under the licensing terms. Major concept changes and out-of-scope revisions may incur extra fees agreed in advance; your quotation confirms the revision scope.</p></div></div>
+        </div>
+        <div class="faq-item" data-faq-item data-text="what files will i receive? final masters are delivered as 24-bit wav files, with mp3 versions where listed for the service. bgm is exported as a loop that repeats without a gap where applicable. stems are included according to your package or available as an add-on.">
+          <h4 class="faq-qh"><button class="faq-q" type="button" id="faq-q10" aria-expanded="false" aria-controls="faq-a10"><span class="faq-qt">What files will I receive?</span><span class="faq-icon" aria-hidden="true">+</span></button></h4>
+          <div class="faq-answer" id="faq-a10" role="region" aria-labelledby="faq-q10"><div><p>Final masters are delivered as 24-bit WAV files, with MP3 versions where listed for the service. BGM is exported as a loop that repeats without a gap where applicable. Stems are included according to your package or available as an add-on.</p></div></div>
+        </div>
+        <div class="faq-item" data-faq-item data-text="how do i track my commission? keep the request id from your confirmation message and enter it on the track order page to see the latest progress. include the same id if you contact us about the request.">
+          <h4 class="faq-qh"><button class="faq-q" type="button" id="faq-q11" aria-expanded="false" aria-controls="faq-a11"><span class="faq-qt">How do I track my commission?</span><span class="faq-icon" aria-hidden="true">+</span></button></h4>
+          <div class="faq-answer" id="faq-a11" role="region" aria-labelledby="faq-q11"><div><p>Keep the Request ID from your confirmation message and enter it on the <a href="#track">Track Order</a> page to see the latest progress. Include the same ID if you contact us about the request.</p></div></div>
+        </div>
       </section>
-      <section class="faq-group" aria-labelledby="faq-rights"><h3 id="faq-rights"><span>04</span> Rights &amp; support</h3>
-        <details><summary>Can I monetize content using the music?</summary><p>It depends on the license in your quotation. Tell us where and how you plan to publish, including monetized YouTube, Twitch, or TikTok content, and we will confirm what your license allows before you publish. See <a href="#license">Usage rights &amp; licensing</a> for the full summary.</p></details>
-        <details><summary>Can I hear examples before ordering?</summary><p>Yes. Listen to samples on the <a href="#works">Works</a> page, and check the Free Audio library for free sounds and their usage notes before downloading.</p></details>
-        <details><summary>What if I am not sure what I need?</summary><p>Message us on Discord first through Contact Us. Tell us about your project and we will help you choose the right direction before you submit a commission request.</p></details>
+      <section class="faq-group" id="faq-rights-group" aria-labelledby="faq-rights">
+        <div class="faq-group-head"><span class="faq-group-no">04</span><h3 id="faq-rights">Rights &amp; support</h3><small>License, tracking, contact</small></div>
+        <div class="faq-item" data-faq-item data-text="can i monetize content using the music? it depends on the license in your quotation. tell us where and how you plan to publish, including monetized youtube, twitch, or tiktok content, and we will confirm what your license allows before you publish. see usage rights &amp; licensing for the full summary.">
+          <h4 class="faq-qh"><button class="faq-q" type="button" id="faq-q12" aria-expanded="false" aria-controls="faq-a12"><span class="faq-qt">Can I monetize content using the music?</span><span class="faq-icon" aria-hidden="true">+</span></button></h4>
+          <div class="faq-answer" id="faq-a12" role="region" aria-labelledby="faq-q12"><div><p>It depends on the license in your quotation. Tell us where and how you plan to publish, including monetized YouTube, Twitch, or TikTok content, and we will confirm what your license allows before you publish. See <a href="#license">Usage rights &amp; licensing</a> for the full summary.</p></div></div>
+        </div>
+        <div class="faq-item" data-faq-item data-text="can i hear examples before ordering? yes. listen to samples on the works page, and check the free audio library for free sounds and their usage notes before downloading.">
+          <h4 class="faq-qh"><button class="faq-q" type="button" id="faq-q13" aria-expanded="false" aria-controls="faq-a13"><span class="faq-qt">Can I hear examples before ordering?</span><span class="faq-icon" aria-hidden="true">+</span></button></h4>
+          <div class="faq-answer" id="faq-a13" role="region" aria-labelledby="faq-q13"><div><p>Yes. Listen to samples on the <a href="#works">Works</a> page, and check the Free Audio library for free sounds and their usage notes before downloading.</p></div></div>
+        </div>
+        <div class="faq-item" data-faq-item data-text="what if i am not sure what i need? message us on discord first through contact us. tell us about your project and we will help you choose the right direction before you submit a commission request.">
+          <h4 class="faq-qh"><button class="faq-q" type="button" id="faq-q14" aria-expanded="false" aria-controls="faq-a14"><span class="faq-qt">What if I am not sure what I need?</span><span class="faq-icon" aria-hidden="true">+</span></button></h4>
+          <div class="faq-answer" id="faq-a14" role="region" aria-labelledby="faq-q14"><div><p>Message us on Discord first through Contact Us. Tell us about your project and we will help you choose the right direction before you submit a commission request.</p></div></div>
+        </div>
       </section>
+      </div>
+      <div class="faq-empty" id="faqEmpty" hidden><strong>No matching questions.</strong>Try a shorter word — for example “pay”, “files”, or “rush”.</div>
+      <div class="faq-cta"><div><strong>Still deciding?</strong><p>Send the brief. We will review it and quote the exact scope before you commit.</p></div><button class="btn" type="button" data-drawer-open>Start a commission</button></div>
     </div>
   </div>
-  <div class="faq-cta"><div><strong>Still deciding?</strong><p>Send the brief. We will review it and quote the exact scope before you commit.</p></div><button class="btn" type="button" data-drawer-open>Start a commission</button></div>
 </section>
 </div>
 
