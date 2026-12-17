@@ -22,7 +22,7 @@ export default async function handler(req, res) {
     }
   }
 
-  const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
+  const webhookUrl = String(process.env.DISCORD_WEBHOOK_URL || "").trim().replace(/^["']|["']$/g, "");
 
   let data = req.body;
   if (typeof data === "string") {
@@ -182,16 +182,30 @@ export default async function handler(req, res) {
     timestamp: new Date().toISOString()
   };
 
-  if (!webhookUrl) {
-    console.error("[commission] DISCORD_WEBHOOK_URL is not configured; request saved without notification.");
+  let webhookValid = false;
+  try {
+    const parsedWebhook = new URL(webhookUrl);
+    webhookValid = parsedWebhook.protocol === "https:" &&
+      ["discord.com", "discordapp.com", "canary.discord.com", "ptb.discord.com"].includes(parsedWebhook.hostname) &&
+      parsedWebhook.pathname.startsWith("/api/webhooks/");
+  } catch { webhookValid = false; }
+  if (!webhookValid) {
+    console.error("[commission] DISCORD_WEBHOOK_URL is missing or not a Discord webhook URL; request saved without notification. Set DISCORD_WEBHOOK_URL in Vercel Production env to enable team notifications.");
     return res.status(200).json({ ok: true, requestId, status: "Awaiting Review", notificationPending: true, message: "Your commission request has been saved. Our team may take a little longer to receive the notification." });
   }
   try {
-    const discordResponse = await fetch(webhookUrl, {
+    let discordResponse = await fetch(webhookUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ embeds: [embed], allowed_mentions: { parse: [] } })
     });
+    if (!discordResponse.ok && discordResponse.status >= 500) {
+      discordResponse = await fetch(webhookUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ embeds: [embed], allowed_mentions: { parse: [] } })
+      });
+    }
 
     if (!discordResponse.ok) {
       const detail = (await discordResponse.text().catch(() => "")).slice(0, 500);
