@@ -860,26 +860,47 @@
   }
 
 
-  /* ---------- Home Services compact index (preview, not the stack) ---------- */
+  /* ---------- Home Services Album Spines (owner-approved Concept C) ----------
+     CMS name/price/description/deliverables stay dynamic; static fallback
+     in index.html mirrors this markup. Fixed-height container + fixed
+     text column: hover/focus widens the sleeve and lifts the words with
+     transform/opacity only, so nothing below (FAQ) ever shifts. */
   function renderServicesGlance() {
     var box = $("[data-services-glance]"); if (!box) return;
-    var rows = [];
     var cmsServices = arr(settings && settings.cms_services).slice()
       .sort(function (a, b) { return Number(a.display_order || 0) - Number(b.display_order || 0); });
-    if (cmsServices.length) {
-      var prices = {};
-      arr(settings.service_prices).forEach(function (p) { prices[clean(p.name)] = clean(p.price); });
-      rows = cmsServices.map(function (svc) {
-        var price = prices[clean(svc.name)] ||
-          (svc.starting_price == null ? "" : (svc.currency || "USD") + " " + svc.starting_price);
-        return { name: clean(svc.name), price: price ? "STARTING AT · " + price : "CONTACT FOR A QUOTE" };
-      }).filter(function (r) { return r.name; });
-    }
-    if (!rows.length) return; /* static fallback index stays */
-    box.innerHTML = rows.map(function (r) {
-      return '<a class="glance-row" href="#services"><span>' + esc(r.name) + "</span><small>" +
-        esc(r.price) + "</small></a>";
-    }).join("");
+    if (!cmsServices.length) return; /* static fallback spines stay */
+    var prices = {};
+    arr(settings.service_prices).forEach(function (p) { prices[clean(p.name)] = clean(p.price); });
+    var colors = ["#ff5093", "#8b5cc7", "#5b8fd6", "#d81b60", "#6e3acc"];
+    var barSets = [[12,22,16,28,18,24,14],[8,30,10,26,12,20,9],[18,14,24,30,22,16,20],
+      [14,20,30,18,26,15,22],[16,26,18,30,20,28,17]];
+    var rows = cmsServices.map(function (svc, i) {
+      var name = clean(svc.name); if (!name) return "";
+      var rawPrice = prices[name] ||
+        (svc.starting_price == null ? "" : (svc.currency || "USD") + " " + svc.starting_price);
+      var price = rawPrice ? "STARTING AT \u00b7 " + rawPrice : "CONTACT FOR A QUOTE";
+      var use = clean(svc.short_description) || clean(svc.description);
+      var chips = arr(svc.deliverables).map(function (d) {
+        return typeof d === "string" ? clean(d) : clean(d && (d.label || d.name || d.title));
+      }).filter(Boolean).slice(0, 3);
+      var details = (use ? '<span class="glance-use">' + esc(use) + "</span>" : "") +
+        (chips.length ? '<span class="glance-chips">' + chips.map(function (c) {
+          return "<span>" + esc(c) + "</span>"; }).join("") + "</span>" : "");
+      var bars = barSets[i % barSets.length].map(function (h) {
+        return '<i style="--h:' + h + 'px"></i>'; }).join("");
+      return '<a class="glance-spine" href="#services" style="--spine-c:' + colors[i % colors.length] +
+        '" aria-label="' + esc(name + ", " + price.toLowerCase() + ". View services") + '">' +
+        '<span class="glance-spine-body">' +
+        '<span class="glance-track">TRACK ' + String(i + 1).padStart(2, "0") + ' \u00b7 PERIVELLE</span>' +
+        '<span class="glance-name">' + esc(name) + "</span>" +
+        (details ? '<span class="glance-details">' + details + "</span>" : "") +
+        '<span class="glance-price">' + esc(price) + "</span></span>" +
+        '<span class="glance-bars" aria-hidden="true">' + bars + "</span></a>";
+    }).filter(Boolean);
+    if (!rows.length) return;
+    box.dataset.count = String(rows.length);
+    box.innerHTML = rows.join("");
   }
 
   /* ---------- team triptych + avatar strip ---------- */
