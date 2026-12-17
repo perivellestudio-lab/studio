@@ -156,3 +156,15 @@ html[data-theme="light"] .cms-status[data-status="unlinked"]{background:#fbe4ec;
   .cms-editor-pane{grid-column:auto}
   .cms-related-row .btn{flex:1}
 }
+
+/* Simplify S1+S2 — Basic/Advanced editor, legal task flow, dirty state */
+.cms-advanced{grid-column:1/-1;border-top:1px solid var(--line,#e7e0ed);padding-top:6px}
+.cms-advanced>summary{min-height:44px;display:flex;align-items:center;color:var(--muted,#786c8d);font-size:.76rem;font-weight:750;cursor:pointer}
+.cms-advanced-fields{margin-top:6px}
+.cms-field input[readonly]{opacity:.65;background:var(--surface,#f1edf6)}
+.cms-legal-guidance{margin:0;font-size:.78rem;line-height:1.55;color:var(--muted,#70677d)}
+.cms-empty-action{margin-top:14px}
+.cms-empty-action .btn{min-height:44px}
+.cms-editor.is-dirty #cmsSaveRecord{box-shadow:0 0 0 2px var(--accent,#8063b7)}
+.cms-relation-create{min-height:44px}
+@media(max-width:560px){.cms-advanced-fields{grid-template-columns:1fr}}
