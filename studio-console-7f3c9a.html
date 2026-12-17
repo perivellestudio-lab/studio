@@ -848,6 +848,39 @@ html[data-theme=light] .comm-meta .is-overdue{color:#b4233c}
  body.is-authed .sidebar nav{flex:0 0 auto}
  body.is-authed .side-foot{margin-top:auto}
 }
+/* Simplify S1+S2 2026-12-17 — arrangement/language only, no payload change */
+.site-subnav{display:none!important}
+.pv-more{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surface2)}
+.pv-more>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.pv-more-body{display:flex;gap:10px;flex-wrap:wrap;align-items:end;padding:8px 0}
+.pv-more-body>div{min-width:160px}
+#cmsResourceNav .pv-more{margin-top:8px}
+#cmsResourceNav .pv-more-body{display:grid;gap:6px}
+.pv-legal-tasks{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.pv-legal-tasks p{flex-basis:100%;margin:0;color:var(--muted);font-size:.86rem}
+.pv-today-group{display:grid;gap:8px}
+.pv-today-group h3{margin:8px 0 0;font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pv-next{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px}
+.pv-next .btn{min-height:44px;padding:8px 12px;font-size:.8rem}
+.pv-next-label{flex-basis:100%;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pv-dirty-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:90;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:min(920px,calc(100vw - 24px));padding:10px 14px;border:1px solid var(--accent);border-radius:14px;background:var(--surface);box-shadow:0 14px 36px rgba(0,0,0,.45);color:var(--ink)}
+.pv-dirty-bar[hidden],.pv-legal-tasks[hidden],.pv-more[hidden]{display:none!important}
+.pv-dirty-bar b{color:var(--pink)}
+.pv-files-advanced{grid-column:1/-1;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.pv-files-advanced>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.pv-files-advanced .pv-files-grid{display:grid;gap:12px;padding:8px 0}
+.pv-row-summary{font-size:.8rem;color:var(--muted)}
+.pv-idn-tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.pv-idn-tools .btn[aria-pressed="true"]{outline:2px solid var(--accent)}
+.pv-idn-badge{display:inline-flex;margin-left:8px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.pv-idn-badge.is-custom{color:var(--pink);border-color:var(--pink)}
+.pv-stored{grid-column:1/-1}
+#cmsPanel.pv-hide-service-list #cmsRecords{display:none}
+.cms-editor-actions{position:sticky;bottom:0;z-index:5;background:var(--surface);padding:10px 0}
+#orders .save-row,.save-row{position:sticky;bottom:0;z-index:4;background:var(--surface);padding:10px 0}
+.panel-collapse-toggle{display:none!important}
+.pv-media-use{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.pv-media-use select{min-width:118px;min-height:44px}[data-identity-card][hidden],[data-identity-group][hidden]{display:none!important}
+@media(max-width:640px){.pv-dirty-bar{left:12px;right:12px;transform:none}.pv-next .btn{flex:1}}
 </style><link rel="icon" type="image/jpeg" href="/assets/illustrations/perivellelogo.jpg">
 <link rel="apple-touch-icon" href="/assets/illustrations/perivellelogo.jpg">
 <link rel="stylesheet" href="assets/css/admin-design-system.css">
@@ -1982,6 +2015,406 @@ document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()
 const pvShowPage=showPage;
 showPage=function(key){pvShowPage(key);if(pvNavFocus){pvNavFocus=false;const panel=document.getElementById(PAGES[key]?PAGES[key][0]:"homePanel");
  const h=panel&&panel.querySelector("h2");if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true})}}};
+/* Simplify S1+S2 2026-12-17: one main path, technical/duplicate routes demoted.
+   UI arrangement + language only. No payload/API/DB/auth change, no CRUD removed. */
+(function pvSimplify(){
+ const q=(s,r=document)=>r.querySelector(s),qa=(s,r=document)=>[...r.querySelectorAll(s)];
+ const mk=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
+ let uploadPending=false,processing=false;
+ const NEXT={
+  "Awaiting Review":[["Send quotation → Quotation Sent","status","Quotation Sent"]],
+  "Quotation Sent":[["Ask payment → Awaiting Payment","status","Awaiting Payment"]],
+  "Awaiting Payment":[["Start production → In Production","status","In Production"]],
+  "In Production":[["Demo ready → Awaiting feedback","status","Demo ready — Awaiting feedback"]],
+  "Demo ready — Awaiting feedback":[["Revision requested → Revision","status","Revision"],["Approved → Preparing final delivery","status","Preparing final delivery"]],
+  "Revision":[["Demo ready → Awaiting feedback","status","Demo ready — Awaiting feedback"]],
+  "Waiting for client response":[["Client replied → In Production","status","In Production"]],
+  "Preparing final delivery":[["Delivered → Completed","status","Completed"]],
+  "On Hold":[["Resume → In Production","status","In Production"]]
+ };
+ function nextActions(o){
+  const list=[...(NEXT[o.status]||[])];
+  if(!["Completed","Cancelled"].includes(o.status)&&payStatus(o)!=="Paid"&&payStatus(o)!=="Refunded")
+   list.push(["Mark paid","payment_status","Paid"]);
+  return list;
+ }
+ function dirtySources(){
+  const out=[];
+  try{captureOrderDrafts()}catch(e){}
+  if(typeof orderDrafts!=="undefined"&&orderDrafts.size)out.push({label:orderDrafts.size+" commission(s)",save:()=>q("[data-save-order]")});
+  [["freebieDirty","Freebies","#saveFreebies"],["audioDirty","Audio player","#saveAudioPlayer"],
+   ["identityDirty","Site identity","#saveIdentity"],["linksDirty","Studio links","#saveLinks"],
+   ["statusDirty","Commission status","#saveCommissionStatus"]].forEach(([id,label,sel])=>{
+    const e=document.getElementById(id);
+    if(e&&/unsaved/i.test(e.textContent)&&!/no unsaved/i.test(e.textContent))out.push({label,save:()=>q(sel)});
+   });
+  if(window.__pvCmsDirty)out.push({label:"CMS record",save:()=>q("#cmsSaveRecord")});
+  return out;
+ }
+ const bar=mk("div","pv-dirty-bar");bar.hidden=true;bar.setAttribute("role","status");
+ bar.innerHTML='<span><b>Unsaved changes</b> <span data-pv-dirty-text></span></span>';
+ const goSave=mk("button","btn","Go to save");goSave.type="button";
+ goSave.addEventListener("click",()=>{const s=dirtySources()[0];const b=s&&s.save();
+  if(b){b.scrollIntoView({behavior:"smooth",block:"center"});b.focus()}});
+ bar.appendChild(goSave);document.body.appendChild(bar);
+ function syncDirtyBar(){
+  const src=dirtySources();
+  if(!src.length)uploadPending=false;
+  bar.hidden=!src.length;
+  if(src.length)q("[data-pv-dirty-text]",bar).textContent="— "+src.map(s=>s.label).join(", ")+
+   (uploadPending?". Uploaded, not live yet — save this page.":". Nothing is live until you save.");
+ }
+ window.addEventListener("beforeunload",e=>{if(dirtySources().length){e.preventDefault();e.returnValue=""}});
+ document.addEventListener("click",e=>{
+  const nav=e.target.closest("[data-tab],[data-goto-cms],[data-today-go]");
+  if(nav&&dirtySources().length&&!confirm("You have unsaved changes. Leave this page anyway?")){e.preventDefault();e.stopPropagation()}
+ },true);
+ document.addEventListener("admin-cms-dirty",syncDirtyBar);
+ document.addEventListener("input",()=>setTimeout(syncDirtyBar,0),true);
+ document.addEventListener("change",e=>{
+  if(e.target.matches&&e.target.matches('input[type="file"]')&&e.target.files&&e.target.files.length)uploadPending=true;
+  setTimeout(syncDirtyBar,0);
+ },true);
+
+ function detailsWrap(summaryText,cls){
+  const d=mk("details","pv-more "+(cls||""));const s=mk("summary","",summaryText);
+  const body=mk("div","pv-more-body");d.append(s,body);return[d,body];
+ }
+ function staticTransforms(){
+  // Human labels
+  const att=q('[data-comm-bucket="attention"]');
+  if(att&&!att.dataset.pvDone){att.dataset.pvDone="1";
+   att.childNodes[0].textContent="Needs action ";
+   att.title="Review baru + overdue. Bisa juga muncul di kolom lain.";}
+  qa("#ordersPanel > div p, #ordersPanel p").forEach(p=>{
+   if(/Attention is derived/.test(p.textContent))p.textContent="Queue first: use Next action on a card, or open it in Table for full editing. Needs action = new reviews + overdue; it can overlap other columns.";});
+  const mediaNav=qa("#sidebar .side-item").find(b=>/Media Library/.test(b.textContent));
+  if(mediaNav)qa("*",mediaNav).forEach(n=>{if(n.childNodes.length===1&&/Media Library/.test(n.textContent))n.textContent=n.textContent.replace("Media Library","Used media")});
+  if(mediaNav&&/Media Library/.test(mediaNav.textContent))
+   [...mediaNav.childNodes].forEach(n=>{if(n.nodeType===3)n.textContent=n.textContent.replace("Media Library","Used media")});
+  const mh=q("#mediaPanel h2");if(mh)mh.textContent="Used media";
+  const mp=q("#mediaPanel > p, #mediaPanel .panel-content > p");
+  if(mp)mp.textContent="Files already used on the site. Upload here, then use it in a field and save that page — until then it is not live.";
+  qa("#mediaPanel .media-scope").forEach(p=>{
+   if(/Honest scope/.test(p.textContent)&&!p.dataset.pvDone){p.dataset.pvDone="1";
+    const[d,body]=detailsWrap("What is listed here?");p.before(d);body.appendChild(p);
+    p.textContent="Files referenced by loaded content, plus uploads from this session. Unreferenced Storage files are not listed; nothing is moved or deleted here.";}});
+  const pickTitle=q("#mediaOverlay h3");if(pickTitle)pickTitle.textContent="Pick from Used media";
+  // Save labels
+  const labels={"#saveFreebies":"Save all freebies","#saveAudioPlayer":"Save all tracks","#saveLinks":"Save links","#cmsSaveRecord":"Save record"};
+  Object.entries(labels).forEach(([sel,t])=>{const b=q(sel);if(b&&!/saving/i.test(b.textContent))b.textContent=t});
+  // One Cancel in CMS editor: keep bottom Cancel + Save, hide top duplicates
+  ["#cmsCancelEdit"].forEach(sel=>{const b=q(sel);if(b)b.hidden=true});
+  qa("#cmsEditor .cms-editor-head button").forEach(b=>{if(/^(close|cancel)$/i.test(b.textContent.trim()))b.hidden=true});
+  // Panel minimize chrome off (main panels)
+  qa(".panel-collapse-toggle").forEach(b=>{b.hidden=true;
+   const panel=b.closest("section.panel");if(panel){panel.classList.remove("is-collapsed");
+    const body=q(".panel-content",panel);if(body)body.hidden=false;}});
+  // More filters (Commissions)
+  const filters=q("#ordersFilters");
+  if(filters&&!q(".pv-more-filters",filters)){
+   const[d,body]=detailsWrap("More filters","pv-more-filters");
+   ["#filterStatus","#filterArchive"].forEach(sel=>{const i=q(sel);if(i&&i.parentElement)body.appendChild(i.parentElement)});
+   ["#expandAllOrders","#collapseAllOrders","#exportCsv"].forEach(sel=>{const b=q(sel);if(b)body.appendChild(b)});
+   filters.appendChild(d);
+  }
+  // View menus for expand/collapse lists
+  [["#freebiesPanel","#freebieExpandAll","#freebieCollapseAll"],["#audioPanel","#audioExpandAll","#audioCollapseAll"]].forEach(([panel,a,b])=>{
+   const p=q(panel);if(!p||q(".pv-view-menu",p))return;
+   const[d,body]=detailsWrap("View","pv-view-menu");
+   [a,b].forEach(sel=>{const btn=q(sel);if(btn)body.appendChild(btn)});
+   const tb=q(".list-toolbar",p);if(tb)tb.appendChild(d);
+  });
+  // CMS duplicate standalone views -> More views
+  const nav=q("#cmsResourceNav");
+  if(nav&&!q(".pv-more-views",nav)){
+   const[d,body]=detailsWrap("More views","pv-more-views");
+   ["service_packages","service_addons","work_producers","tos_sections","commission_form_versions"].forEach(r=>{
+    const b=q('[data-cms-resource="'+r+'"]',nav);if(b)body.appendChild(b);});
+   nav.appendChild(d);
+  }
+  if(nav){const d=q(".pv-more-views",nav);
+   if(d)d.hidden=qa("[data-cms-resource]",d).every(b=>b.hidden);}
+  // Legal task chooser
+  const cms=q("#cmsPanel");
+  if(cms&&!q(".pv-legal-tasks",cms)){
+   const box=mk("div","pv-legal-tasks");
+   box.innerHTML="<strong>What do you want to edit?</strong>";
+   const b1=mk("button","btn","Edit Terms");b1.type="button";b1.dataset.pvLegal="tos_versions";
+   const b2=mk("button","btn alt","Edit commission form");b2.type="button";b2.dataset.pvLegal="commission_forms";
+   const note=mk("p","","Published versions stay locked. Create a new draft, edit it, then publish. If nothing exists yet, the public site uses its built-in static form and shows no CMS Terms — start with Edit Terms or Edit commission form.");
+   box.append(b1,b2,note);
+   const layout=q(".cms-layout",cms);if(layout)layout.before(box);
+  }
+  const legalBox=q(".pv-legal-tasks");
+  if(legalBox&&cms)legalBox.hidden=cms.dataset.cmsMode!=="legal";
+  // Services cards main, list demoted
+  const svc=q("#serviceCardsWrap");
+  if(svc&&!q("[data-pv-service-list]",svc)){
+   const t=mk("button","btn alt","Show services list");t.type="button";t.dataset.pvServiceList="1";
+   t.setAttribute("aria-expanded","false");
+   t.addEventListener("click",()=>{const hide=cms.classList.toggle("pv-hide-service-list");
+    t.textContent=hide?"Show services list":"Hide services list";t.setAttribute("aria-expanded",String(!hide))});
+   const head=q(".svc-cards-head",svc);if(head)head.appendChild(t);
+   const note=q(".svc-cards-head p",svc);
+   if(note)note.textContent="Pick a service card to edit it — packages and add-ons are inline in the editor. The full list is under Show services list.";
+  }
+  if(cms&&svc&&!svc.hidden&&!cms.dataset.pvSvcInit){cms.dataset.pvSvcInit="1";cms.classList.add("pv-hide-service-list")}
+  // Stored-only links collapsed
+  const grid=q("#linksPanel .settings-grid");
+  if(grid&&!q(".pv-stored",grid)){
+   const[d,body]=detailsWrap("Stored only — not shown publicly","pv-stored");
+   ["#portfolioLink","#youtubeLink"].forEach(sel=>{const i=q(sel);if(i&&i.parentElement)body.appendChild(i.parentElement)});
+   grid.appendChild(d);
+  }
+  // Audio loudness human line
+  qa("#audioPanel .hint").forEach(p=>{
+   if(/dBFS|RMS/.test(p.textContent)&&!p.dataset.pvDone){p.dataset.pvDone="1";
+    const line=mk("p","hint","Volume is matched automatically when you upload a track.");
+    const[d,body]=detailsWrap("Loudness details");p.before(line);line.after(d);body.appendChild(p);}});
+  // Freebies workflow upload-first
+  const fw=q(".freebie-workflow-note span");
+  if(fw)fw.textContent="Drop MP3 → check title / type / artist / date → publish → Save all freebies";
+  const fp=q("#freebiesPanel > p, #freebiesPanel .panel-content > p");
+  if(fp)fp.textContent="Drop an MP3 into a release; title and file links fill in. Check the basics, publish, then Save all freebies.";
+ }
+ document.addEventListener("click",e=>{
+  const legal=e.target.closest("[data-pv-legal]");
+  if(legal){const b=q('[data-cms-resource="'+legal.dataset.pvLegal+'"]');if(b){b.hidden=false;b.click()}return}
+  const next=e.target.closest("[data-pv-next]");
+  if(next){
+   const id=next.dataset.pvNext,field=next.dataset.pvField,value=next.dataset.pvValue;
+   const apply=()=>{
+    const row=q('#orders tr.order-detail[data-id="'+CSS.escape(id)+'"]');
+    if(!row)return;
+    const sel=row.querySelector('[data-field="'+field+'"]');
+    if(sel){sel.value=value;sel.dispatchEvent(new Event("input",{bubbles:true}));
+     sel.dispatchEvent(new Event("change",{bubbles:true}));}
+    const note=row.querySelector("[data-dirty-note]");if(note)note.hidden=false;
+    const save=row.querySelector("[data-save-order]");
+    if(save){save.textContent="Save commission";save.scrollIntoView({behavior:"smooth",block:"center"});save.focus()}
+    syncDirtyBar();
+   };
+   if(next.closest("#commBoard")){openCommCard(id);setTimeout(apply,140)}
+   else apply();
+   return;
+  }
+  const cancelled=e.target.closest("[data-pv-cancelled]");
+  if(cancelled){
+   commBucket="all";setCommView("table");
+   const f=q("#filterStatus");if(f){f.value="Cancelled";f.dispatchEvent(new Event("change",{bubbles:true}))}
+   const more=q(".pv-more-filters");if(more)more.open=true;
+  }
+ });
+ function processToday(){
+  const list=q("#todayList");if(!list)return;
+  const items=qa("[data-today-item]",list);if(!items.length)return;
+  if(items.every(b=>b.closest(".pv-today-group")))return;
+  const needs=items.filter(b=>["review","overdue"].includes(q(".today-dot",b)?.dataset.tone));
+  const gaps=items.filter(b=>!needs.includes(b));
+  const scope=q(".today-scope",list);
+  const g1=mk("div","pv-today-group");g1.appendChild(mk("h3","","Needs action"));
+  if(needs.length)needs.forEach(b=>g1.appendChild(b));
+  else g1.appendChild(mk("div","today-clear","Nothing needs action right now."));
+  const g2=mk("div","pv-today-group");g2.appendChild(mk("h3","","Content gaps"));
+  if(gaps.length)gaps.forEach(b=>g2.appendChild(b));
+  else g2.appendChild(mk("div","today-clear","No content gaps found in loaded data."));
+  list.replaceChildren(g1,g2);if(scope)list.appendChild(scope);
+  const badge=q("#todayBadge");if(badge){badge.textContent=needs.length;badge.hidden=!needs.length}
+  const count=q("#todayCount");
+  if(count)count.textContent=needs.length+" needs action · "+gaps.length+" content gaps";
+  const head=q(".today-head h2");if(head)head.textContent="Today";
+  const analytics=q(".home-analytics");
+  if(analytics&&!analytics.dataset.pvDone){analytics.dataset.pvDone="1";
+   const[d,body]=detailsWrap("Studio numbers");
+   analytics.before(d);body.appendChild(analytics);
+   const h=q("h2",analytics);if(h)h.textContent="Studio numbers";}
+ }
+ function processBoard(){
+  qa("#commBoard .comm-card:not([data-pv-next-done])").forEach(card=>{
+   card.dataset.pvNextDone="1";
+   const o=orders.find(x=>x.request_id===card.dataset.commOpen);if(!o)return;
+   const acts=nextActions(o);if(!acts.length)return;
+   const wrap=mk("div","pv-next");wrap.appendChild(mk("span","pv-next-label","Next action"));
+   acts.forEach(([label,field,value])=>{
+    const b=mk("button","btn alt",label);b.type="button";
+    b.dataset.pvNext=o.request_id;b.dataset.pvField=field;b.dataset.pvValue=value;
+    wrap.appendChild(b);});
+   card.after(wrap);
+  });
+  const note=q(".comm-board-note");
+  if(note&&!note.dataset.pvDone){note.dataset.pvDone="1";
+   note.textContent="Needs action overlaps other columns: new reviews + overdue, derived from the deadline — not a stored status. Next action only fills the status/payment; press Save commission to apply. ";
+   const cancelled=orders.filter(o=>o.status==="Cancelled"&&!o.is_archived).length;
+   if(cancelled){const b=mk("button","btn alt","Cancelled ("+cancelled+")");b.type="button";
+    b.dataset.pvCancelled="1";note.appendChild(b);}}
+  qa("#commBoard .comm-col[data-col='attention'] .comm-colhead span:first-child").forEach(s=>{
+   if(/Attention/.test(s.textContent))s.childNodes.forEach(n=>{if(n.nodeType===3)n.textContent=n.textContent.replace("Attention","Needs action")});});
+ }
+ function processOrdersTable(){
+  qa("#orders tr.order-detail:not([data-pv-next-done])").forEach(row=>{
+   row.dataset.pvNextDone="1";
+   const o=orders.find(x=>x.request_id===row.dataset.id);if(!o)return;
+   const save=row.querySelector("[data-save-order]");if(save)save.textContent="Save commission";
+   const acts=nextActions(o);if(!acts.length)return;
+   const label=[...row.querySelectorAll(".order-section-label")].find(x=>/Update order/.test(x.textContent));
+   const wrap=mk("div","pv-next");wrap.appendChild(mk("span","pv-next-label","Next action — fills the fields below, save to apply"));
+   acts.forEach(([text,field,value])=>{
+    const b=mk("button","btn alt",text);b.type="button";
+    b.dataset.pvNext=o.request_id;b.dataset.pvField=field;b.dataset.pvValue=value;wrap.appendChild(b);});
+   if(label)label.after(wrap);
+  });
+ }
+ function wrapAdvanced(row,selectors){
+  if(row.dataset.pvFiles)return;row.dataset.pvFiles="1";
+  const nodes=[];
+  selectors.forEach(sel=>qa(sel,row).forEach(n=>{
+   const wrap=n.closest("label")||(n.tagName==="DIV"?n:n.parentElement);
+   if(wrap&&!nodes.includes(wrap))nodes.push(wrap);}));
+  if(!nodes.length)return;
+  const d=mk("details","pv-files-advanced");
+  const s=mk("summary","","Files & advanced");
+  const grid=mk("div","pv-files-grid");d.append(s,grid);
+  nodes[0].before(d);nodes.forEach(n=>grid.appendChild(n));
+ }
+ function processFreebies(){
+  qa("#freebieRows .freebie-entry").forEach(row=>{
+   wrapAdvanced(row,["[data-freebie-download]","[data-freebie-preview]","[data-freebie-cover]","[data-freebie-usage]"]);
+   if(!q(".pv-row-summary",row)){
+    const meta=q("[data-freebie-meta]",row);
+    const file=q("[data-freebie-download]",row)?.value,cover=q("[data-freebie-cover]",row)?.value;
+    const sum=mk("span","pv-row-summary",(file?"File attached":"No file yet")+" · "+(cover?"Cover set":"No cover"));
+    if(meta)meta.after(sum);
+   }
+  });
+ }
+ function processAudio(){
+  qa("#audioTrackRows .audio-track-row").forEach(row=>{
+   wrapAdvanced(row,["[data-audio-cover]","[data-audio-preview-wrap]"]);
+   const gain=q("[data-audio-gain-note]",row);
+   if(gain&&/dB|RMS|gain/i.test(gain.textContent))gain.textContent="Volume matched automatically";
+   if(!q(".pv-row-summary",row)){
+    const src=q("[data-audio-src]",row)?.value,cover=q("[data-audio-cover]",row)?.value;
+    const sum=mk("span","pv-row-summary",(src?"File attached":"No file yet")+" · "+(cover?"Cover set":"No cover"));
+    const meta=q(".entry-meta",row);if(meta)meta.appendChild(sum);
+   }
+  });
+ }
+ function processIdentity(){
+  const wrap=q("#identityFields");if(!wrap)return;
+  if(!q(".pv-idn-tools",wrap)){
+   const tools=mk("div","pv-idn-tools");
+   const changed=mk("button","btn alt","Changed only");changed.type="button";changed.setAttribute("aria-pressed","false");
+   const defaults=mk("button","btn alt","Empty / default only");defaults.type="button";defaults.setAttribute("aria-pressed","false");
+   const most=mk("button","btn alt","Most edited");most.type="button";
+   const apply=()=>{
+    const c=changed.getAttribute("aria-pressed")==="true",d=defaults.getAttribute("aria-pressed")==="true";
+    qa("[data-identity-card]",wrap).forEach(card=>{
+     const fields=qa("[data-identity-field]",card);
+     const custom=fields.some(f=>f.value.trim());
+     card.hidden=(c&&!custom)||(d&&custom);});
+    qa("[data-identity-group]",wrap).forEach(g=>{
+     g.hidden=qa("[data-identity-card]",g).every(card=>card.hidden);
+     if(!g.hidden&&(c||d))g.open=true;});
+   };
+   [changed,defaults].forEach(b=>b.addEventListener("click",()=>{
+    const on=b.getAttribute("aria-pressed")!=="true";
+    changed.setAttribute("aria-pressed","false");defaults.setAttribute("aria-pressed","false");
+    b.setAttribute("aria-pressed",String(on));apply();}));
+   most.addEventListener("click",()=>{
+    const keys=["brand_name","slogan","cta_button","favicon_url","logo_url","hero_heading","home_heading"];
+    let first=null;
+    qa("[data-identity-card]",wrap).forEach(card=>{
+     const hit=keys.some(k=>card.dataset.identityCard===k||card.dataset.identityCard.startsWith(k));
+     card.hidden=!hit;if(hit&&!first)first=card;});
+    qa("[data-identity-group]",wrap).forEach(g=>{
+     g.hidden=qa("[data-identity-card]",g).every(card=>card.hidden);
+     if(!g.hidden)g.open=true;});
+    if(first)first.scrollIntoView({behavior:"smooth",block:"center"});
+   });
+   tools.append(changed,defaults,most);
+   const note=q(".idn-note",wrap);if(note)note.after(tools);else wrap.prepend(tools);
+   wrap.addEventListener("input",()=>setTimeout(()=>{processIdentityBadges();apply()},0));
+  }
+  processIdentityBadges();
+ }
+ function processIdentityBadges(){
+  qa("#identityFields [data-identity-card]").forEach(card=>{
+   const fields=qa("[data-identity-field]",card);if(!fields.length)return;
+   const custom=fields.some(f=>f.value.trim());
+   let badge=q(".pv-idn-badge",card);
+   if(!badge){badge=mk("span","pv-idn-badge");
+    const row=q(".idn-label-row",card)||card;row.appendChild(badge);}
+   badge.textContent=custom?"Custom":"Default";badge.classList.toggle("is-custom",custom);
+  });
+ }
+ function processMedia(){
+  // Picker upload: upload then auto-select into origin field
+  const overlay=q("#mediaOverlay");
+  if(overlay&&!q("[data-pv-picker-upload]",overlay)){
+   const label=mk("label","btn alt","Upload & use file");
+   const input=document.createElement("input");input.type="file";input.hidden=true;
+   input.accept="image/jpeg,image/png,image/webp,image/avif,.mp3,audio/mpeg";
+   input.dataset.pvPickerUpload="1";label.appendChild(input);
+   const toolbar=q(".media-toolbar",overlay);if(toolbar)toolbar.appendChild(label);
+   input.addEventListener("change",async()=>{
+    const file=input.files&&input.files[0];if(!file)return;
+    label.firstChild.textContent="Uploading… ";
+    try{
+     const isAudio=/\.mp3$/i.test(file.name)||/^audio\//.test(file.type);
+     const url=isAudio?await uploadAdminAudio(file):await uploadAdminImage(file,"portfolio");
+     uploadPending=true;
+     if(typeof mediaPickTarget!=="undefined"&&mediaPickTarget){
+      mediaPickTarget.value=url;
+      mediaPickTarget.dispatchEvent(new Event("input",{bubbles:true}));
+      mediaPickTarget.dispatchEvent(new Event("change",{bubbles:true}));
+     }
+     if(typeof mediaSessionUploads!=="undefined")mediaSessionUploads.unshift({url,type:isAudio?"audio":"image"});
+     closeMediaPicker();renderMedia();
+     showToast("Uploaded and selected. Not live yet — save this page.");
+    }catch(err){showToast(err.message||"Upload failed.","error")}
+    finally{input.value="";label.firstChild.textContent="Upload & use file";syncDirtyBar()}
+   });
+  }
+  qa("#mediaGrid .media-card:not([data-pv-use])").forEach(card=>{
+   card.dataset.pvUse="1";
+   const copy=q("[data-media-copy]",card);if(!copy)return;
+   const url=copy.dataset.mediaCopy;
+   const wrap=mk("div","pv-media-use");
+   const sel=document.createElement("select");sel.setAttribute("aria-label","Use this file in");
+   sel.innerHTML='<option value="">Use in…</option><option value="freebies">Freebies</option><option value="audio">Audio player</option><option value="cms">Works & Services</option><option value="identity">Site identity</option>';
+   const btn=mk("button","btn alt","Go");btn.type="button";
+   btn.addEventListener("click",()=>{
+    if(!sel.value){showToast("Choose where to use this file first.");return}
+    gotoPage(sel.value);
+    showToast("Pick this file into its field, then save that page. URL: "+url);
+    if(navigator.clipboard)navigator.clipboard.writeText(url).catch(()=>{});
+   });
+   wrap.append(sel,btn);
+   const actions=q(".media-actions",card);if(actions)actions.appendChild(wrap);
+   const used=q(".media-used",card);
+   if(used&&/Not used yet/.test(used.textContent))used.textContent="Not used yet — not live until picked into a field and that page is saved.";
+  });
+ }
+ function processUploadText(){
+  qa("[data-upload-status],[data-freebie-upload-status],[data-audio-upload-status],.media-scope").forEach(e=>{
+   if(/uploaded/i.test(e.textContent)&&!/not live/i.test(e.textContent)){
+    e.textContent=e.textContent.replace(/\s*Save[^.]*\.?/i,"")+" Uploaded, not live yet — save this page.";
+    uploadPending=true;
+   }});
+ }
+ function processAll(){
+  if(processing)return;processing=true;
+  try{staticTransforms();processToday();processBoard();processOrdersTable();
+   processFreebies();processAudio();processIdentity();processMedia();processUploadText();syncDirtyBar();}
+  catch(e){console.warn("pvSimplify",e)}
+  finally{processing=false}
+ }
+ new MutationObserver(()=>{if(!processing)requestAnimationFrame(processAll)})
+  .observe(document.body,{childList:true,subtree:true});
+ processAll();
+})();
+
 syncThemeToggle();notifyFromGlobal();
 init();
 </script><script src="/assets/js/admin-cms.js" defer></script></body></html>
