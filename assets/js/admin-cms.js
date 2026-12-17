@@ -138,7 +138,7 @@
       subtitle: r => state.data.tos_versions?.find(x => x.tos_version_id === r.tos_version_id)?.title || r.tos_version_id,
       status: r => state.data.tos_versions?.find(x => x.tos_version_id === r.tos_version_id)?.status || "Unlinked",
       fields: [
-        { key: "tos_version_id", label: "Terms version", type: "relation", relation: "tos_versions", relationKey: "tos_version_id", relationLabel: r => (r.title || "Terms") + " · v" + r.version_number, relationFilter: r => r.status === "draft", required: true },
+        { key: "tos_version_id", label: "Terms version", type: "relation", relation: "tos_versions", relationKey: "tos_version_id", relationLabel: r => (r.title || "Terms") + " · v" + r.version_number, relationFilter: r => r.status === "draft", required: true, relationEmptyLabel: "No draft Terms version yet", relationEmptyHint: "Sections can only be added to a draft Terms version. Create a draft Terms version first, then add its sections.", relationCreateLabel: "＋ Create draft Terms version" },
         { key: "section_key", label: "Section key", type: "slug", required: true },
         { key: "heading", label: "Heading", type: "text", required: true },
         { key: "content_markdown", label: "Section content", type: "textarea", wide: true, hint: "Supports headings (#), bullets (-), bold (**text**) and italic (*text*)." },
@@ -363,11 +363,27 @@
     if (field.type === "select" || field.type === "relation") {
       let options = [];
       if (field.type === "select") options = field.options || [];
-      else options = currentRelationOptions(field).map(row => [row[field.relationKey], field.relationLabel(row)]);
-      const empty = field.nullable ? '<option value="">' + escapeHtml(field.emptyLabel || "None") + "</option>" : "";
+      else {
+        const rows = currentRelationOptions(field);
+        // Keep the current value selectable even when the relation filter
+        // (e.g. draft-only) would hide it, so an existing record never
+        // renders as a blank required select.
+        const current = val === undefined || val === null || val === "" ? null
+          : (state.data[field.relation] || []).find(row => String(row[field.relationKey]) === String(val));
+        if (current && !rows.some(row => String(row[field.relationKey]) === String(val))) {
+          options = [[current[field.relationKey], field.relationLabel(current) + (current.status ? " (" + current.status + ")" : "")]];
+        }
+        options = options.concat(rows.map(row => [row[field.relationKey], field.relationLabel(row)]));
+      }
+      const empty = field.nullable ? '<option value="">' + escapeHtml(field.emptyLabel || "None") + "</option>"
+        : options.length ? "" : '<option value="" disabled selected>' + escapeHtml(field.relationEmptyLabel || "No options available yet") + "</option>";
       const optionHtml = options.map(([key, label]) => `<option value="${escapeHtml(key)}" ${String(val ?? "") === String(key) ? "selected" : ""}>${escapeHtml(label)}</option>`).join("");
+      const emptyHint = !options.length && field.relationEmptyHint
+        ? '<small class="cms-field-hint">' + escapeHtml(field.relationEmptyHint) + "</small>" : "";
+      const createAction = !options.length && field.relationCreateLabel && !ownerDef
+        ? '<button class="btn alt cms-relation-create" type="button" data-cms-relation-create="' + escapeHtml(field.relation) + '">' + escapeHtml(field.relationCreateLabel) + "</button>" : "";
       return `<label class="cms-field${wide}" for="${id}"><span>${escapeHtml(field.label)}${field.required ? " *" : ""}</span>
-        <select id="${id}" data-cms-field="${field.key}" ${disabled ? "disabled" : ""}>${empty}${optionHtml}</select>${hint}</label>`;
+        <select id="${id}" data-cms-field="${field.key}" ${disabled ? "disabled" : ""}>${empty}${optionHtml}</select>${hint}${emptyHint}${createAction}</label>`;
     }
     if (field.type === "textarea" || field.type === "json" || field.type === "tags") {
       const textValue = field.type === "json" && typeof val !== "string" ? JSON.stringify(val, null, 2)
@@ -1201,6 +1217,21 @@
       if (nextVersion) createNextVersion(Number(nextVersion.dataset.cmsNextVersion));
     });
     $("#cmsAddRecord").addEventListener("click", () => openEditor());
+    $("#cmsEditor").addEventListener("click", event => {
+      const create = event.target.closest("[data-cms-relation-create]");
+      if (!create) return;
+      event.preventDefault();
+      const target = create.dataset.cmsRelationCreate;
+      if (!definitions.some(def => def.id === target)) return;
+      if (!window.confirm("Leave this unsaved record and create a new " + byId(target).noun + " first?")) return;
+      closeEditor();
+      const searchBox = $("#cmsSearch");
+      if (searchBox) searchBox.value = "";
+      state.resource = target;
+      renderRecords();
+      openEditor();
+      setNotice("Create and save the draft first, then return to add its sections.", "info");
+    });
     $("#cmsRelated")?.addEventListener("click", relatedAction);
     const closeEditorAction = () => closeEditor();
     $("#cmsCancelEdit").addEventListener("click", closeEditorAction);
