@@ -44,7 +44,7 @@
 <header class="topbar">
   <a class="brand" href="#home" data-page-link="home" aria-label="Perivelle Studio home"><img src="pfp.webp" data-identity-img="brand_icon_url" alt="Perivelle fox"><span><b data-identity="brand_name">PERIVELLE</b><small data-identity="slogan">ETHEREAL SOUND EXPERIENCE</small></span></a>
   <nav aria-label="Main navigation"><span class="nav-chip" aria-hidden="true"></span>
-    <a href="#home" data-page-link="home">Home</a><a href="#works" data-page-link="portfolio">Works</a><a href="#services" data-page-link="services">Services</a><a href="#studio" data-page-link="studio">Studio</a><a href="#track" data-page-link="track">Track Order</a>
+    <a href="#home" data-page-link="home">Home</a><a href="#works" data-page-link="portfolio">Works</a><a href="#services" data-page-link="services">Services</a><a href="#studio" data-page-link="studio">Studio</a><a href="#faq" data-page-link="faq">FAQ</a><a href="#track" data-page-link="track">Track Order</a>
   </nav>
   <div class="tb-actions">
     <span id="contactWidget"><button class="tb-btn" id="contactTrigger" type="button" data-contact-btn aria-expanded="false" aria-controls="contactMenu">CONTACT US</button></span>
@@ -56,7 +56,7 @@
 <div class="mmenu" id="pvNavMenu" data-mmenu>
   <button class="m-btn hot" type="button" data-drawer-open>COMMISSION<span class="tug-arrow" aria-hidden="true">→</span></button>
   <button class="m-btn" type="button" data-contact-btn>CONTACT US</button>
-  <a href="#home" data-page-link="home">Home</a><a href="#works" data-page-link="portfolio">Works</a><a href="#services" data-page-link="services">Services</a><a href="#studio" data-page-link="studio">Studio</a><a href="#commission" data-page-link="commission">Commission</a><a href="#track" data-page-link="track">Track Order</a><a href="#faq" data-page-link="faq">FAQ</a><a href="#license" data-page-link="license">License</a>
+  <a href="#home" data-page-link="home">Home</a><a href="#works" data-page-link="portfolio">Works</a><a href="#services" data-page-link="services">Services</a><a href="#studio" data-page-link="studio">Studio</a><a href="#commission" data-page-link="commission">Commission</a><a href="#faq" data-page-link="faq">FAQ</a><a href="#track" data-page-link="track">Track Order</a><a href="#license" data-page-link="license">License</a>
 </div>
 <nav class="contact-pop" id="contactMenu" data-contact-pop aria-label="Contact options" hidden>
   <p class="cp-title">Contact details</p>
@@ -314,16 +314,42 @@
 <!-- ============ FAQ VIEW ============ -->
 <div class="page-view view-pad" data-page="faq" hidden>
 <section class="sec rv faq" id="faq">
+  <p class="sec-k">QUESTIONS · BEFORE THE SESSION</p>
   <h2 data-identity-heading="heading_faq">Before you <em>choose.</em></h2>
-  <p class="lede" data-identity="lede_faq">No silly questions, only unasked ones.</p>
-  <div style="margin-top:18px">
-  <details><summary>How do I buy?</summary><p>Submit the commission form on the website. Your brief is sent to Perivelle for review. We will contact you on Discord with a quotation. Full payment is required after you approve the quotation and before production begins.</p></details>
-  <details><summary>What kind of projects do you accept?</summary><p>We create BGM, original songs, sound alerts, stingers, jingles, audio editing, and other custom audio for VTubers, streamers, and creators.</p></details>
-  <details><summary>Are audio previews available?</summary><p>Yes, you can hear samples on the Works page and in the Free Audio library.</p></details>
-  <details><summary>Is my custom brief sent automatically?</summary><p>Yes. When you submit the form, your brief is sent securely to Perivelle's commission inbox through the website.</p></details>
-  <details><summary>Can I request a custom package?</summary><p>Yes, describe what you need in the commission form and Perivelle will quote it as a custom package.</p></details>
+  <p class="lede" data-identity="lede_faq">No silly questions, only unasked ones. The short answers are here; your quotation confirms the exact scope for your project.</p>
+  <div class="faq-layout">
+    <aside class="faq-index" aria-label="FAQ topics">
+      <span>01</span><strong>Getting started</strong><small>Projects, briefs, packages</small>
+      <span>02</span><strong>Quote &amp; timeline</strong><small>Payment, delivery, rush</small>
+      <span>03</span><strong>Production</strong><small>Previews, revisions, files</small>
+      <span>04</span><strong>Rights &amp; support</strong><small>License, tracking, contact</small>
+    </aside>
+    <div class="faq-groups">
+      <section class="faq-group" aria-labelledby="faq-start"><h3 id="faq-start"><span>01</span> Getting started</h3>
+        <details open><summary>What kind of projects do you accept?</summary><p>Custom BGM, original songs, instrumental covers, sound alerts, stingers, lore or cinematic music, debut bundles, and other custom audio for VTubers, streamers, and creators.</p></details>
+        <details><summary>How does the commission process work?</summary><p>Send your brief and references through the commission form. We review the request, discuss the details with you on Discord, and prepare a personal quotation. Submitting a request is free and does not commit you to an order.</p></details>
+        <details><summary>What should I include in my brief?</summary><p>Your concept, intended use, mood, references, preferred deadline, and anything the sound must match, such as a character, scene, or existing stream identity. Optional details can be clarified together on Discord.</p></details>
+        <details><summary>Can I request a custom package?</summary><p>Yes. Describe the combination you need in the commission form and we will quote it as a custom package, with the deliverables and scope stated before you confirm.</p></details>
+      </section>
+      <section class="faq-group" aria-labelledby="faq-quote"><h3 id="faq-quote"><span>02</span> Quote &amp; timeline</h3>
+        <details><summary>How do I buy, and when do I pay?</summary><p>After you approve the quotation and terms, full payment is made before production begins. Your slot is confirmed after payment. The quotation states the price, timeline, deliverables, and revision terms for your project.</p></details>
+        <details><summary>How long does a commission take?</summary><p>It depends on the service and scope. Current service estimates are shown on the Services page; several services are estimated at 14 days, while Lore / Cinematic Music is estimated at 21 days. Your quotation confirms the timeline before production begins.</p></details>
+        <details><summary>Can I request a rush order?</summary><p>Ask when you send your brief and include your deadline. Rush work may incur an extra fee, agreed in advance and stated in your quotation.</p></details>
+      </section>
+      <section class="faq-group" aria-labelledby="faq-production"><h3 id="faq-production"><span>03</span> Production &amp; delivery</h3>
+        <details><summary>Will I hear previews during production?</summary><p>Yes. We share previews at the stages agreed for your project, starting with approval of the musical direction before full production where that stage applies.</p></details>
+        <details><summary>How many revisions are included?</summary><p>Two minor revisions after demo approval are included under the licensing terms. Major concept changes and out-of-scope revisions may incur extra fees agreed in advance; your quotation confirms the revision scope.</p></details>
+        <details><summary>What files will I receive?</summary><p>Final masters are delivered as 24-bit WAV files, with MP3 versions where listed for the service. BGM is exported as a loop that repeats without a gap where applicable. Stems are included according to your package or available as an add-on.</p></details>
+        <details><summary>How do I track my commission?</summary><p>Keep the Request ID from your confirmation message and enter it on the <a href="#track">Track Order</a> page to see the latest progress. Include the same ID if you contact us about the request.</p></details>
+      </section>
+      <section class="faq-group" aria-labelledby="faq-rights"><h3 id="faq-rights"><span>04</span> Rights &amp; support</h3>
+        <details><summary>Can I monetize content using the music?</summary><p>It depends on the license in your quotation. Tell us where and how you plan to publish, including monetized YouTube, Twitch, or TikTok content, and we will confirm what your license allows before you publish. See <a href="#license">Usage rights &amp; licensing</a> for the full summary.</p></details>
+        <details><summary>Can I hear examples before ordering?</summary><p>Yes. Listen to samples on the <a href="#works">Works</a> page, and check the Free Audio library for free sounds and their usage notes before downloading.</p></details>
+        <details><summary>What if I am not sure what I need?</summary><p>Message us on Discord first through Contact Us. Tell us about your project and we will help you choose the right direction before you submit a commission request.</p></details>
+      </section>
+    </div>
   </div>
-  <p style="margin-top:16px"><a href="#license" style="color:var(--pink);font-weight:700">Usage rights &amp; licensing</a></p>
+  <div class="faq-cta"><div><strong>Still deciding?</strong><p>Send the brief. We will review it and quote the exact scope before you commit.</p></div><button class="btn" type="button" data-drawer-open>Start a commission</button></div>
 </section>
 </div>
 
