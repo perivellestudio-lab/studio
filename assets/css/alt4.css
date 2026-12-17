@@ -678,7 +678,9 @@ html[data-theme="light"] #faq{--faq-panel:rgba(255,255,255,.48);--faq-panel-line
 .faq-toolbar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:8px}
 .faq-search{position:relative;flex:1 1 280px;max-width:420px}
 .faq-search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:17px;height:17px;stroke:var(--dim);fill:none;stroke-width:2;stroke-linecap:round}
-.faq-search input{width:100%;font:400 16px var(--body);color:var(--ink);background:var(--faq-field);border:1px solid var(--line);border-radius:999px;padding:12px 44px 12px 42px}
+.faq-search input{width:100%;font:400 16px var(--body);color:var(--ink);background:var(--faq-field);border:1px solid var(--line);border-radius:999px;padding:12px 44px 12px 42px;-webkit-appearance:none;appearance:none}
+.faq-search input::-webkit-search-cancel-button,.faq-search input::-webkit-search-decoration,.faq-search input::-webkit-search-results-button,.faq-search input::-webkit-search-results-decoration{-webkit-appearance:none;appearance:none;display:none}
+.faq-search input::-ms-clear{display:none;width:0;height:0}
 .faq-search input::placeholder{color:var(--dim)}
 .faq-search input:focus{outline:3px solid var(--faq-focus);outline-offset:2px;border-color:transparent}
 .faq-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:var(--dim);cursor:pointer;font-size:17px;line-height:1}
