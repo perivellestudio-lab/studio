@@ -769,6 +769,75 @@ html[data-theme=light] .state-badge[data-state="scheduled"]{color:#8a5a00;border
 html[data-theme=light] .side-badge{background:#b83a7c;color:#fff}
 .panel h2[tabindex="-1"]:focus{outline:none}
 @media(prefers-reduced-motion:reduce){.today-item:hover{transform:none}}
+
+#ordersPanel [hidden],#serviceCardsWrap[hidden]{display:none!important}
+/* VGen board graft 2026-12-17: Commissions queue/board/stats + Services cards.
+   Buckets map to existing statuses only; no drag, waitlist, public queue, wallet. */
+.comm-queue{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;margin:14px 0 4px;scrollbar-width:thin}
+.comm-queue button{flex:0 0 auto;min-height:44px;padding:9px 15px;border:1px solid var(--line);border-radius:999px;background:var(--surface2);color:var(--muted);font:700 .82rem Inter,system-ui,sans-serif;cursor:pointer}
+.comm-queue button:hover{color:var(--ink);border-color:var(--accent)}
+.comm-queue button[aria-selected=true]{background:linear-gradient(120deg,#8063b7,#a8558f);border-color:transparent;color:#fff}
+.comm-queue b{margin-left:6px;font-variant-numeric:tabular-nums}
+.comm-toolbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 0 14px}
+.comm-views{display:flex;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:3px}
+.comm-views button{min-height:44px;border:0;background:transparent;border-radius:9px;padding:8px 16px;color:var(--muted);font:700 .84rem Inter,system-ui,sans-serif;cursor:pointer}
+.comm-views button[aria-selected=true]{background:var(--surface);color:var(--ink);box-shadow:0 2px 10px #08061033}
+.comm-note{margin:0;font-size:.8rem;color:var(--muted);max-width:640px}
+.comm-board{display:grid;grid-template-columns:repeat(5,minmax(176px,1fr));gap:12px;overflow-x:auto;padding:4px 2px 14px;scroll-snap-type:x proximity}
+.comm-col{scroll-snap-align:start;background:color-mix(in srgb,var(--surface2) 62%,transparent);border:1px solid var(--line);border-radius:16px;padding:12px;min-height:340px}
+.comm-col.is-target{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
+.comm-colhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 2px 12px;font:700 .84rem Sora,Inter,sans-serif}
+.comm-colhead .comm-count{color:var(--muted);font-variant-numeric:tabular-nums}
+.comm-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#e4b96f}
+.comm-col[data-col=waiting] .comm-dot{background:#e4b96f}
+.comm-col[data-col=attention] .comm-dot{background:#f0a8b8}
+.comm-col[data-col=progress] .comm-dot{background:var(--pink)}
+.comm-col[data-col=paused] .comm-dot{background:var(--muted)}
+.comm-col[data-col=done] .comm-dot{background:#70d2a2}
+html[data-theme=light] .comm-col[data-col=attention] .comm-dot{background:#b4233c}
+html[data-theme=light] .comm-col[data-col=waiting] .comm-dot{background:#8a5a00}
+html[data-theme=light] .comm-col[data-col=done] .comm-dot{background:#1e7a4c}
+.comm-card{display:block;width:100%;min-height:44px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:13px;margin:0 0 10px;color:var(--ink);font:inherit;cursor:pointer;transition:transform .16s ease,border-color .16s ease}
+.comm-card:hover{transform:translateY(-2px);border-color:var(--accent)}
+.comm-client{display:flex;gap:10px;align-items:center;min-width:0}
+.comm-client>span:last-child{min-width:0}
+#ordersPanel h2[tabindex="-1"]:focus{outline:none!important;box-shadow:none!important}
+@media(max-width:640px){#ordersPanel>div:first-child{flex-wrap:wrap}}
+.comm-avatar{width:38px;height:38px;flex:0 0 38px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--surface2),color-mix(in srgb,var(--accent) 35%,transparent));font:800 .95rem Sora,Inter,sans-serif;color:var(--accent)}
+.comm-client b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.comm-client small{display:block;color:var(--muted);font-size:.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.comm-service{display:block;font-weight:700;margin:11px 0 3px}
+.comm-meta{display:grid;gap:2px;color:var(--muted);font-size:.82rem}
+.comm-meta .is-overdue{color:#f0a8b8;font-weight:700}
+html[data-theme=light] .comm-meta .is-overdue{color:#b4233c}
+.comm-pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.comm-empty{border:1px dashed var(--line);border-radius:12px;padding:14px;color:var(--muted);font-size:.85rem}
+.comm-board-note{font-size:.8rem;color:var(--muted);margin:2px 0 0;line-height:1.55}
+.comm-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 14px}
+.comm-stat{border:1px solid var(--line);border-radius:16px;background:var(--surface2);padding:17px}
+.comm-stat b{display:block;font:700 1.75rem/1.15 Sora,Inter,sans-serif}
+.comm-stat span{display:block;margin-top:4px;font-size:.8rem;color:var(--muted);line-height:1.45}
+.comm-breakdown{border:1px solid var(--line);border-radius:16px;background:var(--surface2);padding:6px 17px}
+.comm-breakdown div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:.88rem}
+.comm-breakdown div:last-child{border-bottom:0}
+.comm-breakdown b{font-variant-numeric:tabular-nums}
+.svc-cards-wrap{margin:16px 0 4px}
+.svc-cards-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 10px}
+.svc-cards-head h3{margin:0}
+.svc-cards-head p{margin:0;font-size:.8rem;color:var(--muted)}
+.svc-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:13px}
+.svc-card{display:block;width:100%;min-height:44px;text-align:left;overflow:hidden;background:var(--surface2);border:1px solid var(--line);border-radius:16px;padding:0;color:var(--ink);font:inherit;cursor:pointer;transition:transform .16s ease,border-color .16s ease}
+.svc-card:hover{transform:translateY(-2px);border-color:var(--accent)}
+.svc-cover{height:118px;display:grid;place-items:center;font-size:3rem;color:#fff;background:radial-gradient(circle at 25% 20%,#ff8fc788,transparent 42%),linear-gradient(135deg,#3b2a63,#1d1830);position:relative;overflow:hidden}
+.svc-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.svc-body{display:grid;gap:5px;padding:14px}
+.svc-body h4{margin:2px 0 0;font:700 1rem Sora,Inter,sans-serif}
+.svc-body p{margin:0;font-size:.84rem;color:var(--muted);line-height:1.45}
+.svc-price{color:var(--accent);font-weight:800}
+.svc-meta{font-size:.78rem;color:var(--muted)}
+@media(max-width:900px){.comm-stats{grid-template-columns:1fr 1fr}.comm-board{grid-template-columns:repeat(5,82vw)}}
+@media(max-width:560px){.comm-stats{grid-template-columns:1fr}.svc-cards{grid-template-columns:1fr}.comm-note{max-width:none}}
+@media(prefers-reduced-motion:reduce){.comm-card,.svc-card{transition:none}.comm-card:hover,.svc-card:hover{transform:none}}
 </style><link rel="icon" type="image/jpeg" href="/assets/illustrations/perivellelogo.jpg">
 <link rel="apple-touch-icon" href="/assets/illustrations/perivellelogo.jpg">
 <link rel="stylesheet" href="assets/css/admin-design-system.css">
@@ -778,7 +847,7 @@ html[data-theme=light] .side-badge{background:#b83a7c;color:#fff}
 <aside class="sidebar" id="sidebar"><div class="side-head"><b>Menu</b><button class="side-close" id="navClose" type="button" aria-label="Close navigation">×</button></div><nav aria-label="Admin sections">
 <div class="side-group">TODAY</div><div class="side-nav">
 <button class="side-item" data-tab="home" aria-selected="true"><span class="side-ico">☀</span>Today<span class="side-badge" id="todayBadge" hidden>0</span></button>
-<button class="side-item" data-tab="orders" aria-selected="false"><span class="side-ico">♪</span>Orders<span class="side-badge" id="ordersBadge" hidden>0</span></button>
+<button class="side-item" data-tab="orders" aria-selected="false"><span class="side-ico">♪</span>Commissions<span class="side-badge" id="ordersBadge" hidden>0</span></button>
 </div><div class="side-group">CONTENT</div><div class="side-nav">
 <button class="side-item" data-tab="cms" aria-selected="false"><span class="side-ico">▤</span>Works &amp; Services</button>
 <button class="side-item" data-tab="freebies" aria-selected="false"><span class="side-ico">↓</span>Freebies</button>
@@ -794,23 +863,24 @@ html[data-theme=light] .side-badge{background:#b83a7c;color:#fff}
 <div class="scrim" id="navScrim" aria-hidden="true"></div>
 <div class="content">
 <section id="homePanel" class="home-panel"><div class="welcome"><div><h1>Today</h1><p>What needs you first: reviews, overdue work, unpublished drafts, and gaps in the public site. Press <b>Ctrl K</b> to jump anywhere.</p></div></div>
-<div class="today-inbox"><div class="today-head"><h2>Needs attention</h2><span class="today-count" id="todayCount" role="status"></span></div><div class="today-list" id="todayList"><div class="today-clear">Loading…</div></div><div class="today-quick"><button type="button" class="btn alt" data-today-go="orders">Review orders</button><button type="button" class="btn alt" data-today-go="cms">Open Works &amp; Services</button><button type="button" class="btn alt" data-today-go="freebies">Freebies</button><button type="button" class="btn alt" data-today-go="identity">Site Identity</button></div><p class="today-scope">Built from the loaded requests (200 newest at most) and CMS records already loaded in this session.</p></div>
+<div class="today-inbox"><div class="today-head"><h2>Needs attention</h2><span class="today-count" id="todayCount" role="status"></span></div><div class="today-list" id="todayList"><div class="today-clear">Loading…</div></div><div class="today-quick"><button type="button" class="btn alt" data-today-go="orders">Review commissions</button><button type="button" class="btn alt" data-today-go="cms">Open Works &amp; Services</button><button type="button" class="btn alt" data-today-go="freebies">Freebies</button><button type="button" class="btn alt" data-today-go="identity">Site Identity</button></div><p class="today-scope">Built from the loaded requests (200 newest at most) and CMS records already loaded in this session.</p></div>
 <div class="stats">
-<button type="button" class="stat" data-ov-filter="total"><b id="statTotal">0</b><span id="statTotalLabel">Total requests</span><small class="stat-def">All loaded requests, incl. archived &amp; cancelled.</small><span class="stat-go">View orders →</span></button>
-<button type="button" class="stat" data-ov-filter="review"><b id="statReview">0</b><span>Awaiting review</span><small class="stat-def">Status is Awaiting Review, incl. archived.</small><span class="stat-go">View orders →</span></button>
-<button type="button" class="stat" data-ov-filter="production"><b id="statProduction">0</b><span>In progress</span><small class="stat-def">8 working statuses, incl. On Hold; excl. awaiting review.</small><span class="stat-go">View orders →</span></button>
-<button type="button" class="stat" data-ov-filter="done"><b id="statDone">0</b><span>Completed</span><small class="stat-def">Status is Completed, incl. archived.</small><span class="stat-go">View orders →</span></button>
-<button type="button" class="stat" data-ov-filter="overdue"><b id="statOverdue">0</b><span>Overdue</span><small class="stat-def">Deadline before today; excl. completed &amp; cancelled.</small><span class="stat-go">View orders →</span></button>
+<button type="button" class="stat" data-ov-filter="total"><b id="statTotal">0</b><span id="statTotalLabel">Total requests</span><small class="stat-def">All loaded requests, incl. archived &amp; cancelled.</small><span class="stat-go">View commissions →</span></button>
+<button type="button" class="stat" data-ov-filter="review"><b id="statReview">0</b><span>Awaiting review</span><small class="stat-def">Status is Awaiting Review, incl. archived.</small><span class="stat-go">View commissions →</span></button>
+<button type="button" class="stat" data-ov-filter="production"><b id="statProduction">0</b><span>In progress</span><small class="stat-def">8 working statuses, incl. On Hold; excl. awaiting review.</small><span class="stat-go">View commissions →</span></button>
+<button type="button" class="stat" data-ov-filter="done"><b id="statDone">0</b><span>Completed</span><small class="stat-def">Status is Completed, incl. archived.</small><span class="stat-go">View commissions →</span></button>
+<button type="button" class="stat" data-ov-filter="overdue"><b id="statOverdue">0</b><span>Overdue</span><small class="stat-def">Deadline before today; excl. completed &amp; cancelled.</small><span class="stat-go">View commissions →</span></button>
 </div>
 <p class="ov-cap" id="overviewCapNote"></p>
 <div class="panel home-analytics"><h2>Studio analytics</h2><p>Same loaded requests as the cards above, with each figure defined where it stands. Money is quoted USD.</p>
 <button type="button" class="ov-status" id="overviewStatusCard"><span class="ov-dot" id="ovStatusDot"></span><span><b id="ovStatusValue">Commission status</b><small id="ovStatusDetail"></small></span><span class="ov-go">Edit status →</span></button>
 <div id="analyticsContent"></div></div></section>
-<section id="ordersPanel" class="panel hidden"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div><h2>Commission requests</h2><p>Update order status, quotation, client notes, and preview or delivery links.</p></div><button class="btn alt" id="refresh">Refresh</button></div><div class="filters"><div><label for="searchOrders">Search orders</label><input id="searchOrders" aria-label="Search orders by name, Request ID, or Discord" placeholder="Search name, Request ID, Discord…"></div><div><label for="filterStatus">Status</label><select id="filterStatus"><option value="">All statuses</option><option>Awaiting Review</option><option>Quotation Sent</option><option>Awaiting Payment</option><option>In Production</option><option>Revision</option><option>Completed</option><option>On Hold</option><option>Cancelled</option><option>Waiting for client response</option><option>Demo ready — Awaiting feedback</option><option>Preparing final delivery</option></select></div><div><label for="filterArchive">Archive</label><select id="filterArchive"><option value="active">Active requests</option><option value="archived">Archived requests</option><option value="all">All requests</option></select></div></div><div class="ov-chip" id="overviewFilterChip" hidden><span id="overviewFilterText"></span><button type="button" class="btn alt" id="overviewFilterClear">Clear filter</button></div><div class="orders-toolbar"><span class="orders-result-count" id="ordersResultCount" role="status"></span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn alt" id="expandAllOrders">Expand all</button><button class="btn alt" id="collapseAllOrders">Collapse all</button><button class="btn alt" id="exportCsv">Export visible orders as CSV ↓</button></div><div id="orders" class="orders"><div class="empty">Loading requests…</div></div></section>
+<section id="ordersPanel" class="panel hidden"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div><h2>Commissions</h2><p>Queue first: triage on the Board, edit status, quotation, notes and links in Table. Attention is derived from Awaiting Review plus overdue — it is not a stored status.</p></div><button class="btn alt" id="refresh">Refresh</button></div><div class="comm-queue" id="commQueue" role="tablist" aria-label="Commission queue"><button type="button" role="tab" data-comm-bucket="all" aria-selected="true">All <b data-comm-count="all">0</b></button><button type="button" role="tab" data-comm-bucket="attention" aria-selected="false">Attention <b data-comm-count="attention">0</b></button><button type="button" role="tab" data-comm-bucket="waiting" aria-selected="false">Waiting client <b data-comm-count="waiting">0</b></button><button type="button" role="tab" data-comm-bucket="progress" aria-selected="false">In progress <b data-comm-count="progress">0</b></button><button type="button" role="tab" data-comm-bucket="paused" aria-selected="false">Paused <b data-comm-count="paused">0</b></button><button type="button" role="tab" data-comm-bucket="done" aria-selected="false">Completed <b data-comm-count="done">0</b></button></div><div class="comm-toolbar"><div class="comm-views" id="commViews" role="tablist" aria-label="Commission view"><button type="button" role="tab" data-comm-view="board" aria-selected="true">Board</button><button type="button" role="tab" data-comm-view="table" aria-selected="false">Table</button><button type="button" role="tab" data-comm-view="stats" aria-selected="false">Stats</button></div><p class="comm-note" id="commViewNote"></p></div><div class="filters" id="ordersFilters"><div><label for="searchOrders">Search commissions</label><input id="searchOrders" aria-label="Search commissions by name, Request ID, or Discord" placeholder="Search name, Request ID, Discord…"></div><div><label for="filterStatus">Status</label><select id="filterStatus"><option value="">All statuses</option><option>Awaiting Review</option><option>Quotation Sent</option><option>Awaiting Payment</option><option>In Production</option><option>Revision</option><option>Completed</option><option>On Hold</option><option>Cancelled</option><option>Waiting for client response</option><option>Demo ready — Awaiting feedback</option><option>Preparing final delivery</option></select></div><div><label for="filterArchive">Archive</label><select id="filterArchive"><option value="active">Active requests</option><option value="archived">Archived requests</option><option value="all">All requests</option></select></div></div><div class="ov-chip" id="overviewFilterChip" hidden><span id="overviewFilterText"></span><button type="button" class="btn alt" id="overviewFilterClear">Clear filter</button></div><div class="orders-toolbar"><span class="orders-result-count" id="ordersResultCount" role="status"></span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn alt" id="expandAllOrders">Expand all</button><button class="btn alt" id="collapseAllOrders">Collapse all</button><button class="btn alt" id="exportCsv">Export visible commissions as CSV ↓</button></div></div><div id="commBoard"></div><div id="commStats" hidden></div><div id="orders" class="orders" hidden><div class="empty">Loading requests…</div></div></section>
 <section id="cmsPanel" class="panel hidden">
  <div class="cms-intro"><div><span class="site-eyebrow" id="cmsEyebrow">Content</span><h2 id="cmsTitle">Works &amp; Services</h2><p id="cmsIntro">One content workspace: pick a view, pick a record, edit it beside the list. Credits, packages and add-ons are edited inline with their work or service — no ping-pong between collections.</p></div><span class="cms-phase-label" id="cmsPhaseLabel">CONTENT WORKSPACE · 3-PANE</span></div>
  <div class="cms-mode-note"><strong>Publishing workflow:</strong> Save content as a draft, review it, then use Publish on a version to make it public. Published Terms and form versions are immutable; create a new version when the wording or fields need to change.</div>
  <div id="cmsNotice" class="cms-notice" role="status" aria-live="polite"></div>
+ <div class="svc-cards-wrap" id="serviceCardsWrap" hidden><div class="svc-cards-head"><h3>Services catalogue</h3><p>Visual cards over the same CMS records — pick one to edit it below, packages and add-ons inline.</p></div><div class="svc-cards" id="serviceCards"></div></div>
  <div class="cms-layout">
   <nav id="cmsResourceNav" class="cms-resource-nav" aria-label="Content views">
    <span class="cms-nav-group-label">Views</span>
@@ -911,7 +981,7 @@ function renderTimeline(items){if(!Array.isArray(items)||!items.length)return "N
 function payStatus(o){return o.payment_status||"Unpaid"}
 function parseUsd(v){const s=String(v??"").trim().replace(/[$,\s]/g,"").replace(/USD|Rp/gi,"");if(!/^\d+(\.\d{1,2})?$/.test(s))return null;return parseFloat(s)}
 function fmtMoney(n){return "$"+Number(n||0).toLocaleString("en-US",{minimumFractionDigits:0,maximumFractionDigits:2})}function orderHeadMeta(o){const parts=[];if(o.brief?.deadline)parts.push("Due "+fmtDate(o.brief.deadline));const q=o.quoted_price,b=o.brief?.budget;if(q!=null&&String(q).trim()!=="")parts.push("Quoted "+fmtUsd(q));else if(b!=null&&String(b).trim()!=="")parts.push("Budget "+fmtUsd(b));const ps=payStatus(o);if(ps!=="Unpaid")parts.push(ps);return parts.length?'<p class="order-head-meta'+(isOverdue(o)?' is-overdue':'')+'">'+esc(parts.join(" · "))+'</p>':""}let overviewFilter=null;
-function applyOverviewFilter(kind){const labels={total:"Total requests (all loaded)",review:"Awaiting review",production:"In progress",done:"Completed",overdue:"Overdue"};$("#searchOrders").value="";$("#filterArchive").value="all";$("#filterStatus").value=kind==="review"?"Awaiting Review":kind==="done"?"Completed":"";overviewFilter={kind,label:labels[kind]||kind};renderOrders();if(location.hash==="#orders")showPage("orders");else location.hash="orders"}
+function applyOverviewFilter(kind){commView="table";commBucket="all";syncCommChrome();const labels={total:"Total requests (all loaded)",review:"Awaiting review",production:"In progress",done:"Completed",overdue:"Overdue"};$("#searchOrders").value="";$("#filterArchive").value="all";$("#filterStatus").value=kind==="review"?"Awaiting Review":kind==="done"?"Completed":"";overviewFilter={kind,label:labels[kind]||kind};renderOrders();if(location.hash==="#orders")showPage("orders");else location.hash="orders"}
 document.querySelectorAll("[data-ov-filter]").forEach(el=>el.addEventListener("click",()=>applyOverviewFilter(el.dataset.ovFilter)));
 $("#overviewStatusCard").addEventListener("click",()=>{if(location.hash==="#status")showPage("status");else location.hash="status"});
 $("#overviewFilterClear").addEventListener("click",()=>{overviewFilter=null;$("#filterStatus").value="";$("#filterArchive").value="active";renderOrders()});
@@ -920,10 +990,198 @@ const orderDrafts=new Map();let suppressDraftCapture=false;
 function orderFieldValues(o){return{status:o.status,payment_status:payStatus(o),quoted_price:o.quoted_price||"",quotation_note:o.quotation_note||"",preview_url:o.preview_url||"",delivery_url:o.delivery_url||"",production_updates:(o.production_updates||[]).map(u=>typeof u==="string"?u:u.text||"").join("\n"),admin_note:o.admin_note||""}}
 function captureOrderDrafts(){document.querySelectorAll("#orders tr.order-detail").forEach(row=>{const o=orders.find(x=>x.request_id===row.dataset.id);if(!o)return;const base=orderFieldValues(o),draft={};let dirty=false;row.querySelectorAll("[data-field]").forEach(el=>{draft[el.dataset.field]=el.value;if(el.value!==String(base[el.dataset.field]??""))dirty=true});if(dirty)orderDrafts.set(row.dataset.id,draft);else orderDrafts.delete(row.dataset.id)})}
 function statusGroup(st){return{"Awaiting Review":"review","Quotation Sent":"quote","Awaiting Payment":"quote","In Production":"production","Revision":"waiting","Waiting for client response":"waiting","Demo ready — Awaiting feedback":"waiting","Preparing final delivery":"delivery","Completed":"done","On Hold":"hold","Cancelled":"cancelled"}[st]||"production"}
-function filteredOrders(){const q=$("#searchOrders").value.toLowerCase(),status=$("#filterStatus").value,archive=$("#filterArchive").value;return orders.filter(o=>(!overviewFilter||overviewFilter.kind==="total"||overviewFilter.kind==="review"||overviewFilter.kind==="done"||(overviewFilter.kind==="production"?ACTIVE_STATUSES.includes(o.status):isOverdue(o)))&&(!status||o.status===status)&&(archive==="all"||(archive==="archived"?!!o.is_archived:!o.is_archived))&&(!q||[o.request_id,o.brief?.name,o.brief?.contact,o.brief?.type,o.brief?.license,o.brief?.moodBpm,o.brief?.budget,Object.values(o.answers||{}).join(" ")].join(" ").toLowerCase().includes(q)))}
-function renderOrders(){if(suppressDraftCapture)suppressDraftCapture=false;else captureOrderDrafts();const chip=$("#overviewFilterChip");if(chip){chip.hidden=!overviewFilter;if(overviewFilter)$("#overviewFilterText").textContent="Overview filter: "+overviewFilter.label}const list=filteredOrders();const rc=$("#ordersResultCount");if(rc)rc.textContent="Showing "+list.length+" of "+orders.length+" loaded requests";$("#orders").innerHTML=list.length?'<div class="orders-table-wrap" role="region" aria-label="Commission requests table, scroll sideways on small screens" tabindex="0"><table class="orders-table"><thead><tr><th scope="col">Request</th><th scope="col">Client</th><th scope="col">Service</th><th scope="col">Status</th><th scope="col">Payment</th><th scope="col">Quoted</th><th scope="col">Due</th><th scope="col"><span class="eyebrow">Detail</span></th></tr></thead><tbody>'+list.map(o=>{const collapsed=collapsedOrders.has(o.request_id),dirty=orderDrafts.has(o.request_id),quoted=(o.quoted_price!=null&&String(o.quoted_price).trim()!=="")?fmtUsd(o.quoted_price):((o.brief?.budget!=null&&String(o.brief.budget).trim()!=="")?"Budget "+fmtUsd(o.brief.budget):"—");return '<tr class="order-row" data-id="'+esc(o.request_id)+'"><td><span class="order-req">'+esc(o.request_id)+'</span>'+(o.status==="Awaiting Review"?'<span class="new-order-badge">NEW</span>':"")+(dirty?'<span class="dirty-badge" data-dirty-badge>Unsaved</span>':"")+'</td><td><span class="order-client">'+esc(o.brief?.name||"Client details not available")+'</span><span class="order-contact">'+esc(o.brief?.contact||"")+'</span></td><td>'+esc(o.brief?.type||"—")+'</td><td><span class="pill" data-status="'+esc(o.status)+'" data-status-group="'+statusGroup(o.status)+'">'+esc(o.status)+'</span>'+(isOverdue(o)?' <span class="pill overdue-badge">Overdue</span>':"")+'</td><td><span class="pill" data-payment="'+esc(payStatus(o))+'">'+esc(payStatus(o))+'</span></td><td class="num">'+esc(quoted)+'</td><td class="num order-due'+(isOverdue(o)?' is-overdue':'')+'">'+esc(o.brief?.deadline?fmtDate(o.brief.deadline):"—")+'</td><td><button type="button" class="btn alt collapse-btn'+(collapsed?'':' is-open')+'" data-collapse aria-label="'+(collapsed?'Expand order':'Minimize order')+'" title="'+(collapsed?'Expand':'Minimize')+'" aria-expanded="'+(!collapsed)+'">'+'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg>'+'</button></td></tr><tr class="order-detail order'+(collapsed?' hidden':'')+'" data-id="'+esc(o.request_id)+'"><td colspan="8"><div class="order-body"><div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button class="btn alt" data-copy-id>Copy Request ID</button><a class="btn alt" href="/?id='+encodeURIComponent(o.request_id)+'#track" target="_blank" rel="noopener noreferrer">Open tracking ↗</a><button class="btn alt" data-archive>'+(o.is_archived?'Unarchive':'Archive')+'</button></div><div class="order-section-label">Client brief</div><div class="brief">'+briefGroup("Project",[briefField("Genre / mood / BPM",o.brief?.moodBpm),briefField("Duration / deliverables",o.brief?.duration),briefField("License",o.brief?.license)])+briefGroup("Schedule & budget",[briefField("Deadline",o.brief?.deadline?fmtDate(o.brief?.deadline):""),briefField("Budget (USD)",o.brief?.budget),briefField("Submitted",new Date(o.created_at).toLocaleString())])+briefGroup("Creative brief",[briefField("Project concept",o.brief?.character,true),briefField("References",o.brief?.reference,true),briefField("Additional notes",o.brief?.extra,true)])+'</div>'+renderCmsSubmissionDetails(o)+'<div class="panel order-timeline-panel is-collapsed" style="box-shadow:none"><div class="order-timeline-head"><strong>Order timeline</strong><button type="button" class="btn alt timeline-toggle" data-timeline-toggle aria-label="Expand timeline" title="Expand timeline" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg></button></div><div class="hint order-timeline-content" style="margin-top:8px">'+renderTimeline(o.timeline)+'</div></div><div class="order-section-label">Update order</div><div class="brief-group-label">Quotation</div><div class="edit-grid"><div><label>Status</label><select data-field="status" aria-label="Status">'+statuses.map(s=>'<option '+(o.status===s?"selected":"")+'>'+s+'</option>').join("")+'</select></div><div><label>Payment status</label><select data-field="payment_status" aria-label="Payment status">'+paymentStatuses.map(s=>'<option '+(payStatus(o)===s?"selected":"")+'>'+s+'</option>').join("")+'</select></div><div><label>Quoted price (USD)</label><input data-field="quoted_price" aria-label="Quoted price (USD)" value="'+esc(o.quoted_price||"")+'" placeholder="e.g. $60"></div><div class="wide"><label>Quotation details (shown to client)</label><textarea data-field="quotation_note" aria-label="Quotation details (shown to client)" placeholder="Scope, deliverables, revision count, payment terms…">'+esc(o.quotation_note||"")+'</textarea></div></div><div class="brief-group-label">Delivery</div><div class="edit-grid"><div><label>Preview link</label><input data-field="preview_url" aria-label="Preview link" value="'+esc(o.preview_url||"")+'" placeholder="https://..."></div><div><label>Final delivery link</label><input data-field="delivery_url" aria-label="Final delivery link" value="'+esc(o.delivery_url||"")+'" placeholder="https://..."></div><div class="wide"><label>Production progress updates (one public update per line)</label><textarea data-field="production_updates" aria-label="Production progress updates (one public update per line)" placeholder="Composition started&#10;Arrangement in progress&#10;Mixing and mastering">'+esc((o.production_updates||[]).map(update=>typeof update==="string"?update:update.text||"").join("\n"))+'</textarea><p class="hint">These updates appear on the client’s Track page. Keep each line short and informative.</p></div></div><div class="brief-group-label">Internal notes</div><div class="edit-grid"><div class="wide"><label>Private admin note (not shown to client)</label><textarea data-field="admin_note" aria-label="Private admin note (not shown to client)">'+esc(o.admin_note||"")+'</textarea></div></div><div class="save-row"><span class="dirty-note" data-dirty-note hidden>Unsaved changes — save before leaving this order.</span><button class="btn" data-save-order>Save order changes</button></div></td></tr>'}).join("")+'</tbody></table></div>':'<div class="empty">No commission requests match this filter.</div>';
+function filteredOrders(){const q=$("#searchOrders").value.toLowerCase(),status=$("#filterStatus").value,archive=$("#filterArchive").value;return orders.filter(o=>(commView!=="table"||commBucket==="all"||inCommBucket(o,commBucket))&&(!overviewFilter||overviewFilter.kind==="total"||overviewFilter.kind==="review"||overviewFilter.kind==="done"||(overviewFilter.kind==="production"?ACTIVE_STATUSES.includes(o.status):isOverdue(o)))&&(!status||o.status===status)&&(archive==="all"||(archive==="archived"?!!o.is_archived:!o.is_archived))&&(!q||[o.request_id,o.brief?.name,o.brief?.contact,o.brief?.type,o.brief?.license,o.brief?.moodBpm,o.brief?.budget,Object.values(o.answers||{}).join(" ")].join(" ").toLowerCase().includes(q)))}
+function renderOrders(){if(suppressDraftCapture)suppressDraftCapture=false;else captureOrderDrafts();const chip=$("#overviewFilterChip");if(chip){chip.hidden=!overviewFilter;if(overviewFilter)$("#overviewFilterText").textContent="Overview filter: "+overviewFilter.label}const list=filteredOrders();const rc=$("#ordersResultCount");if(rc)rc.textContent=commView==="stats"?("Stats cover "+orders.length+" loaded requests"):("Showing "+list.length+" of "+orders.length+" loaded requests");renderCommQueueCounts();renderCommBoard(list);renderCommStats();$("#orders").innerHTML=list.length?'<div class="orders-table-wrap" role="region" aria-label="Commission requests table, scroll sideways on small screens" tabindex="0"><table class="orders-table"><thead><tr><th scope="col">Request</th><th scope="col">Client</th><th scope="col">Service</th><th scope="col">Status</th><th scope="col">Payment</th><th scope="col">Quoted</th><th scope="col">Due</th><th scope="col"><span class="eyebrow">Detail</span></th></tr></thead><tbody>'+list.map(o=>{const collapsed=collapsedOrders.has(o.request_id),dirty=orderDrafts.has(o.request_id),quoted=(o.quoted_price!=null&&String(o.quoted_price).trim()!=="")?fmtUsd(o.quoted_price):((o.brief?.budget!=null&&String(o.brief.budget).trim()!=="")?"Budget "+fmtUsd(o.brief.budget):"—");return '<tr class="order-row" data-id="'+esc(o.request_id)+'"><td><span class="order-req">'+esc(o.request_id)+'</span>'+(o.status==="Awaiting Review"?'<span class="new-order-badge">NEW</span>':"")+(dirty?'<span class="dirty-badge" data-dirty-badge>Unsaved</span>':"")+'</td><td><span class="order-client">'+esc(o.brief?.name||"Client details not available")+'</span><span class="order-contact">'+esc(o.brief?.contact||"")+'</span></td><td>'+esc(o.brief?.type||"—")+'</td><td><span class="pill" data-status="'+esc(o.status)+'" data-status-group="'+statusGroup(o.status)+'">'+esc(o.status)+'</span>'+(isOverdue(o)?' <span class="pill overdue-badge">Overdue</span>':"")+'</td><td><span class="pill" data-payment="'+esc(payStatus(o))+'">'+esc(payStatus(o))+'</span></td><td class="num">'+esc(quoted)+'</td><td class="num order-due'+(isOverdue(o)?' is-overdue':'')+'">'+esc(o.brief?.deadline?fmtDate(o.brief.deadline):"—")+'</td><td><button type="button" class="btn alt collapse-btn'+(collapsed?'':' is-open')+'" data-collapse aria-label="'+(collapsed?'Expand order':'Minimize order')+'" title="'+(collapsed?'Expand':'Minimize')+'" aria-expanded="'+(!collapsed)+'">'+'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg>'+'</button></td></tr><tr class="order-detail order'+(collapsed?' hidden':'')+'" data-id="'+esc(o.request_id)+'"><td colspan="8"><div class="order-body"><div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button class="btn alt" data-copy-id>Copy Request ID</button><a class="btn alt" href="/?id='+encodeURIComponent(o.request_id)+'#track" target="_blank" rel="noopener noreferrer">Open tracking ↗</a><button class="btn alt" data-archive>'+(o.is_archived?'Unarchive':'Archive')+'</button></div><div class="order-section-label">Client brief</div><div class="brief">'+briefGroup("Project",[briefField("Genre / mood / BPM",o.brief?.moodBpm),briefField("Duration / deliverables",o.brief?.duration),briefField("License",o.brief?.license)])+briefGroup("Schedule & budget",[briefField("Deadline",o.brief?.deadline?fmtDate(o.brief?.deadline):""),briefField("Budget (USD)",o.brief?.budget),briefField("Submitted",new Date(o.created_at).toLocaleString())])+briefGroup("Creative brief",[briefField("Project concept",o.brief?.character,true),briefField("References",o.brief?.reference,true),briefField("Additional notes",o.brief?.extra,true)])+'</div>'+renderCmsSubmissionDetails(o)+'<div class="panel order-timeline-panel is-collapsed" style="box-shadow:none"><div class="order-timeline-head"><strong>Order timeline</strong><button type="button" class="btn alt timeline-toggle" data-timeline-toggle aria-label="Expand timeline" title="Expand timeline" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg></button></div><div class="hint order-timeline-content" style="margin-top:8px">'+renderTimeline(o.timeline)+'</div></div><div class="order-section-label">Update order</div><div class="brief-group-label">Quotation</div><div class="edit-grid"><div><label>Status</label><select data-field="status" aria-label="Status">'+statuses.map(s=>'<option '+(o.status===s?"selected":"")+'>'+s+'</option>').join("")+'</select></div><div><label>Payment status</label><select data-field="payment_status" aria-label="Payment status">'+paymentStatuses.map(s=>'<option '+(payStatus(o)===s?"selected":"")+'>'+s+'</option>').join("")+'</select></div><div><label>Quoted price (USD)</label><input data-field="quoted_price" aria-label="Quoted price (USD)" value="'+esc(o.quoted_price||"")+'" placeholder="e.g. $60"></div><div class="wide"><label>Quotation details (shown to client)</label><textarea data-field="quotation_note" aria-label="Quotation details (shown to client)" placeholder="Scope, deliverables, revision count, payment terms…">'+esc(o.quotation_note||"")+'</textarea></div></div><div class="brief-group-label">Delivery</div><div class="edit-grid"><div><label>Preview link</label><input data-field="preview_url" aria-label="Preview link" value="'+esc(o.preview_url||"")+'" placeholder="https://..."></div><div><label>Final delivery link</label><input data-field="delivery_url" aria-label="Final delivery link" value="'+esc(o.delivery_url||"")+'" placeholder="https://..."></div><div class="wide"><label>Production progress updates (one public update per line)</label><textarea data-field="production_updates" aria-label="Production progress updates (one public update per line)" placeholder="Composition started&#10;Arrangement in progress&#10;Mixing and mastering">'+esc((o.production_updates||[]).map(update=>typeof update==="string"?update:update.text||"").join("\n"))+'</textarea><p class="hint">These updates appear on the client’s Track page. Keep each line short and informative.</p></div></div><div class="brief-group-label">Internal notes</div><div class="edit-grid"><div class="wide"><label>Private admin note (not shown to client)</label><textarea data-field="admin_note" aria-label="Private admin note (not shown to client)">'+esc(o.admin_note||"")+'</textarea></div></div><div class="save-row"><span class="dirty-note" data-dirty-note hidden>Unsaved changes — save before leaving this order.</span><button class="btn" data-save-order>Save order changes</button></div></td></tr>'}).join("")+'</tbody></table></div>':'<div class="empty">No commission requests match this filter.</div>';
  // restore drafts + dirty notes
  orderDrafts.forEach((draft,id)=>{const row=document.querySelector('#orders tr.order-detail[data-id="'+CSS.escape(id)+'"]');if(!row)return;Object.entries(draft).forEach(([f,v])=>{const el=row.querySelector('[data-field="'+f+'"]');if(el)el.value=v});const note=row.querySelector("[data-dirty-note]");if(note)note.hidden=false})}
+/* VGen board graft 2026-12-17 — Commissions Board/Table/Stats + Services cards.
+   Read-only triage over existing statuses; editing stays in Table/CMS editor.
+   No drag (bucket -> exact status would be ambiguous), no waitlist, no public
+   queue, no wallet/milestones: those need backend decisions, not a reskin. */
+const COMM_BUCKETS=[["attention","Attention"],["waiting","Waiting client"],["progress","In progress"],["paused","Paused"],["done","Completed"]];
+let commView="board",commBucket="all";
+function commBucketOf(o){
+ if(o.status==="Awaiting Review")return "attention";
+ if(["Quotation Sent","Awaiting Payment","Waiting for client response","Demo ready — Awaiting feedback"].includes(o.status))return "waiting";
+ if(["In Production","Revision","Preparing final delivery"].includes(o.status))return "progress";
+ if(o.status==="On Hold")return "paused";
+ if(o.status==="Completed")return "done";
+ return null; /* Cancelled: Table/All + status filter only, never merged into Paused */
+}
+function inCommBucket(o,bucket){
+ return bucket==="attention"?(o.status==="Awaiting Review"||isOverdue(o)):commBucketOf(o)===bucket;
+}
+function commQueueBase(){
+ const q=($("#searchOrders")?$("#searchOrders").value:"").toLowerCase();
+ const archive=$("#filterArchive")?$("#filterArchive").value:"active";
+ return orders.filter(o=>(archive==="all"||(archive==="archived"?!!o.is_archived:!o.is_archived))
+  &&(!q||[o.request_id,o.brief?.name,o.brief?.contact,o.brief?.type].join(" ").toLowerCase().includes(q)));
+}
+function renderCommQueueCounts(){
+ const base=commQueueBase();
+ document.querySelectorAll("[data-comm-count]").forEach(el=>{
+  const b=el.dataset.commCount;
+  el.textContent=b==="all"?base.length:base.filter(o=>inCommBucket(o,b)).length;
+ });
+}
+function commCardHtml(o){
+ const name=o.brief?.name||"Client details not available";
+ const quoted=(o.quoted_price!=null&&String(o.quoted_price).trim()!=="")?("Quoted "+fmtUsd(o.quoted_price))
+  :((o.brief?.budget!=null&&String(o.brief.budget).trim()!=="")?("Budget "+fmtUsd(o.brief.budget)):"Quoted —");
+ const due=o.brief?.deadline?("Deadline "+fmtDate(o.brief.deadline)):"No deadline set";
+ return '<button type="button" class="comm-card" data-comm-open="'+esc(o.request_id)+'" aria-label="Open commission '+esc(name)+" "+esc(o.request_id)+' in Table">'
+  +'<span class="comm-client"><span class="comm-avatar" aria-hidden="true">'+esc(String(name).trim().charAt(0).toUpperCase()||"✦")+'</span>'
+  +'<span><b>'+esc(name)+'</b><small>'+esc(o.request_id)+(o.brief?.contact?" · "+esc(o.brief.contact):"")+'</small></span></span>'
+  +'<span class="comm-service">'+esc(o.brief?.type||"Commission")+'</span>'
+  +'<span class="comm-meta"><span class="'+(isOverdue(o)?"is-overdue":"")+'">'+esc(due)+(isOverdue(o)?" · Overdue":"")+'</span><span>'+esc(quoted)+'</span></span>'
+  +'<span class="comm-pills"><span class="pill" data-status="'+esc(o.status)+'" data-status-group="'+statusGroup(o.status)+'">'+esc(o.status)+'</span>'
+  +'<span class="pill" data-payment="'+esc(payStatus(o))+'">'+esc(payStatus(o))+'</span>'
+  +(o.is_archived?'<span class="pill">Archived</span>':"")
+  +(orderDrafts.has(o.request_id)?'<span class="dirty-badge">Unsaved</span>':"")
+  +'</span></button>';
+}
+function renderCommBoard(list){
+ const wrap=$("#commBoard");if(!wrap)return;
+ const cancelled=list.filter(o=>o.status==="Cancelled").length;
+ wrap.innerHTML='<div class="comm-board" role="region" aria-label="Commissions board, scroll sideways on small screens">'
+  +COMM_BUCKETS.map(([key,label])=>{
+    const cards=list.filter(o=>inCommBucket(o,key));
+    return '<section class="comm-col'+(commBucket===key?" is-target":"")+'" data-col="'+key+'" aria-label="'+label+'">'
+     +'<div class="comm-colhead"><span><span class="comm-dot" aria-hidden="true"></span>'+label+'</span><span class="comm-count">'+cards.length+'</span></div>'
+     +(cards.length?cards.map(commCardHtml).join(""):'<div class="comm-empty">Nothing here.</div>')
+     +'</section>';
+   }).join("")
+  +'</div><p class="comm-board-note">Attention overlaps the other columns: it is Awaiting Review plus anything overdue, derived from the deadline — not a stored status. Cards open in Table for editing; there is no drag-to-move, because a bucket is several existing statuses.'
+  +(cancelled?' '+cancelled+' cancelled commission'+(cancelled===1?" is":"s are")+' not shown on the Board — find '+(cancelled===1?"it":"them")+' in Table under All.':"")
+  +'</p>';
+}
+function renderCommStats(){
+ const wrap=$("#commStats");if(!wrap)return;
+ const active=orders.filter(o=>!o.is_archived&&!["Completed","Cancelled"].includes(o.status));
+ const attention=orders.filter(o=>!o.is_archived&&inCommBucket(o,"attention"));
+ const outstanding=orders.reduce((sum,o)=>{if(payStatus(o)==="Unpaid"){const v=parseUsd(o.quoted_price);return v!=null?sum+v:sum}return sum},0);
+ const completed=orders.filter(o=>o.status==="Completed").length;
+ const cancelled=orders.filter(o=>o.status==="Cancelled").length;
+ const cap=orders.length>=200
+  ?"Showing the 200 newest requests — older requests are not counted here."
+  :"Figures cover the "+orders.length+" loaded requests (the API returns the 200 newest at most).";
+ wrap.innerHTML='<div class="comm-stats">'
+  +'<div class="comm-stat"><b>'+attention.length+'</b><span>Needs attention — Awaiting Review or overdue, excl. archived. Overlaps the buckets below.</span></div>'
+  +'<div class="comm-stat"><b>'+active.length+'</b><span>Active commissions — not Completed or Cancelled, excl. archived.</span></div>'
+  +'<div class="comm-stat"><b>'+fmtMoney(outstanding)+'</b><span>Outstanding — quoted USD, Unpaid commissions only, as in Today analytics.</span></div>'
+  +'<div class="comm-stat"><b>'+completed+'</b><span>Completed in the loaded set, incl. archived.</span></div>'
+  +'</div><div class="comm-breakdown" aria-label="Queue breakdown">'
+  +COMM_BUCKETS.map(([key,label])=>'<div><span>'+label+(key==="attention"?" (derived, overlaps)":"")+'</span><b>'+orders.filter(o=>!o.is_archived&&o.status!=="Cancelled"&&inCommBucket(o,key)).length+'</b></div>').join("")
+  +'<div><span>Cancelled (loaded set, Table only)</span><b>'+cancelled+'</b></div>'
+  +'</div><p class="comm-board-note" style="margin-top:10px">'+cap+' No response-time, on-time or rating figures: the loaded data cannot support them honestly.</p>';
+}
+function syncCommChrome(){
+ document.querySelectorAll("[data-comm-view]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.commView===commView)));
+ document.querySelectorAll("[data-comm-bucket]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.commBucket===commBucket)));
+ const board=$("#commBoard"),table=$("#orders"),stats=$("#commStats");
+ if(board)board.hidden=commView!=="board";
+ if(table)table.hidden=commView!=="table";
+ if(stats)stats.hidden=commView!=="stats";
+ const queue=$("#commQueue");if(queue)queue.hidden=commView==="stats";
+ const filters=$("#ordersFilters");if(filters)filters.hidden=commView==="stats";
+ const chip=$("#overviewFilterChip");if(chip&&commView==="stats")chip.hidden=true;
+ ["expandAllOrders","collapseAllOrders"].forEach(id=>{const el=document.getElementById(id);if(el)el.hidden=commView!=="table"});
+ const csv=$("#exportCsv");if(csv)csv.hidden=commView==="stats";
+ const note=$("#commViewNote");
+ if(note)note.textContent=commView==="board"
+  ?"Read-only triage over existing statuses. Open a card to edit in Table."
+  :commView==="table"
+  ?"The existing editor, filtered by the queue tab above. Cancelled lives under All."
+  :"Loaded-set figures with definitions. Filters do not change Stats.";
+}
+function setCommView(view){commView=view;syncCommChrome();renderOrders()}
+function openCommCard(id){
+ commView="table";commBucket="all";collapsedOrders.delete(id);syncCommChrome();renderOrders();
+ setTimeout(()=>{
+  const row=document.querySelector('#orders tr.order-row[data-id="'+CSS.escape(id)+'"]');
+  if(!row){gotoOrder(id);return}
+  row.classList.add("is-flash");
+  row.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});
+  const btn=row.querySelector("[data-collapse]");if(btn)btn.focus({preventScroll:true});
+  setTimeout(()=>row.classList.remove("is-flash"),2200);
+ },60);
+}
+$("#commViews").addEventListener("click",e=>{
+ const b=e.target.closest("[data-comm-view]");if(b&&b.dataset.commView!==commView)setCommView(b.dataset.commView);
+});
+$("#commQueue").addEventListener("click",e=>{
+ const b=e.target.closest("[data-comm-bucket]");if(!b)return;
+ commBucket=b.dataset.commBucket;syncCommChrome();renderOrders();
+ if(commView==="board"&&commBucket!=="all"){
+  const col=document.querySelector('.comm-col[data-col="'+commBucket+'"]');
+  if(col)col.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",inline:"start",block:"nearest"});
+ }
+});
+$("#commBoard").addEventListener("click",e=>{
+ const card=e.target.closest("[data-comm-open]");if(card)openCommCard(card.dataset.commOpen);
+});
+document.addEventListener("keydown",e=>{
+ const inBoard=e.target.closest&&e.target.closest("#commBoard");
+ const inQueue=e.target.closest&&e.target.closest("#commQueue");
+ const inViews=e.target.closest&&e.target.closest("#commViews");
+ if(!inBoard&&!inQueue&&!inViews)return;
+ if(!["ArrowDown","ArrowUp","ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;
+ const selector=inBoard?"#commBoard .comm-card":inQueue?"#commQueue [data-comm-bucket]":"#commViews [data-comm-view]";
+ const items=[...document.querySelectorAll(selector)].filter(x=>x.offsetParent!==null&&!x.disabled);
+ const i=items.indexOf(document.activeElement);if(i<0||!items.length)return;
+ e.preventDefault();
+ const step=(e.key==="ArrowDown"||e.key==="ArrowRight")?1:-1;
+ const n=e.key==="Home"?0:e.key==="End"?items.length-1:Math.min(items.length-1,Math.max(0,i+step));
+ items[n].focus();
+});
+/* Services visual cards: a catalogue view over the same CMS service records.
+   Picking a card opens the existing editor (packages/add-ons inline there);
+   no field, payload or endpoint changes. No waitlist state is invented —
+   publication status is Draft / Live / Archived exactly as stored. */
+function serviceCardHtml(r,index,packages,addons){
+ const status=r.status==="published"?"Live":r.status==="archived"?"Archived":"Draft";
+ const price=r.legacy_price_label||(r.starting_price!=null?((r.currency||"USD")+" "+r.starting_price):"Quote");
+ const meta=[r.estimated_delivery_days!=null?r.estimated_delivery_days+" days":null,
+  r.included_revisions!=null?r.included_revisions+" revisions":null,
+  packages?packages+" package"+(packages===1?"":"s"):null,
+  addons?addons+" add-on"+(addons===1?"":"s"):null].filter(Boolean).join(" · ");
+ const cover=/^https?:\/\//i.test(String(r.thumbnail_url||""))
+  ?'<span class="svc-cover">♪<img src="'+esc(r.thumbnail_url)+'" alt="" loading="lazy" onerror="this.remove()"></span>'
+  :'<span class="svc-cover" aria-hidden="true">♪</span>';
+ return '<button type="button" class="svc-card" data-service-card="'+index+'" aria-label="Edit service '+esc(r.name||r.service_id)+'">'
+  +cover+'<span class="svc-body"><span class="pill">'+status+'</span>'
+  +'<h4>'+esc(r.name||r.service_id)+'</h4>'
+  +(r.short_description?'<p>'+esc(r.short_description)+'</p>':"")
+  +'<span class="svc-price">'+esc(price)+'</span>'
+  +(meta?'<span class="svc-meta">'+esc(meta)+'</span>':"")
+  +'</span></button>';
+}
+function renderServiceCards(){
+ const wrap=$("#serviceCardsWrap");if(!wrap)return;
+ const active=document.querySelector("[data-cms-resource].is-active");
+ const show=(typeof cmsMode==="undefined"||cmsMode==="content")&&active&&active.dataset.cmsResource==="services";
+ wrap.hidden=!show;if(!show)return;
+ const cms=cmsSnapshot();
+ const services=Array.isArray(cms.services)?cms.services:[];
+ const countBy=(rows,key)=>{const m={};(rows||[]).forEach(r=>{m[r[key]]=(m[r[key]]||0)+1});return m};
+ const pkg=countBy(cms.service_packages,"service_id"),add=countBy(cms.service_addons,"service_id");
+ $("#serviceCards").innerHTML=services.length
+  ?services.map((r,i)=>serviceCardHtml(r,i,pkg[r.service_id]||0,add[r.service_id]||0)).join("")
+  :'<div class="comm-empty">No services yet. Add the first one below.</div>';
+}
+document.addEventListener("click",e=>{
+ if(e.target.closest("[data-cms-resource]"))setTimeout(renderServiceCards,0);
+ const card=e.target.closest("[data-service-card]");if(!card)return;
+ const box=$("#cmsSearch");
+ if(box&&box.value){box.value="";box.dispatchEvent(new Event("input",{bubbles:true}))}
+ setTimeout(()=>{
+  const btn=document.querySelector('[data-cms-edit="'+card.dataset.serviceCard+'"]');
+  if(btn&&!btn.disabled){btn.click();btn.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"})}
+ },60);
+});
+document.addEventListener("admin-cms-loaded",renderServiceCards);
+syncCommChrome();renderCommQueueCounts();renderCommBoard([]);renderCommStats();
+
 $("#orders").addEventListener("click",async e=>{const card=e.target.closest("[data-id]");if(!card)return;const timelineToggle=e.target.closest("[data-timeline-toggle]");if(timelineToggle){const timelinePanel=timelineToggle.closest(".order-timeline-panel");const isCollapsed=timelinePanel.classList.toggle("is-collapsed");timelineToggle.classList.toggle("is-open",!isCollapsed);timelineToggle.setAttribute("aria-label",isCollapsed?"Expand timeline":"Minimize timeline");timelineToggle.title=isCollapsed?"Expand timeline":"Minimize timeline";timelineToggle.setAttribute("aria-expanded",String(!isCollapsed));return}const collapse=e.target.closest("[data-collapse]");if(collapse){const detail=document.querySelector('#orders tr.order-detail[data-id="'+CSS.escape(card.dataset.id)+'"]');const isCollapsed=detail?detail.classList.toggle("hidden"):true;if(isCollapsed)collapsedOrders.add(card.dataset.id);else collapsedOrders.delete(card.dataset.id);collapse.classList.toggle("is-open",!isCollapsed);collapse.setAttribute("aria-label",isCollapsed?"Expand order":"Minimize order");collapse.title=isCollapsed?"Expand":"Minimize";collapse.setAttribute("aria-expanded",String(!isCollapsed));return}const copy=e.target.closest("[data-copy-id]");if(copy){try{await navigator.clipboard.writeText(card.dataset.id);$("#globalMessage").textContent="Request ID copied."}catch{$("#globalMessage").textContent="Could not copy Request ID."}return}const archive=e.target.closest("[data-archive]");if(archive){captureOrderDrafts();if(orderDrafts.has(card.dataset.id)&&!confirm("This order has unsaved changes. Archive anyway and lose them?"))return;orderDrafts.delete(card.dataset.id);archive.disabled=true;try{await api("/api/admin-data",{method:"PATCH",body:JSON.stringify({kind:"archive",requestId:card.dataset.id,archived:!orders.find(o=>o.request_id===card.dataset.id)?.is_archived})});$("#globalMessage").textContent="Archive setting updated.";await load();showToast("Archive changes saved.")}catch(err){$("#globalMessage").textContent=err.message}finally{archive.disabled=false}return}const b=e.target.closest("[data-save-order]");if(!b)return;const payload={kind:"order",requestId:card.dataset.id};card.querySelectorAll("[data-field]").forEach(el=>payload[el.dataset.field]=el.value);b.disabled=true;b.textContent="Saving…";try{await api("/api/admin-data",{method:"PATCH",body:JSON.stringify(payload)});orderDrafts.delete(card.dataset.id);$("#globalMessage").textContent="Order changes saved.";await load();showToast("Order changes saved.")}catch(err){$("#globalMessage").textContent=err.message}finally{b.disabled=false;b.textContent="Save order changes"}});
 $("#orders").addEventListener("input",e=>{const row=e.target.closest("tr.order-detail");if(!row||!e.target.matches("[data-field]"))return;captureOrderDrafts();const dirty=orderDrafts.has(row.dataset.id);const note=row.querySelector("[data-dirty-note]");if(note)note.hidden=!dirty;const head=document.querySelector('#orders tr.order-row[data-id="'+CSS.escape(row.dataset.id)+'"]');if(head){let badge=head.querySelector("[data-dirty-badge]");if(dirty&&!badge){badge=document.createElement("span");badge.className="dirty-badge";badge.dataset.dirtyBadge="";badge.textContent="Unsaved";head.cells[0].appendChild(badge)}if(!dirty&&badge)badge.remove()}});
 window.addEventListener("beforeunload",e=>{captureOrderDrafts();if(orderDrafts.size){e.preventDefault();e.returnValue=""}});
@@ -1509,7 +1767,7 @@ function setCmsMode(mode){
 document.addEventListener("click",e=>{const go=e.target.closest("[data-site-go]");if(go&&!go.hasAttribute("aria-current"))gotoPage(go.dataset.siteGo)});
 if((location.hash||"").toLowerCase()==="#legal")setCmsMode("legal");
 function gotoPage(key){if(key==="cms")setCmsMode("content");const hash=PAGES[key][1];if(location.hash==="#"+hash)showPage(key);else location.hash=hash}
-function gotoOrder(id){overviewFilter=null;$("#searchOrders").value=id;$("#filterStatus").value="";$("#filterArchive").value="all";collapsedOrders.delete(id);renderOrders();gotoPage("orders");setTimeout(()=>{const row=document.querySelector('#orders tr.order-row[data-id="'+CSS.escape(id)+'"]');if(row){row.classList.add("is-flash");row.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>row.classList.remove("is-flash"),2200)}},60)}
+function gotoOrder(id){commView="table";commBucket="all";syncCommChrome();overviewFilter=null;$("#searchOrders").value=id;$("#filterStatus").value="";$("#filterArchive").value="all";collapsedOrders.delete(id);renderOrders();gotoPage("orders");setTimeout(()=>{const row=document.querySelector('#orders tr.order-row[data-id="'+CSS.escape(id)+'"]');if(row){row.classList.add("is-flash");row.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>row.classList.remove("is-flash"),2200)}},60)}
 function gotoCms(resource,search,editIndex){const legal=LEGAL_RESOURCES.includes(resource);const hash=legal?"legal":PAGES.cms[1];if(location.hash==="#"+hash)showPage("cms");else location.hash=hash;setCmsMode(legal?"legal":"content");setTimeout(()=>{const nav=document.querySelector('[data-cms-resource="'+resource+'"]');if(nav&&!nav.classList.contains("is-active"))nav.click();const box=$("#cmsSearch");if(box){box.value=search||"";box.dispatchEvent(new Event("input",{bubbles:true}))}if(editIndex!=null)setTimeout(()=>{const btn=document.querySelector('[data-cms-edit="'+editIndex+'"]');if(btn&&!btn.disabled){btn.click();btn.scrollIntoView({behavior:"smooth",block:"center"})}},80)},60)}
 function gotoFreebie(title){gotoPage("freebies");setTimeout(()=>{const box=$("#freebieSearch");if(box){box.value=title||"";box.dispatchEvent(new Event("input",{bubbles:true}))}const row=[...document.querySelectorAll(".freebie-entry")].find(r=>r.style.display!=="none");if(row){row.classList.remove("is-collapsed");const t=row.querySelector("[data-toggle-freebie]");if(t){t.classList.add("is-open");t.setAttribute("aria-expanded","true")}row.scrollIntoView({block:"center"})}},60)}
 function gotoAudio(title){gotoPage("audio");setTimeout(()=>{const box=$("#audioSearch");if(box){box.value=title||"";box.dispatchEvent(new Event("input",{bubbles:true}))}const row=[...document.querySelectorAll(".audio-track-row")].find(r=>r.style.display!=="none");if(row){row.classList.remove("is-collapsed");const t=row.querySelector("[data-toggle-audio]");if(t){t.classList.add("is-open");t.setAttribute("aria-expanded","true")}row.scrollIntoView({block:"center"})}},60)}
@@ -1531,7 +1789,7 @@ function renderToday(){
  const badge=$("#todayBadge");if(badge){badge.textContent=items.length;badge.hidden=!items.length}
  const count=$("#todayCount");if(count)count.textContent=items.length?items.length+" item"+(items.length===1?"":"s"):"All clear";
  const shown=items.slice(0,15);
- list.innerHTML=shown.length?shown.map((it,i)=>'<button type="button" class="today-item" data-today-item="'+i+'"><span class="today-dot" data-tone="'+it.tone+'"></span><span><b>'+esc(it.title)+'</b><small>'+esc(it.sub)+'</small></span><span class="today-go">Open →</span></button>').join("")+(items.length>shown.length?'<p class="today-scope">+ '+(items.length-shown.length)+' more — open Orders or Works &amp; Services for the full list.</p>':""):'<div class="today-clear">Nothing needs you right now. New reviews, overdue work, drafts, and public-site gaps will land here.</div>';
+ list.innerHTML=shown.length?shown.map((it,i)=>'<button type="button" class="today-item" data-today-item="'+i+'"><span class="today-dot" data-tone="'+it.tone+'"></span><span><b>'+esc(it.title)+'</b><small>'+esc(it.sub)+'</small></span><span class="today-go">Open →</span></button>').join("")+(items.length>shown.length?'<p class="today-scope">+ '+(items.length-shown.length)+' more — open Commissions or Works &amp; Services for the full list.</p>':""):'<div class="today-clear">Nothing needs you right now. New reviews, overdue work, drafts, and public-site gaps will land here.</div>';
 }
 document.addEventListener("admin-cms-loaded",()=>{renderToday();renderMedia()});
 document.addEventListener("click",e=>{
@@ -1543,9 +1801,9 @@ document.addEventListener("click",e=>{
 let cmdItems=[],cmdActive=0,cmdReturnFocus=null;
 function cmdIndex(){
  const cms=cmsSnapshot();const out=[];
- [["Today","home","Needs attention inbox"],["Orders","orders","Commission requests"],["Works & Services","cms","Works, categories, services, packages, add-ons"],["Freebies","freebies","Free releases playlist"],["Audio Player","audio","Public player tracks"],["Media Library","media","Covers, portraits, icons, audio files"],["Site Identity","identity","Brand, headings, icons"],["Commission Status","status","Availability on Home"],["Studio Links","links","Contact menu destinations"]].forEach(([t,k,sub])=>out.push({group:"Pages",title:t,sub,kind:"Page",go:()=>gotoPage(k)}));
+ [["Today","home","Needs attention inbox"],["Commissions","orders","Commission queue, board and requests"],["Works & Services","cms","Works, categories, services, packages, add-ons"],["Freebies","freebies","Free releases playlist"],["Audio Player","audio","Public player tracks"],["Media Library","media","Covers, portraits, icons, audio files"],["Site Identity","identity","Brand, headings, icons"],["Commission Status","status","Availability on Home"],["Studio Links","links","Contact menu destinations"]].forEach(([t,k,sub])=>out.push({group:"Pages",title:t,sub,kind:"Page",go:()=>gotoPage(k)}));
  out.push({group:"Pages",title:"Legal & Forms",sub:"Terms of Service and commission form versions",kind:"Page",go:()=>gotoCms("tos_versions","",null)});
- orders.forEach(o=>out.push({group:"Orders",title:(o.brief?.name||"Client")+" — "+o.request_id,sub:[o.brief?.type,o.status].filter(Boolean).join(" · "),kind:"Order",go:()=>gotoOrder(o.request_id)}));
+ orders.forEach(o=>out.push({group:"Commissions",title:(o.brief?.name||"Client")+" — "+o.request_id,sub:[o.brief?.type,o.status].filter(Boolean).join(" · "),kind:"Commission",go:()=>gotoOrder(o.request_id)}));
  (cms.works||[]).forEach((w,i)=>out.push({group:"Works",title:w.title||w.work_id,sub:[w.work_id,w.visibility].filter(Boolean).join(" · "),kind:"Work",go:()=>gotoCms("works",w.title||w.work_id,i)}));
  (cms.producers||[]).forEach((r,i)=>out.push({group:"Content",title:r.display_name||r.producer_id,sub:"Producer · "+(r.role_title||""),kind:"Producer",go:()=>gotoCms("producers",r.display_name||r.producer_id,i)}));
  (cms.services||[]).forEach((r,i)=>out.push({group:"Content",title:r.name||r.service_id,sub:"Service",kind:"Service",go:()=>gotoCms("services",r.name||r.service_id,i)}));
