@@ -198,7 +198,7 @@
     track: "Track Commission | Perivelle", freebies: "Free Audio Downloads | Perivelle",
     faq: "FAQ | Perivelle", license: "Licensing | Perivelle"
   };
-  var NAV_FOR_VIEW = { home: "home", portfolio: "portfolio", services: "services", studio: "studio", track: "track" }; /* commission/freebies/faq/license: no primary highlight */
+  var NAV_FOR_VIEW = { home: "home", portfolio: "portfolio", services: "services", studio: "studio", faq: "faq", track: "track" }; /* commission/freebies/license: no primary highlight */
   var currentView = null;
   function parseHash() {
     var raw = (location.hash || "").slice(1);
@@ -296,7 +296,7 @@
     document.documentElement.dataset.activeView = view;
     document.title = TITLES[view] || TITLES.home;
     var navKey = NAV_FOR_VIEW[view] || null;
-    $$(".topbar nav a").forEach(function (a) {
+    $$(".topbar nav a, .mmenu a").forEach(function (a) {
       var on = a.dataset.pageLink === navKey;
       a.classList.toggle("on", on);
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
