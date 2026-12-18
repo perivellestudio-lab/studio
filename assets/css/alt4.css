@@ -1253,11 +1253,11 @@ html[data-active-view="freebies"] .freebies-edge-tab{opacity:0;pointer-events:no
    ============================================================ */
 /* Services Album Spines M1xD3 L1 Inkline (owner-approved 2026-12-17):
    D3 Minimal Sleeve clean tick list + M1 Lyric Sweep paint only.
-   No chips, no ellipsis, no flattened letters. Fixed 480px container +
+   No chips, no ellipsis, no flattened letters. Fixed-height container +
    fixed text column: hover/focus widens sleeve, ink sweeps title ->
    use-case -> deliverables, cover-art rail fills the right. FAQ below
    never moves. Light = L1: plum rest -> deep ink, thin pink edge. */
-.glance-spines{display:flex;gap:10px;height:480px;margin-top:24px}
+.glance-spines{display:flex;align-items:stretch;gap:10px;height:520px;margin-top:24px}
 .glance-spine{flex:1 1 0;min-width:0;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:18px;
  background:linear-gradient(180deg,color-mix(in srgb,var(--spine-c) 24%,var(--panel)),var(--panel));
  box-shadow:0 14px 34px rgba(84,36,120,.12);color:var(--ink);text-decoration:none;
@@ -1279,7 +1279,7 @@ html[data-theme="light"] .glance-spine:hover .glance-art,html[data-theme="light"
  box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 18px 34px rgba(0,0,0,.34)}
 html[data-theme="light"] .glance-disc{background:radial-gradient(circle,var(--spine-c) 0 17%,#2a1c33 18% 21%,transparent 22%),repeating-radial-gradient(circle,#3a244f 0 4px,#241631 4px 7px)}
 .glance-disc::after{content:"";position:absolute;inset:46%;border-radius:50%;background:var(--bg);box-shadow:0 0 0 1px rgba(255,255,255,.25)}
-.glance-wave{position:absolute;top:262px;right:2px;width:92px;height:74px;opacity:.72;
+.glance-wave{position:absolute;top:280px;right:2px;width:92px;height:74px;opacity:.72;
  background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--spine-c) 82%,#fff) 0 3px,transparent 3px 9px);
  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 82%,transparent 100%);
  mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 82%,transparent 100%)}
@@ -1287,19 +1287,22 @@ html[data-theme="light"] .glance-disc{background:radial-gradient(circle,var(--sp
 .glance-wave::before{top:50%}.glance-wave::after{top:12px;opacity:.45}
 .glance-ghost{position:absolute;right:0;bottom:52px;font-family:var(--serif);font-size:64px;line-height:1;letter-spacing:-.06em;
  color:transparent;-webkit-text-stroke:1px color-mix(in srgb,var(--spine-c) 58%,transparent);opacity:.62}
-.glance-spine-body{position:absolute;top:20px;left:18px;width:152px;height:calc(100% - 40px);display:flex;flex-direction:column;z-index:2}
-.glance-track{font:800 10px var(--mono);letter-spacing:.15em;color:var(--pink);margin-bottom:14px;white-space:nowrap}
-.glance-name{font-family:var(--serif);font-size:24px;font-weight:600;line-height:1.06;letter-spacing:-.02em;min-height:110px;max-height:110px;overflow:hidden}
-.glance-details{display:block}
-.glance-use{display:block;font-size:13px;line-height:1.55;margin-bottom:14px}
-.glance-items{display:grid;gap:8px;list-style:none}
-.glance-items>li{position:relative;padding-left:28px;font-size:12.5px;line-height:1.45}
+.glance-spine-body{position:absolute;top:18px;left:18px;width:158px;height:calc(100% - 36px);display:flex;flex-direction:column;z-index:2}
+.glance-track{flex:none;font:800 10px var(--mono);letter-spacing:.15em;color:var(--pink);margin-bottom:10px;white-space:nowrap}
+.glance-name{flex:none;font-family:var(--serif);font-size:23px;font-weight:600;line-height:1.05;letter-spacing:-.02em;min-height:80px}
+/* Details take the leftover column height. Sleeve height/type/gaps are
+   sized for render-cap CMS copy to fit fully: no fade, clip, or ellipsis,
+   and the format/price footer stays on one baseline in every card. */
+.glance-details{display:block;flex:1 1 auto;min-height:0;overflow:visible}
+.glance-use{display:block;font-size:12.25px;line-height:1.48;margin-bottom:10px}
+.glance-items{display:grid;gap:6px;list-style:none}
+.glance-items>li{position:relative;padding-left:25px;font-size:11.75px;line-height:1.38}
 .glance-items>li::before{content:"";position:absolute;left:0;top:8px;width:10px;height:1.5px;background:var(--pink);transition:width .5s cubic-bezier(.22,1,.36,1)}
 .glance-items>li::after{content:"";position:absolute;left:0;top:6.5px;width:5px;height:5px;border-radius:50%;background:var(--pink);opacity:0;transition:left .7s cubic-bezier(.22,1,.36,1),opacity .3s}
 .glance-spine:hover .glance-items>li::before,.glance-spine:focus .glance-items>li::before{width:18px}
 .glance-spine:hover .glance-items>li::after,.glance-spine:focus .glance-items>li::after{left:16px;opacity:1}
-.glance-format{display:block;margin-top:auto;padding-top:12px;min-height:23px;font:700 10px var(--mono);letter-spacing:.1em;white-space:nowrap;color:#a58fc0}
-.glance-price{display:block;margin-top:8px;font:800 12px var(--mono);letter-spacing:.08em;color:var(--pink);white-space:nowrap;transition:letter-spacing .65s cubic-bezier(.22,1,.36,1)}
+.glance-format{flex:none;display:block;margin-top:auto;padding-top:10px;min-height:21px;font:700 10px var(--mono);letter-spacing:.1em;white-space:nowrap;color:#a58fc0}
+.glance-price{flex:none;display:block;margin-top:7px;font:800 12px var(--mono);letter-spacing:.08em;color:var(--pink);white-space:nowrap;transition:letter-spacing .65s cubic-bezier(.22,1,.36,1)}
 /* Reserve the format slot even when CMS copy names no format, so the
    STARTING AT line sits on the same baseline in every sleeve. */
 .glance-format:empty{visibility:hidden}
@@ -1321,20 +1324,34 @@ html[data-theme="light"] .glance-items>li::before,html[data-theme="light"] .glan
 /* more CMS services than the five sleeves: wrap, fixed sleeve height,
    no widening (wrap changes would shift the FAQ) */
 .glance-spines:not([data-count="5"]){flex-wrap:wrap;height:auto}
-.glance-spines:not([data-count="5"]) .glance-spine{flex:1 1 190px;height:480px}
+.glance-spines:not([data-count="5"]) .glance-spine{flex:1 1 190px;height:520px}
 .glance-spines:not([data-count="5"]) .glance-spine:hover,.glance-spines:not([data-count="5"]) .glance-spine:focus{flex-grow:1}
 @media(max-width:1180px) and (min-width:981px){
- .glance-spine-body{width:132px;left:14px}
- .glance-art{left:152px}
- .glance-name{font-size:22px;min-height:100px;max-height:100px}
- .glance-track{letter-spacing:.13em}
- .glance-price{font-size:11px}}
+ .glance-spines,.glance-spines:not([data-count="5"]) .glance-spine{height:512px}
+ .glance-spine-body{top:16px;width:140px;left:12px;height:calc(100% - 32px)}
+ .glance-art{left:158px}
+ .glance-wave{top:292px}
+ .glance-name{font-size:21px;min-height:72px}
+ .glance-track{letter-spacing:.09em;margin-bottom:9px}
+ .glance-use{font-size:11.5px;line-height:1.42;margin-bottom:9px}
+ .glance-items{gap:5px}
+ .glance-items>li{padding-left:23px;font-size:11px;line-height:1.34}
+ .glance-format{padding-top:9px;min-height:20px}
+ .glance-price{margin-top:6px;font-size:11px}}
+@media(max-width:1080px) and (min-width:981px){
+ .glance-spines,.glance-spines:not([data-count="5"]) .glance-spine{height:548px}
+ .glance-spine-body{width:124px}
+ .glance-art{left:142px}
+ .glance-wave{top:308px}
+ .glance-track{font-size:9px;letter-spacing:.08em}
+ .glance-price{font-size:10px;letter-spacing:.04em}}
 /* hover:none: rest ink stays readable, hover/focus/tap still sweeps (no flattening) */
 @media(max-width:980px){
  .glance-spines{flex-direction:column;height:auto}
  .glance-spine,.glance-spines:not([data-count="5"]) .glance-spine{flex:none;height:auto;padding:20px}
  .glance-spine-body{position:static;width:auto;height:auto}
  .glance-name{min-height:0;max-height:none;margin-bottom:10px}
+ .glance-details{flex:none;overflow:visible;-webkit-mask-image:none;mask-image:none}
  .glance-sweep{background-position:0 0}
  .glance-art{display:none}
  .glance-format{margin-top:14px;padding-top:0;min-height:0}
