@@ -125,8 +125,8 @@ const RESOURCES = {
       title: { type: "text", max: 160 },
       agreement_text: { type: "text", max: 500 },
       status: { type: "enum", values: ["draft", "published", "archived"] },
-      effective_at: { type: "text", max: 60 },
-      published_at: { type: "text", max: 60 }
+      effective_at: { type: "text", max: 60, nullable: true },
+      published_at: { type: "text", max: 60, nullable: true }
     }
   },
   tos_sections: {
@@ -165,7 +165,7 @@ const RESOURCES = {
       version_number: { type: "integer" },
       status: { type: "enum", values: ["draft", "published", "archived"] },
       schema: { type: "object" },
-      published_at: { type: "text", max: 60 }
+      published_at: { type: "text", max: 60, nullable: true }
     }
   },
   work_producers: {
@@ -235,7 +235,8 @@ function normalizeValue(field, value) {
     }
     return parsed;
   }
-  const normalized = cleanText(value, config.max || 2000);
+  const normalized = cleanText(value, config.max || 2000); 
+    if (config.nullable && normalized === "") return null;
   if (config.type === "slug" && normalized && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalized)) {
     fail("Slug must use lowercase letters, numbers and single hyphens.");
   }
