@@ -1298,10 +1298,11 @@ html[data-theme="light"] .glance-disc{background:radial-gradient(circle,var(--sp
 .glance-items>li::after{content:"";position:absolute;left:0;top:6.5px;width:5px;height:5px;border-radius:50%;background:var(--pink);opacity:0;transition:left .7s cubic-bezier(.22,1,.36,1),opacity .3s}
 .glance-spine:hover .glance-items>li::before,.glance-spine:focus .glance-items>li::before{width:18px}
 .glance-spine:hover .glance-items>li::after,.glance-spine:focus .glance-items>li::after{left:16px;opacity:1}
-.glance-format{display:block;margin-top:auto;padding-top:12px;font:700 10px var(--mono);letter-spacing:.1em;white-space:nowrap;color:#a58fc0}
+.glance-format{display:block;margin-top:auto;padding-top:12px;min-height:23px;font:700 10px var(--mono);letter-spacing:.1em;white-space:nowrap;color:#a58fc0}
 .glance-price{display:block;margin-top:8px;font:800 12px var(--mono);letter-spacing:.08em;color:var(--pink);white-space:nowrap;transition:letter-spacing .65s cubic-bezier(.22,1,.36,1)}
-.glance-format:empty{display:none}
-.glance-format:empty + .glance-price{margin-top:auto;padding-top:12px}
+/* Reserve the format slot even when CMS copy names no format, so the
+   STARTING AT line sits on the same baseline in every sleeve. */
+.glance-format:empty{visibility:hidden}
 .glance-spine:hover .glance-price,.glance-spine:focus .glance-price{letter-spacing:.13em}
 /* M1 lyric sweep: paint only, sequential delays */
 .glance-sweep{background-image:linear-gradient(90deg,var(--ink) 0 46%,#ff6aa5 50%,color-mix(in srgb,var(--ink) 58%,transparent) 54% 100%);
@@ -1336,7 +1337,8 @@ html[data-theme="light"] .glance-items>li::before,html[data-theme="light"] .glan
  .glance-name{min-height:0;max-height:none;margin-bottom:10px}
  .glance-sweep{background-position:0 0}
  .glance-art{display:none}
- .glance-format{margin-top:14px;padding-top:0}
+ .glance-format{margin-top:14px;padding-top:0;min-height:0}
+ .glance-format:empty{display:none}
  .glance-price{margin-top:10px}
  .glance-spine::before{width:130px;height:130px;right:-65px;bottom:-65px;opacity:.35}}
 @media(prefers-reduced-motion:reduce){
