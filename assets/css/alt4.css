@@ -1321,13 +1321,24 @@ html[data-theme="light"] .glance-name.glance-sweep{background-image:linear-gradi
 html[data-theme="light"] .glance-track,html[data-theme="light"] .glance-price{color:#a30f4c}
 html[data-theme="light"] .glance-format{color:#4a365c}
 html[data-theme="light"] .glance-items>li::before,html[data-theme="light"] .glance-items>li::after{background:#a30f4c}
-/* more CMS services than the five sleeves: wrap, fixed sleeve height,
+/* counts other than the six sleeves: wrap, fixed sleeve height,
    no widening (wrap changes would shift the FAQ) */
-.glance-spines:not([data-count="5"]){flex-wrap:wrap;height:auto}
-.glance-spines:not([data-count="5"]) .glance-spine{flex:1 1 190px;height:520px}
-.glance-spines:not([data-count="5"]) .glance-spine:hover,.glance-spines:not([data-count="5"]) .glance-spine:focus{flex-grow:1}
+.glance-spines:not([data-count="6"]){flex-wrap:wrap;height:auto}
+.glance-spines:not([data-count="6"]) .glance-spine{flex:1 1 190px;height:520px}
+.glance-spines:not([data-count="6"]) .glance-spine:hover,.glance-spines:not([data-count="6"]) .glance-spine:focus{flex-grow:1}
+/* six sleeves are narrower: keep the fixed text column inside the
+   smallest hover-shrunk sleeve, with the same footer baseline. */
+.glance-spines[data-count="6"] .glance-spine-body{left:14px;width:132px}
+.glance-spines[data-count="6"] .glance-art{left:146px}
+.glance-spines[data-count="6"] .glance-track{font-size:9px;letter-spacing:.1em}
+.glance-spines[data-count="6"] .glance-name{font-size:21px;min-height:72px}
+.glance-spines[data-count="6"] .glance-use{font-size:11.5px}
+.glance-spines[data-count="6"] .glance-items>li{font-size:11px}
+.glance-spines[data-count="6"] .glance-format{font-size:9px;letter-spacing:.06em}
+.glance-spines[data-count="6"] .glance-price{font-size:11px;letter-spacing:.04em}
+.glance-spines[data-count="6"] .glance-spine:hover .glance-price,.glance-spines[data-count="6"] .glance-spine:focus .glance-price{letter-spacing:.06em}
 @media(max-width:1180px) and (min-width:981px){
- .glance-spines,.glance-spines:not([data-count="5"]) .glance-spine{height:512px}
+ .glance-spines,.glance-spines:not([data-count="6"]) .glance-spine{height:512px}
  .glance-spine-body{top:16px;width:140px;left:12px;height:calc(100% - 32px)}
  .glance-art{left:158px}
  .glance-wave{top:292px}
@@ -1337,19 +1348,39 @@ html[data-theme="light"] .glance-items>li::before,html[data-theme="light"] .glan
  .glance-items{gap:5px}
  .glance-items>li{padding-left:23px;font-size:11px;line-height:1.34}
  .glance-format{padding-top:9px;min-height:20px}
- .glance-price{margin-top:6px;font-size:11px}}
+ .glance-price{margin-top:6px;font-size:11px}
+ .glance-spines[data-count="6"] .glance-spine-body{left:12px;width:128px}
+ .glance-spines[data-count="6"] .glance-art{left:140px}
+ .glance-spines[data-count="6"] .glance-track{font-size:8.5px;letter-spacing:.04em}
+ .glance-spines[data-count="6"] .glance-format{font-size:8px;letter-spacing:.02em}
+ .glance-spines[data-count="6"] .glance-price{font-size:10px;letter-spacing:.02em}
+ .glance-spines[data-count="6"] .glance-spine:hover .glance-price,.glance-spines[data-count="6"] .glance-spine:focus .glance-price{letter-spacing:.03em}}
 @media(max-width:1080px) and (min-width:981px){
- .glance-spines,.glance-spines:not([data-count="5"]) .glance-spine{height:548px}
+ .glance-spines,.glance-spines:not([data-count="6"]) .glance-spine{height:548px}
  .glance-spine-body{width:124px}
  .glance-art{left:142px}
  .glance-wave{top:308px}
  .glance-track{font-size:9px;letter-spacing:.08em}
- .glance-price{font-size:10px;letter-spacing:.04em}}
+ .glance-price{font-size:10px;letter-spacing:.04em}
+ .glance-spines[data-count="6"] .glance-spine-body{left:10px;width:112px}
+ .glance-spines[data-count="6"] .glance-art{left:122px}
+ .glance-spines[data-count="6"] .glance-track{font-size:8px;letter-spacing:.02em}
+ .glance-spines[data-count="6"] .glance-name{font-size:19px}
+ .glance-spines[data-count="6"] .glance-use{font-size:11px}
+ .glance-spines[data-count="6"] .glance-items>li{font-size:10.5px}
+ .glance-spines[data-count="6"] .glance-format{font-size:7.5px;letter-spacing:0}
+ .glance-spines[data-count="6"] .glance-price{font-size:9.5px;letter-spacing:0}
+ .glance-spines[data-count="6"] .glance-spine:hover .glance-price,.glance-spines[data-count="6"] .glance-spine:focus .glance-price{letter-spacing:.01em}}
 /* hover:none: rest ink stays readable, hover/focus/tap still sweeps (no flattening) */
 @media(max-width:980px){
  .glance-spines{flex-direction:column;height:auto}
- .glance-spine,.glance-spines:not([data-count="5"]) .glance-spine{flex:none;height:auto;padding:20px}
- .glance-spine-body{position:static;width:auto;height:auto}
+ .glance-spine,.glance-spines:not([data-count="6"]) .glance-spine{flex:none;height:auto;padding:20px}
+ .glance-spine-body,.glance-spines[data-count="6"] .glance-spine-body{position:static;left:auto;width:auto;height:auto}
+ .glance-spines[data-count="6"] .glance-name{font-size:23px}
+ .glance-spines[data-count="6"] .glance-use{font-size:12.25px}
+ .glance-spines[data-count="6"] .glance-items>li{font-size:11.75px}
+ .glance-spines[data-count="6"] .glance-format{font-size:10px;letter-spacing:.1em}
+ .glance-spines[data-count="6"] .glance-price{font-size:12px;letter-spacing:.08em}
  .glance-name{min-height:0;max-height:none;margin-bottom:10px}
  .glance-details{flex:none;overflow:visible;-webkit-mask-image:none;mask-image:none}
  .glance-sweep{background-position:0 0}

@@ -311,7 +311,11 @@
       option.textContent = service.name;
       select.appendChild(option);
     });
-    if (services.some(service => service.service_id === current)) select.value = current;
+    const other = document.createElement("option");
+    other.value = "Other custom audio";
+    other.textContent = "Other custom audio";
+    select.appendChild(other);
+    if (services.some(service => service.service_id === current) || current === "Other custom audio") select.value = current;
     else select.value = "";
     select.addEventListener("change", () => refreshForService());
   }
@@ -334,7 +338,8 @@
     });
     const answerInput = hiddenInput("answers", "cmsFormAnswers");
     answerInput.value = JSON.stringify(answers);
-    hiddenInput("service_id", "cmsServiceId").value = $("#orderType")?.value || "";
+    const selectedService = $("#orderType")?.value || "";
+    hiddenInput("service_id", "cmsServiceId").value = selectedService === "Other custom audio" ? "" : selectedService;
     hiddenInput("form_version_id", "cmsFormVersionId").value = activeFormVersion?.form_version_id || "";
     hiddenInput("tos_version_id", "cmsTosVersionId").value = activeTerms?.tos_version_id || "";
   }

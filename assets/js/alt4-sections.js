@@ -817,12 +817,11 @@
   function orderTypeFor(name) {
     var n = clean(name).toLowerCase();
     if (/bundle/.test(n)) return "VTuber Debut Bundle";
-    if (/alert/.test(n)) return "Sound Alerts";
-    if (/stinger|jingle/.test(n)) return "Stream Stinger";
-    if (/cover/.test(n)) return "Instrumental Cover";
+    if (/alert|stinger|jingle/.test(n)) return "Sound Alerts & Stinger";
+    if (/cover/.test(n)) return "Instrumental Cover Remake";
     if (/lore|cinematic/.test(n)) return "Lore / Cinematic Music";
-    if (/original|og song|song/.test(n)) return "Original Song (OG Song)";
-    if (/bgm|background/.test(n)) return "Custom BGM";
+    if (/original|og song|song/.test(n)) return "OG Song Instrumental";
+    if (/bgm|background/.test(n)) return "Custom BGM Loop";
     return "Other custom audio";
   }
   /* site-enhancements.js (live-original, loads after this file) injects a
@@ -1040,11 +1039,11 @@
     if (!cmsServices.length) return; /* static fallback spines stay */
     var prices = {};
     arr(settings.service_prices).forEach(function (p) { prices[clean(p.name)] = clean(p.price); });
-    var colors = ["#ff5093", "#8b5cc7", "#5b8fd6", "#d81b60", "#6e3acc"];
+    var colors = ["#ff5093", "#8b5cc7", "#5b8fd6", "#d81b60", "#c94f9e", "#6e3acc"];
     var rows = cmsServices.map(function (svc, i) {
       var name = clean(svc.name); if (!name) return "";
       var rawPrice = prices[name] ||
-        (svc.starting_price == null ? "" : (svc.currency || "USD") + " " + svc.starting_price);
+        (svc.starting_price == null ? "" : ((svc.currency || "USD") === "USD" ? "$" : (svc.currency || "USD") + " ") + svc.starting_price);
       var price = rawPrice ? "STARTING AT \u00b7 " + rawPrice : "CONTACT FOR A QUOTE";
       var use = glanceShort(clean(svc.short_description) || clean(svc.description), 92);
       var items = arr(svc.deliverables).map(function (d) {
