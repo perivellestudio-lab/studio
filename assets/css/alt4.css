@@ -341,8 +341,18 @@ html[data-theme="light"] #worksCatIndicator{background:rgba(194,24,91,.10)}
 .wlib-cat:hover{background:var(--panel2)}
 .wlib-cat[aria-pressed="true"]{background:transparent}
 .wlib-cat:focus-visible,.wlib-pchip:focus-visible,.wlib-bar-play:focus-visible,.wlib-bar-btn:focus-visible,.wlib-head-play:focus-visible,.wlib-bar-progress:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
-.wlib-cat-tile{width:40px;height:40px;flex:none;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;transition:transform .25s var(--wlib-ease)}
-.wlib-cat:hover .wlib-cat-tile{transform:scale(1.07) rotate(-2deg)}
+/* category tile (owner 2026-12-21 15:08/15:09 WIB): NO letter,
+   small line icon on the calm placeholder-C plum / dusty-rose
+   tile (dark: deep plum + mauve ink; light: pale lavender +
+   mauve ink, same vars as the fox placeholder). The old bright
+   pink-magenta gradient is gone; active tile is a step deeper
+   with a dusty-rose ring so the selected category reads at a
+   glance beside the sliding pill + pink name. */
+.wlib-cat-tile{width:40px;height:40px;flex:none;border-radius:8px;display:grid;place-items:center;background:var(--wlib-ph-bg);color:var(--wlib-ph-ink);border:1px solid var(--line);transition:transform .25s var(--wlib-ease),background .2s var(--wlib-soft),color .2s var(--wlib-soft),box-shadow .2s var(--wlib-soft)}
+.wlib-cat-icon{width:20px;height:20px;display:block}
+.wlib-cat:hover .wlib-cat-tile{transform:scale(1.06)}
+.wlib-cat[aria-pressed="true"] .wlib-cat-tile{background:#3a2749;color:#eccfe0;box-shadow:inset 0 0 0 1px rgba(201,169,196,.55)}
+html[data-theme="light"] .wlib-cat[aria-pressed="true"] .wlib-cat-tile{background:#e8d5f3;color:#6d3f5e;box-shadow:inset 0 0 0 1px rgba(124,79,110,.4)}
 .wlib-cat-enter{animation:wlibCatIn .42s var(--wlib-ease) both;animation-delay:var(--d,0ms)}
 @keyframes wlibCatIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
 .wlib-cat-meta{min-width:0;flex:1}
@@ -375,6 +385,15 @@ html[data-theme="light"] .wlib-main{box-shadow:0 14px 34px rgba(90,20,110,.14);-
 .wlib-head-art::before{width:120px;height:120px;top:-46px;right:-34px}
 .wlib-head-art::after{width:84px;height:84px;bottom:-38px;left:-24px}
 .wlib-head-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* broken-cover fix (owner 2026-12-21 15:03 WIB): a cover img is
+   invisible until JS confirms a successful load (.is-loaded), so
+   pending/404/CORS/expired-CDN covers never paint the browser
+   broken-image icon over the fox/gradient/initial placeholder.
+   Applies to Works rows/header/bar, Selected Works film,
+   Freebies row + collage (all .cover-img); dock uses .p-cover. */
+.cover-img{opacity:0;transition:opacity .18s ease}
+.cover-img.is-loaded{opacity:1}
+@media(prefers-reduced-motion:reduce){.cover-img{transition:none}}
 .wlib-head:hover .wlib-head-art{transform:scale(1.06)}
 .wlib-head-meta{min-width:0;flex:1;padding-bottom:2px}
 .wlib-head.head-in{animation:wlibHeadIn .34s var(--wlib-ease) both}
@@ -509,8 +528,14 @@ tr.active .wlib-wave:hover i.played{background:var(--hot)}
  .wlib-cats-wrap h3{display:none}
  .wlib-cats{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
  .wlib-cats::-webkit-scrollbar{display:none}
- .wlib-cat{width:auto;flex:none;min-height:44px;padding:7px 13px;border:1px solid var(--line);border-radius:999px;background:var(--panel2)}
- .wlib-cat-tile,.wlib-cat-sub{display:none}
+ .wlib-cat{width:auto;flex:none;gap:7px;min-height:44px;padding:7px 13px 7px 9px;border:1px solid var(--line);border-radius:999px;background:var(--panel2)}
+ .wlib-cat-sub{display:none}
+ /* mobile chip keeps the line icon (no letter): small plum tile
+    beside the category name; on the active hot-pink chip it
+    flips to a translucent white tile + white icon */
+ .wlib-cat-tile{width:24px;height:24px;border-radius:7px}
+ .wlib-cat-icon{width:15px;height:15px}
+ .wlib-cat[aria-pressed="true"] .wlib-cat-tile,html[data-theme="light"] .wlib-cat[aria-pressed="true"] .wlib-cat-tile{background:rgba(255,255,255,.2);color:#fff;border-color:transparent;box-shadow:none}
  #worksCatIndicator,html[data-theme="light"] #worksCatIndicator{background:var(--hot);border-radius:999px;box-shadow:none}
  .wlib-cat[aria-pressed="true"]{background:transparent;color:#fff;border-color:transparent}
  .wlib-cat[aria-pressed="true"] .wlib-cat-name{color:#fff}
@@ -997,7 +1022,9 @@ main{padding:0 0 96px} /* clearance so the floating player never covers the last
 .player .p-cover-wrap{width:44px;height:44px;flex:none;border-radius:9px;position:relative;overflow:hidden;background:var(--ph-bg);color:var(--ph-ink);display:grid;place-items:center}
 .player .p-fox{display:grid;place-items:center;width:100%;height:100%}
 .player .p-fox-svg{width:72%;height:72%;display:block}
-.player .p-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.player .p-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .18s ease}
+.player .p-cover.is-loaded{opacity:1}
+@media(prefers-reduced-motion:reduce){.player .p-cover{transition:none}}
 .player .p-cover[hidden]{display:none}
 .player .p-btn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;flex:none;font-size:15px;display:grid;place-items:center}
 .player .p-btn:hover:not(:disabled){background:var(--panel2)}
@@ -1786,6 +1813,9 @@ html.footer-visible .freebies-edge-tab{opacity:0;pointer-events:none;transform:t
 .freebie-cover{width:48px;height:48px;border-radius:8px;object-fit:cover;background:var(--panel2);transition:transform var(--dur-2) var(--ease-spring)}
 .freebie-track:hover .freebie-cover{transform:scale(1.07) rotate(-2deg)}
 .freebie-cover-fallback{display:grid;place-items:center;font-family:var(--serif);font-size:21px;color:#fff;background:linear-gradient(150deg,var(--vio),var(--hot))}
+.freebie-cover-wrap{position:relative;overflow:hidden;display:block}
+.freebie-cover-wrap .freebie-cover-fallback{position:absolute;inset:0}
+.freebie-cover-wrap img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .freebie-main{min-width:0}
 .freebie-main b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform var(--dur-2) var(--ease-out),color var(--dur-1) ease}
 .freebie-track:hover .freebie-main b{transform:translateX(3px)}
