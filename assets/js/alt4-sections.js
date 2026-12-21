@@ -142,8 +142,9 @@
     if (!featured.length) { section.hidden = true; board.innerHTML = ""; return; }
     section.hidden = false;
     board.innerHTML = featured.map(function (w, i) {
-      var film = w.cover
-        ? '<div class="film g' + (i % 3 + 1) + '"><img src="' + esc(w.cover) + '" alt="" loading="lazy"><span>' + esc(w.title) + "</span></div>"
+      var film = coverUsable(w)
+        ? '<div class="film g' + (i % 3 + 1) + '"><img class="cover-img" src="' + esc(w.cover) +
+          '" data-cover-src="' + esc(w.cover) + '" alt="" loading="lazy"><span>' + esc(w.title) + "</span></div>"
         : '<div class="film g' + (i % 3 + 1) + '"><span>' + esc(w.title) + "</span></div>";
       var action = w.audio ? playBtn(w)
         : (w.video ? '<a href="' + esc(w.video) + '" target="_blank" rel="noopener noreferrer">Watch ↗</a>' : "");
@@ -155,6 +156,7 @@
         '<div class="frow">' + action +
         '<a href="#commission-request" data-drawer-open>Commission something like this</a></div></div></article>';
     }).join("");
+    scanCoverImgs(board);
     updateBoardProgress();
   }
   var boardRaf = 0;
@@ -241,12 +243,44 @@
     for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     return h;
   }
-  /* deterministic plum/pink-family tile gradient per category name;
-     hue is numeric only, so the inline style carries no CMS text */
-  function catHue(name) { return 255 + (hashStr(name || "Works") % 95); } /* violet -> magenta band */
-  function tileBg(name) {
-    var h = catHue(name);
-    return "linear-gradient(135deg,hsl(" + h + ",62%,46%),hsl(" + (h + 28) + ",70%,30%))";
+  /* Category tile icon (owner 2026-12-21 15:08/15:09 WIB: the
+     sidebar tiles A/B/S/S/O/L/P on a bright pink-magenta gradient
+     "ini juga diganti" + "jangan abjad"). No letter at all: a
+     small line icon per category on the calm placeholder-C plum /
+     dusty-rose tile (CSS vars), category name text stays beside
+     it. The icon is picked from the NORMALIZED category name and
+     every path below is a static literal — no CMS text is ever
+     interpolated into the SVG, so escaping is unaffected.
+     Unknown categories (incl. Cover / Bundle) get the generic
+     sparkle. */
+  var CAT_ICON_PATHS = {
+    grid: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+    waveform: '<path d="M4 10v4M8 7v10M12 5v14M16 8v8M20 10v4"/>',
+    bell: '<path d="M12 4v1.6"/><path d="M7.5 16.5v-5a4.5 4.5 0 0 1 9 0v5"/><path d="M5.8 16.5h12.4"/><path d="M10.2 19.4a2 2 0 0 0 3.6 0"/>',
+    bolt: '<path d="M13.2 2.8 5.6 13.2h5.2l-1 8 7.6-10.4h-5.2z"/>',
+    disc: '<circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="2.6"/><path d="M15.8 5.9a7.4 7.4 0 0 1 2.3 3.4"/>',
+    moon: '<path d="M19.2 15.4A8.2 8.2 0 1 1 8.6 4.8a6.6 6.6 0 0 0 10.6 10.6z"/><path d="M18.6 3.8v2.6M17.3 5.1h2.6"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.6 11a6.4 6.4 0 0 0 12.8 0"/><path d="M12 17.4V21M8.6 21h6.8"/>',
+    sparkle: '<path d="M11 3.6 12.7 9 18 10.7 12.7 12.4 11 17.8 9.3 12.4 4 10.7 9.3 9z"/><path d="M18.4 15.6v3.2M16.8 17.2h3.2"/>'
+  };
+  function catIconKey(name, isAll) {
+    var n = clean(name).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    if (isAll || n === "all works" || n === "all") return "grid";
+    if (/alert/.test(n)) return "bell";
+    if (/stinger/.test(n)) return "bolt";
+    if (/podcast/.test(n)) return "mic";
+    if (/lore/.test(n)) return "moon";
+    if (/cover|bundle/.test(n)) return "sparkle";
+    if (/(^| )og( |$)|original|song/.test(n)) return "disc";
+    if (/(^| )bgm( |$)|background/.test(n)) return "waveform";
+    return "sparkle";
+  }
+  function catTileHtml(c) {
+    var key = catIconKey(c.name, c.id === "");
+    return '<span class="wlib-cat-tile" data-cat-icon="' + key + '" aria-hidden="true">' +
+      '<svg class="wlib-cat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" ' +
+      'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+      CAT_ICON_PATHS[key] + "</svg></span>";
   }
   /* cover placeholder direction C (owner 2026-12-21 14:38 WIB,
      prototype works-cover-placeholder-prototype-20261221): thin
@@ -279,14 +313,82 @@
   function coverUsable(work) {
     return !!(work && work.cover && !lib.brokenCovers[work.cover]);
   }
-  /* fox placeholder + (real cover image on top when usable) */
+  /* fox placeholder + (real cover image on top when usable).
+     Owner 2026-12-21 15:03 WIB: broken cover URL still painted
+     the browser broken-image icon over the fox. A visible <img>
+     paints that icon while its load is pending/failing, before
+     any error handler can remove it, so every cover img now
+     starts invisible (.cover-img opacity 0 in CSS) and is only
+     revealed by coverLoaded() after a successful load. Pending,
+     404, CORS-blocked and expired-CDN covers therefore show the
+     clean placeholder only, never the broken icon. */
   function coverArtHtml(work, lazy) {
     return foxPlaceholderSvg(String(work.id) + "|" + work.title) +
       (coverUsable(work)
-        ? '<img src="' + esc(work.cover) + '" data-cover-src="' + esc(work.cover) +
+        ? '<img class="cover-img" src="' + esc(work.cover) + '" data-cover-src="' + esc(work.cover) +
           '" alt=""' + (lazy ? ' loading="lazy"' : "") + ">"
         : "");
   }
+  function coverArtOf(img) {
+    return img.closest ? img.closest(".wlib-head-art,.wlib-cover-art,.wlib-bar-art") : null;
+  }
+  function coverLoaded(img) {
+    img.classList.add("is-loaded");
+    var art = coverArtOf(img);
+    if (art) art.classList.remove("is-placeholder"); /* real cover: white blobs return, as before */
+  }
+  function coverBroken(img) {
+    var src = img.getAttribute("data-cover-src");
+    if (src) lib.brokenCovers[src] = true; /* session memory: re-renders never retry it */
+    var art = coverArtOf(img);
+    if (art) art.classList.add("is-placeholder");
+    var collage = img.closest ? img.closest("#freebiesCollage") : null;
+    img.remove(); /* placeholder underneath (fox / gradient / initial) stays clean */
+    if (collage && src) syncCollage(collage);
+  }
+  /* collage after a broken cover drops out: recount the grid, and
+     when no usable cover remains restore the brand image captured
+     before the first collage render (gradient stays if that too
+     fails; the brand img carries no data-cover-src, so it is
+     never restored twice / retried) */
+  function syncCollage(collage) {
+    var covers = collage.querySelectorAll("img[data-cover-src]");
+    collage.classList.toggle("is-collage", covers.length > 1);
+    if (!covers.length && !collage.querySelector("img")) {
+      var brand = collage.getAttribute("data-brand-src");
+      if (brand) {
+        collage.innerHTML = '<img class="cover-img" src="' + esc(brand) +
+          '" alt="" width="168" height="168">';
+        scanCoverImgs(collage);
+      }
+    }
+  }
+  /* cached images may finish before/without a load event reaching
+     the delegated listener (or error while the tab was hidden):
+     after every render, settle already-complete cover imgs from
+     complete+naturalWidth. Still-pending (incl. lazy, not yet
+     started) imgs stay invisible until load/error decides. */
+  function scanCoverImgs(root) {
+    if (!root || !root.querySelectorAll) return;
+    $$("img.cover-img", root).forEach(function (img) {
+      if (!img.getAttribute("src") || !img.complete) return;
+      if (img.naturalWidth > 0) coverLoaded(img); else coverBroken(img);
+    });
+  }
+  /* one delegated pair for every cover surface in this file
+     (Works rows/header/bar, Selected Works film, Freebies row +
+     collage); registered before first render, capture phase
+     because load/error do not bubble */
+  document.addEventListener("load", function (e) {
+    var t = e.target;
+    if (t && t.tagName === "IMG" && t.classList.contains("cover-img")) {
+      if (t.naturalWidth > 0) coverLoaded(t); else coverBroken(t);
+    }
+  }, true);
+  document.addEventListener("error", function (e) {
+    var t = e.target;
+    if (t && t.tagName === "IMG" && t.classList.contains("cover-img")) coverBroken(t);
+  }, true);
   /* v4 glow wash colour per category (prototype v4 palette, mapped
      from the CMS category name; unknown categories fall to plum) */
   function glowFor(name, isAll) {
@@ -442,9 +544,10 @@
       var n = c.id === "" ? lib.works.length
         : lib.works.filter(function (w) { return String(w.catId) === c.id; }).length;
       return '<button class="wlib-cat' + (enter ? " wlib-cat-enter" : "") + '" type="button" data-cat="' + esc(c.id) +
-        '" aria-pressed="' + String(lib.cat === c.id) + '"' +
+        '" aria-pressed="' + String(lib.cat === c.id) + '" aria-label="' +
+        esc(c.name + ", " + n + (n === 1 ? " work" : " works")) + '"' +
         (enter ? ' style="--d:' + stagger(i, 45, 270) + '"' : "") + ">" +
-        '<span class="wlib-cat-tile" style="background:' + tileBg(c.name) + '" aria-hidden="true">' + esc((c.name || "W")[0]) + "</span>" +
+        catTileHtml(c) +
         '<span class="wlib-cat-meta"><span class="wlib-cat-name">' + esc(c.name) + "</span>" +
         '<span class="wlib-cat-sub">' + (c.id === "" ? "Every category" : "Category") + "</span></span>" +
         '<span class="wlib-cat-count">' + n + "</span></button>";
@@ -513,7 +616,7 @@
       tile.style.background = "";
       var art = $("#worksHeadArt");
       if (art) {
-        art.classList.toggle("is-placeholder", !coverUsable(feat));
+        art.classList.add("is-placeholder"); /* until cover img loads (coverLoaded) */
         art.innerHTML = feat ? coverArtHtml(feat, false)
           : foxPlaceholderSvg("category|" + activeCat.name);
       }
@@ -552,7 +655,7 @@
         "</span></td>" +
         '<td><div class="wlib-title-cell">' +
         '<span class="wlib-cover" aria-hidden="true">' +
-        '<span class="wlib-cover-art' + (coverUsable(w) ? "" : " is-placeholder") + '">' +
+        '<span class="wlib-cover-art is-placeholder">' +
         coverArtHtml(w, true) + "</span></span>" +
         '<span class="wlib-t-text"><span class="wlib-t-main">' + esc(w.title) + "</span>" +
         (w.featured ? ' <span class="wlib-feat">FEATURED</span>' : "") +
@@ -585,6 +688,7 @@
       }
     }
     syncPlayer(list);
+    scanCoverImgs($("#worksLibrary"));
     syncHeadPlay(list);
     restore();
     probeDurations(list);
@@ -672,8 +776,9 @@
     tile.style.background = "";
     var barArt = $("#worksBarArt");
     if (barArt) {
-      barArt.classList.toggle("is-placeholder", !coverUsable(w));
+      barArt.classList.add("is-placeholder"); /* until cover img loads (coverLoaded) */
       barArt.innerHTML = coverArtHtml(w, false);
+      scanCoverImgs(barArt);
     }
     var inList = (list || visibleWorks()).some(function (x) { return String(x.id) === lib.openId; });
     $("#worksBarShow").style.display = inList ? "none" : "";
@@ -918,18 +1023,8 @@
       else next = rows[rows.length - 1];
       if (next) { e.preventDefault(); next.focus(); }
     });
-    /* broken cover image falls back to placeholder C (the fox
-       under it), never a broken icon; the URL is remembered for
-       the session so re-renders do not retry it */
-    root.addEventListener("error", function (e) {
-      if (e.target && e.target.tagName === "IMG") {
-        var src = e.target.getAttribute("data-cover-src");
-        if (src) lib.brokenCovers[src] = true;
-        var art = e.target.closest ? e.target.closest(".wlib-head-art,.wlib-cover-art,.wlib-bar-art") : null;
-        if (art) art.classList.add("is-placeholder");
-        e.target.remove();
-      }
-    }, true);
+    /* broken cover handling lives in the delegated cover-img
+       load/error pair near coverArtHtml (all cover surfaces) */
     $("#worksBarPlay").addEventListener("click", function () {
       if (lib.openId) toggleWork(lib.openId);
     });
@@ -1422,9 +1517,13 @@
     return freebieBars(item).map(function (h) { return '<i style="height:' + h + '%"></i>'; }).join("");
   }
   function freebieRow(item, idx) {
-    var cover = item.cover
-      ? '<img class="freebie-cover" src="' + esc(item.cover) + '" alt="" loading="lazy" width="48" height="48">'
-      : '<span class="freebie-cover freebie-cover-fallback" aria-hidden="true">' + esc((item.title || "P").trim().charAt(0).toUpperCase() || "P") + "</span>";
+    var initial = esc((item.title || "P").trim().charAt(0).toUpperCase() || "P");
+    var cover = (item.cover && !lib.brokenCovers[item.cover])
+      ? '<span class="freebie-cover freebie-cover-wrap" aria-hidden="true">' +
+        '<span class="freebie-cover-fallback">' + initial + "</span>" +
+        '<img class="cover-img" src="' + esc(item.cover) + '" data-cover-src="' + esc(item.cover) +
+        '" alt="" loading="lazy" width="48" height="48"></span>'
+      : '<span class="freebie-cover freebie-cover-fallback" aria-hidden="true">' + initial + "</span>";
     var meta = item.released
       ? esc(item.artist)
       : esc(item.artist) + ' · <span class="freebie-teaser">Preview available · Download opens ' + esc(formatDate(item.release_date)) + "</span>";
@@ -1616,14 +1715,27 @@
     if (freebiesState.filter !== "all" && !items.some(function (i) { return i.category === freebiesState.filter; }))
       freebiesState.filter = "all";
 
-    /* header collage from real covers only; brand icon fallback stays */
+    /* header collage from real covers only; brand icon fallback
+       stays/restores when no usable cover remains. Known-broken
+       covers are skipped (session memory), pending/broken ones
+       stay invisible over the gradient, never a broken icon. */
     var collage = $("#freebiesCollage");
-    var covers = items.map(function (i) { return i.cover; }).filter(Boolean).slice(0, 4);
+    var covers = items.map(function (i) { return i.cover; })
+      .filter(function (src) { return src && !lib.brokenCovers[src]; }).slice(0, 4);
     if (collage && covers.length) {
+      if (!collage.getAttribute("data-brand-src")) {
+        var brandImg = collage.querySelector("img[data-identity-img]");
+        if (brandImg) collage.setAttribute("data-brand-src", brandImg.getAttribute("src") || "");
+      }
       collage.classList.toggle("is-collage", covers.length > 1);
       collage.innerHTML = covers.map(function (src) {
-        return '<img src="' + esc(src) + '" alt="" loading="lazy" width="168" height="168">';
+        return '<img class="cover-img" src="' + esc(src) + '" data-cover-src="' + esc(src) +
+          '" alt="" loading="lazy" width="168" height="168">';
       }).join("");
+    } else if (collage && collage.querySelector("img[data-cover-src]")) {
+      collage.innerHTML = "";
+      collage.classList.remove("is-collage");
+      syncCollage(collage);
     }
     var presentCats = Object.keys(categories).filter(function (c) {
       return items.some(function (i) { return i.category === c; });
@@ -1691,6 +1803,8 @@
         });
       });
     }
+    scanCoverImgs(grid);
+    scanCoverImgs(collage);
     freebieApplyFilter(freebiesState.filter, false);
     freebieSyncRows();
     freebieProbeDurations();
