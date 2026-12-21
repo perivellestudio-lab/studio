@@ -114,11 +114,21 @@ export default async function handler(req, res) {
   }
 
   if (body.assetType === "audio-player") {
+    /* Works previews (owner 2026-12-21: full Supabase, MP3 preview in
+       Supabase Storage via this existing admin upload path; no
+       Cloudflare R2 account/presigned/DNS in this phase). Same public
+       "audio-player" bucket, works/ prefix, MP3 only, 15 MB cap —
+       a preview is not a master file (4:00 at 320 kbps is ~9.6 MB),
+       and the cap keeps Storage egress sane. The ambient player
+       keeps its existing formats and 50 MB cap. */
+    const worksPreview=body.purpose==="works-preview";
+    const maxSize=worksPreview?15*1024*1024:MAX_FILE_SIZE;
     const fileName=String(body.fileName||"").trim(),mimeType=String(body.mimeType||"").toLowerCase(),fileSize=Number(body.fileSize);
     const allowed={".mp3":["audio/mpeg","audio/mp3"],".wav":["audio/wav","audio/x-wav"],".ogg":["audio/ogg","application/ogg"],".m4a":["audio/mp4","audio/x-m4a","audio/m4a"]};
     const extension="."+fileName.split(".").pop().toLowerCase(),types=allowed[extension];
+    if(worksPreview&&(!fileName||extension!==".mp3"||!allowed[".mp3"].includes(mimeType)))return send(res,400,{ok:false,message:"Works previews must be MP3 files (.mp3)."});
     if(!fileName||!types||!types.includes(mimeType))return send(res,400,{ok:false,message:"Use a valid MP3, WAV, OGG, or M4A audio file."});
-    if(!Number.isSafeInteger(fileSize)||fileSize<=0||fileSize>MAX_FILE_SIZE)return send(res,400,{ok:false,message:"Audio files must be between 1 byte and 50 MB."});
+    if(!Number.isSafeInteger(fileSize)||fileSize<=0||fileSize>maxSize)return send(res,400,{ok:false,message:worksPreview?"Works preview MP3s must be between 1 byte and 15 MB. Export a smaller preview MP3 instead of uploading a master file.":"Audio files must be between 1 byte and 50 MB."});
     try{
       const bucket="audio-player",bucketUrl=url+"/storage/v1/bucket/"+bucket,allowedMimeTypes=[...new Set(Object.values(allowed).flat())];
       let check=await fetch(bucketUrl,{headers:supabaseHeaders(key)});
@@ -132,11 +142,11 @@ export default async function handler(req, res) {
         if(!update.ok)throw new Error("Could not update the audio-player bucket settings.");
       }
       const base=fileName.replace(/\\/g,"/").split("/").pop().replace(/\.[^.]+$/,"").normalize("NFKD").replace(/[^a-zA-Z0-9_-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,55)||"audio";
-      const now=new Date(),path="tracks/"+now.getUTCFullYear()+"/"+String(now.getUTCMonth()+1).padStart(2,"0")+"/"+base+"-"+randomUUID().slice(0,8)+extension;
+      const now=new Date(),path=(worksPreview?"works/":"tracks/")+now.getUTCFullYear()+"/"+String(now.getUTCMonth()+1).padStart(2,"0")+"/"+base+"-"+randomUUID().slice(0,8)+extension;
       const encoded=encodePath(path),signedResponse=await fetch(url+"/storage/v1/object/upload/sign/"+bucket+"/"+encoded,{method:"POST",headers:supabaseHeaders(key,{"Content-Type":"application/json"}),body:JSON.stringify({upsert:false})});
       const signed=await signedResponse.json().catch(()=>({}));if(!signedResponse.ok||!signed.token)return send(res,502,{ok:false,message:signed.message||"Could not prepare the audio upload."});
       const uploadUrl=url+"/storage/v1/object/upload/sign/"+bucket+"/"+encoded+"?token="+encodeURIComponent(signed.token);
-      return send(res,200,{ok:true,bucket,path,uploadUrl,publicUrl:url+"/storage/v1/object/public/"+bucket+"/"+encoded,maxFileSize:MAX_FILE_SIZE});
+      return send(res,200,{ok:true,bucket,path,uploadUrl,publicUrl:url+"/storage/v1/object/public/"+bucket+"/"+encoded,maxFileSize:maxSize});
     }catch(error){console.error("[admin-upload] Audio upload preparation failed",{name:error?.name||"Error"});return send(res,502,{ok:false,message:error.message||"Could not prepare the audio upload."})}
   }
   if (body.assetType === "image") {

@@ -138,7 +138,7 @@
 
 </div>
 
-<!-- ============ WORKS VIEW (batch item 5: OLD arrangement, Alt 4 skin) ============ -->
+<!-- ============ WORKS VIEW (library v3 motion, owner 2026-12-21) ============ -->
 <div class="page-view view-pad" data-page="portfolio" hidden>
 <section class="sec rv" id="works">
   <div class="works-intro panel">
@@ -148,63 +148,60 @@
     </div>
     <div class="works-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><small>LISTEN · FEEL · IMAGINE</small></div>
   </div>
-  <!-- Hidden filter (owner 2026-12-17): one compact bar; service +
-       artist options live in a bottom sheet at every viewport. -->
-  <div id="portfolioFilters">
-    <div class="works-filterbar">
-      <button class="works-filter-btn" id="worksFilterBtn" type="button" aria-expanded="false" aria-haspopup="dialog" aria-controls="worksFilterSheet">
-        <span class="works-filter-bars" aria-hidden="true"><i></i><i></i><i></i></span>Filter
-        <span class="works-filter-badge" id="worksFilterBadge" hidden>0</span>
-      </button>
-      <div class="works-active-chips" id="worksActiveChips"></div>
-      <button class="works-clear-btn" id="worksClearFilters" type="button" hidden>Clear all</button>
-      <span class="works-filter-count" id="worksFilterCount" aria-live="polite"></span>
-    </div>
-    <div class="works-filter-scrim" id="worksFilterScrim" hidden></div>
-    <aside class="works-filter-sheet" id="worksFilterSheet" role="dialog" aria-modal="true" aria-labelledby="worksFilterTitle" data-lenis-prevent hidden>
-      <div class="works-sheet-handle" aria-hidden="true"></div>
-      <button class="works-sheet-close" type="button" data-filter-close aria-label="Close filters">✕</button>
-      <h2 id="worksFilterTitle">Filter the setlist</h2>
-      <p class="works-sheet-sub">Service and producer, nothing else in the way.</p>
-      <div class="works-sheet-cols">
-        <div class="works-filter-group" id="portfolioServiceFilters">
-          <h3>01 / SERVICE <span>Explore by service</span></h3>
-          <div class="portfolio-filter-links" role="group" aria-label="Filter works by service"></div>
-        </div>
-        <div class="works-filter-group" id="portfolioArtistFilters">
-          <h3>02 / ARTIST <span>Find a producer</span></h3>
-          <div class="portfolio-filter-links" role="group" aria-label="Filter works by artist"></div>
+  <!-- Works library (owner 2026-12-21): Spotify-like, audio-only.
+       Left = categories that have published works (empty ones stay
+       hidden and appear automatically); right = that category's
+       tracklist only, no stage panel. MP3 previews play from the
+       work's audio_url (MP3 preview in Supabase Storage via the
+       admin upload; any HTTPS link still plays). A published work without audio_url still shows, just
+       without an active play control. The player bar node and its
+       <audio> are persistent: category/producer switches re-render
+       only the list, never the bar, so playback cannot reset. -->
+  <div class="wlib" id="worksLibrary">
+    <nav class="wlib-cats-wrap" aria-label="Work categories">
+      <h3>Categories</h3>
+      <div class="wlib-cats" id="worksCats"></div>
+    </nav>
+    <section class="wlib-main" aria-label="Works tracklist">
+      <div class="wlib-head">
+        <span class="wlib-head-tile" id="worksHeadTile" aria-hidden="true">♪</span>
+        <div>
+          <div class="wlib-kicker">Category playlist</div>
+          <h3 id="worksListTitle">All Works</h3>
+          <span class="wlib-count" id="worksListCount" aria-live="polite">Loading the catalogue…</span>
         </div>
       </div>
-      <div class="works-sheet-foot">
-        <button class="works-reset-btn" type="button" data-filter-reset>Reset</button>
-        <button class="works-show-btn" type="button" data-filter-show>Show works</button>
+      <div class="wlib-producer-row" id="worksProducerRow" role="group" aria-label="Filter by producer" hidden>
+        <span class="wlib-producer-lbl">Producer</span>
+        <span id="worksProducers"></span>
       </div>
-    </aside>
-  </div>
-  <div id="portfolioProducerEmpty" hidden aria-live="polite"><img class="wempty-icon" data-identity-img="gate_icon_url" src="logo-icon.webp" alt="" aria-hidden="true" width="512" height="344"><h3 id="portfolioProducerEmptyTitle"></h3><p id="portfolioProducerEmptyText"></p><button class="chip" type="button" data-clear-filters>Clear filters</button></div>
-  <div class="works-section-label"><span>DREAM SETLIST</span><span id="worksCollectionsLabel">01–06 / COLLECTIONS</span></div>
-  <!-- Dream Setlist (owner 2026-12-16, Konsep B): editorial track list
-       from CMS + persistent sticky stage. Stage DOM lives outside the
-       re-rendered list so a playing iframe survives filter FLIP. -->
-  <div class="setlist-layout" id="worksSetlist">
-    <div data-catalog><p class="wempty" data-catalog-loading>Loading the catalogue…</p></div>
-    <div class="setlist-stage-wrap" hidden>
-      <div class="setlist-stage">
-        <img class="setlist-facade" alt="" aria-hidden="true">
-        <img class="setlist-facade is-next" alt="" aria-hidden="true">
-        <div class="setlist-aurora" aria-hidden="true"></div>
-        <button class="setlist-play" type="button" aria-label="Play selected work">
-          <span class="setlist-play-btn" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 3l16 9-16 9z"/></svg></span>
-          <span class="setlist-play-copy"><span class="setlist-stage-title"></span><span class="setlist-stage-meta-line"></span></span>
-        </button>
-        <button class="setlist-stop" type="button" hidden aria-label="Stop video">✕</button>
+      <table class="wlib-table" aria-label="Works in selected category">
+        <thead><tr>
+          <th scope="col">#</th><th scope="col">Title</th>
+          <th scope="col" class="wlib-cat-col">Category</th>
+          <th scope="col" class="wlib-prod-col">Producer</th>
+          <th scope="col" class="wlib-dur-col" aria-label="Duration">◷</th>
+        </tr></thead>
+        <tbody id="worksRows"></tbody>
+      </table>
+      <div class="wlib-empty" id="worksEmpty" hidden>
+        <strong id="worksEmptyTitle">No works yet</strong>
+        <span id="worksEmptySub">No published works yet. Categories appear here once they have works.</span>
       </div>
-      <p class="setlist-stage-desc" hidden></p>
-      <div class="setlist-stage-meta"><span class="setlist-stage-cat"></span><span class="setlist-ruler" aria-hidden="true"><i></i></span><span class="setlist-stage-count"></span></div>
-      <p class="setlist-live" aria-live="polite"></p>
-    </div>
-    <div class="setlist-float" aria-hidden="true"><img alt=""></div>
+      <div class="wlib-bar" id="worksPlayerBar" data-mode="closed" role="region" aria-label="Now playing">
+        <div class="wlib-bar-inner">
+          <div class="wlib-bar-progress" aria-hidden="true"><i id="worksBarProgressFill"></i></div>
+          <span class="wlib-bar-tile" id="worksBarTile" aria-hidden="true">♪</span>
+          <button class="wlib-bar-play" id="worksBarPlay" type="button" aria-label="Pause" aria-pressed="true">❚❚</button>
+          <div class="wlib-bar-meta"><strong id="worksBarTitle">—</strong><span id="worksBarSub">—</span></div>
+          <div class="wlib-eq" id="worksBarEq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <span class="wlib-bar-time" id="worksBarTime">0:00 / —</span>
+          <button class="wlib-bar-btn" id="worksBarShow" type="button">Show in list</button>
+          <button class="wlib-bar-btn" id="worksBarStop" type="button">■ Stop</button>
+        </div>
+        <audio id="worksAudio" preload="metadata"></audio>
+      </div>
+    </section>
   </div>
 </section>
 </div>

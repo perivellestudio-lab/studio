@@ -21,16 +21,6 @@
   };
 
   var settings = null, cms = null;
-  var filters = { service: "", creator: "" };
-  var CHAPTER_NOTES = {
-    "bgm": "Loops that never let the room go quiet.",
-    "sound alerts": "Little sounds your chat will remember.",
-    "stinger": "Three seconds that say: we're live.",
-    "og song": "A song only your world could sing.",
-    "lore music": "Music for the story behind the stream.",
-    "podcast": "Voices, framed in sound."
-  };
-
   /* ---------- unified works model ---------- */
   function producersById() {
     var map = {};
@@ -187,575 +177,506 @@
     if (next) next.addEventListener("click", function () { board.scrollBy({ left: step(), behavior: "smooth" }); });
   })();
 
-  /* Embed info: safe YouTube/Vimeo -> nocookie/player embed URL +
-     facade thumbnail. YouTube thumb from video ID; Vimeo has no
-     thumbnail without oEmbed, so facade falls back to cover CMS or
-     the aurora gradient (honest, no invented image). */
-  function embedInfo(value) {
-    try {
-      var u = new URL(String(value || ""));
-      if (u.protocol !== "https:") return null;
-      var host = u.hostname.toLowerCase(), id = "", m = null;
-      if (host === "youtu.be") id = u.pathname.split("/").filter(Boolean)[0] || "";
-      else if (["youtube.com", "www.youtube.com", "youtube-nocookie.com", "www.youtube-nocookie.com"].indexOf(host) > -1) {
-        if (u.pathname === "/watch") id = u.searchParams.get("v") || "";
-        else { m = u.pathname.match(/^\/(?:embed|shorts)\/([A-Za-z0-9_-]+)/); id = m ? m[1] : ""; }
-      } else if (["vimeo.com", "www.vimeo.com", "player.vimeo.com"].indexOf(host) > -1) {
-        id = u.pathname.split("/").filter(Boolean).pop() || "";
-        return /^\d+$/.test(id)
-          ? { src: "https://player.vimeo.com/video/" + id, thumb: "", provider: "vimeo" } : null;
-      } else return null;
-      if (!/^[A-Za-z0-9_-]+$/.test(id)) return null;
-      return {
-        src: "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(id) +
-          "?rel=0&playsinline=1&iv_load_policy=3",
-        thumb: "https://i.ytimg.com/vi/" + encodeURIComponent(id) + "/hqdefault.jpg",
-        provider: "youtube"
-      };
-    } catch (e) { return null; }
-  }
-  function embedUrl(value) { var i = embedInfo(value); return i ? i.src : ""; }
-  function thumbOf(work) {
-    if (work.cover) return work.cover;
-    var i = embedInfo(work.video);
-    return i ? i.thumb : "";
-  }
-  /* ---------- Works Dream Setlist (owner 2026-12-16, Konsep B) ----------
-     Editorial track list by category chapter + persistent sticky
-     stage, from CMS data only: generic titles shown as-is, empty
-     credit/duration/description hidden, nothing invented. Facade
-     thumbnail first; exactly one iframe loads on play. Embed-only
-     rule preserved (owner 2026-12-14): a work without a valid
-     YouTube/Vimeo embed stays hidden until an embed is added in
-     the CMS — a cover-only row would have a dead play button.
-     Service/artist filters + hash preserved; filter FLIP animates
-     rows/chapters and never reloads a playing iframe (stage DOM
-     lives outside the re-rendered list). Home Selected untouched. */
-  var AURORA = {
-    "bgm": ["#ff7ac3", "#9d7bff"], "sound alerts": ["#7ac7ff", "#ff7ac3"],
-    "stinger": ["#ffd27a", "#ff7ac3"], "og song": ["#9d7bff", "#7ac7ff"],
-    "lore music": ["#b48cff", "#ff9ed2"], "podcast": ["#7affc7", "#7ac7ff"]
-  };
-  var AURORA_FALLBACK = [["#ff7ac3", "#9d7bff"], ["#7ac7ff", "#b48cff"],
-    ["#ffd27a", "#ff7ac3"], ["#7affc7", "#7ac7ff"]];
-  var setlist = { works: [], visible: [], activeId: "", playingId: "",
-    thumb: null, lastHover: 0, spy: null, inBand: null, anims: [], bound: false };
+  /* ---------- Works library v3 motion (owner 2026-12-21) ----------
+     Spotify-like category library, audio-only, no stage panel:
+     left lists only categories that have published works (empty
+     categories stay hidden and appear automatically when their
+     first work is published; if the active category empties, fall
+     back to All Works), right shows that category's tracklist and
+     nothing else. A work plays from its CMS audio_url — any HTTPS
+     link (owner 2026-12-21: full Supabase — MP3 preview file in
+     Supabase Storage via the existing admin upload, Supabase DB
+     stores only the link, no DB migration, no Cloudflare R2). A
+     published work without audio_url still shows, with no active
+     play control and no label pretending otherwise. Featured works
+     sort first and carry a FEATURED badge. The player bar node and
+     its <audio> live outside the re-rendered list, so switching
+     category/producer never resets playback. Exactly one audio
+     plays site-wide: starting Works pauses the shell dock, and the
+     dock starting (Selected Works / Freebies / ambience) pauses
+     Works. Home Selected Works and Freebies behaviour untouched. */
+  var lib = { works: [], cat: "", producer: "", openId: "", playing: false,
+    error: false, entered: false, bound: false, switchTimer: 0,
+    durations: {}, probeFailed: {}, probeActive: false, indicatorPlaced: false };
   function reducedMotion() {
     return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
-  function finePointer() {
-    return window.matchMedia && window.matchMedia("(hover:hover) and (pointer:fine)").matches;
-  }
+  function stagger(i, step, cap) { return Math.min(i * step, cap) + "ms"; }
+  function libAudio() { return $("#worksAudio"); }
   function workById(id) {
-    return setlist.visible.filter(function (w) { return String(w.id) === String(id); })[0] ||
-      setlist.works.filter(function (w) { return String(w.id) === String(id); })[0] || null;
+    return lib.works.filter(function (w) { return String(w.id) === String(id); })[0] || null;
   }
-  function markActive() {
-    $$(".setlist-track").forEach(function (el) {
-      var on = el.dataset.workId === setlist.activeId;
-      el.classList.toggle("active", on);
-      el.classList.toggle("playing", el.dataset.workId === setlist.playingId);
-      if (on) el.setAttribute("aria-current", "true"); else el.removeAttribute("aria-current");
+  function producerNames(work) {
+    return work.credits.filter(function (c) { return c.name; })
+      .map(function (c) { return c.name; }).join(", ");
+  }
+  function fmtTime(sec) {
+    if (!Number.isFinite(sec) || sec < 0) return "—";
+    var s = Math.floor(sec);
+    return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
+  }
+  /* duration: CMS label when present, else probed/loaded metadata,
+     else an honest em dash — never an invented number */
+  function durationLabel(work) {
+    if (work.duration) return work.duration;
+    var d = lib.durations[String(work.id)];
+    return Number.isFinite(d) && d > 0 ? fmtTime(d) : "—";
+  }
+  /* deterministic plum/pink-family tile gradient per category name;
+     hue is numeric only, so the inline style carries no CMS text */
+  function tileBg(name) {
+    var h = 0, s = String(name || "Works");
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+    h = 255 + (h % 95); /* violet -> magenta band, Perivelle palette */
+    return "linear-gradient(135deg,hsl(" + h + ",62%,46%),hsl(" + (h + 28) + ",70%,30%))";
+  }
+  /* Re-rendering via innerHTML destroys the focused element; capture
+     its key first and refocus the equivalent after. No-op when focus
+     is outside the container, so renders never steal focus. */
+  function captureFocus(container, attr, fallbackSel) {
+    var ae = document.activeElement;
+    if (!container || !ae || !container.contains(ae) || !ae.getAttribute("data-" + attr)) return function () {};
+    var val = ae.getAttribute("data-" + attr);
+    return function () {
+      var el = null;
+      $$("[data-" + attr + "]", container).forEach(function (n) {
+        if (n.getAttribute("data-" + attr) === val) el = n;
+      });
+      if (!el && fallbackSel) el = $(fallbackSel);
+      if (el) el.focus({ preventScroll: true });
+    };
+  }
+  /* categories derived from the works themselves, in CMS category
+     order; a work whose category row is missing still gets its
+     category listed under its own name instead of vanishing */
+  function libCategories() {
+    var out = [{ id: "", name: "All Works" }], seen = { "": true };
+    categories().forEach(function (c) {
+      var id = String(c.id);
+      if (!seen[id] && lib.works.some(function (w) { return String(w.catId) === id; })) {
+        seen[id] = true; out.push({ id: id, name: c.name || "Works" });
+      }
     });
-    var list = $("[data-catalog]");
-    if (list) list.classList.toggle("has-active", !!setlist.activeId);
+    lib.works.forEach(function (w) {
+      var id = String(w.catId || "");
+      if (id && !seen[id]) { seen[id] = true; out.push({ id: id, name: w.catName || "Works" }); }
+    });
+    return out;
   }
-  function stopPlayer() {
-    var stage = $(".setlist-stage");
-    if (stage) { var f = stage.querySelector("iframe"); if (f) f.remove(); }
-    setlist.playingId = "";
-    var play = $(".setlist-play"), stop = $(".setlist-stop");
-    if (play) play.hidden = false;
-    if (stop) stop.hidden = true;
-    markActive();
+  function libProducers() {
+    return producers().filter(function (p) {
+      return lib.works.some(function (w) {
+        return w.credits.some(function (c) { return String(c.id) === String(p.id); });
+      });
+    });
   }
-  function activate(work, force) {
-    if (!work) return;
-    var id = String(work.id), changed = id !== setlist.activeId;
-    setlist.activeId = id;
-    if (setlist.playingId && setlist.playingId !== id) stopPlayer();
-    var title = $(".setlist-stage-title"), meta = $(".setlist-stage-meta-line"),
-      cat = $(".setlist-stage-cat"), desc = $(".setlist-stage-desc"),
-      count = $(".setlist-stage-count"), ruler = $(".setlist-ruler i"),
-      live = $(".setlist-live"), play = $(".setlist-play"), aurora = $(".setlist-aurora");
-    if (title) title.textContent = work.title;
-    var metaParts = [];
-    if (work.featured) metaParts.push("★ FEATURED");
-    if (creditLine(work)) metaParts.push(creditLine(work));
-    if (work.duration) metaParts.push(work.duration);
-    if (meta) meta.textContent = metaParts.join(" · ");
-    if (cat) cat.textContent = work.catName.toUpperCase();
-    if (desc) { desc.textContent = work.desc || ""; desc.hidden = !work.desc; }
-    var pos = setlist.visible.indexOf(work);
-    /* playing track filtered out: stage persists, count says so
-       instead of a position it no longer has */
-    if (count) count.textContent = pos >= 0
-      ? "TRACK " + (pos + 1) + " / " + setlist.visible.length
-      : (setlist.playingId === id ? "NOW PLAYING" : "");
-    if (ruler) ruler.style.width = (pos >= 0 && setlist.visible.length
-      ? ((pos + 1) / setlist.visible.length * 100)
-      : (setlist.playingId === id ? 100 : 0)) + "%";
-    if (live && changed) live.textContent = work.title + ", " + work.catName;
-    if (play) {
-      play.setAttribute("aria-label", "Play " + work.title);
-      play.hidden = setlist.playingId === id;
+  function normalizeLib() {
+    if (lib.cat && !lib.works.some(function (w) { return String(w.catId) === lib.cat; })) lib.cat = "";
+    if (lib.producer && !libProducers().some(function (p) { return String(p.id) === lib.producer; })) lib.producer = "";
+    if (lib.openId && !workById(lib.openId)) closePlayer(false);
+  }
+  function visibleWorks() {
+    return lib.works.filter(function (w) {
+      if (lib.cat && String(w.catId) !== lib.cat) return false;
+      if (lib.producer && !w.credits.some(function (c) { return String(c.id) === lib.producer; })) return false;
+      return true;
+    }).slice().sort(function (a, b) {
+      return (b.featured ? 1 : 0) - (a.featured ? 1 : 0); /* featured first, stable otherwise */
+    });
+  }
+  /* one persistent sliding pill behind the active category; the same
+     node is re-inserted after each render, transform/width/height
+     carry it to the new active button (desktop list + mobile strip) */
+  var catIndicator = document.createElement("span");
+  catIndicator.id = "worksCatIndicator";
+  catIndicator.setAttribute("aria-hidden", "true");
+  function positionIndicator() {
+    var active = $('.wlib-cat[aria-pressed="true"]');
+    if (!active || !active.offsetWidth) return; /* view hidden: repositioned on show */
+    if (!lib.indicatorPlaced) catIndicator.classList.add("no-trans", "ind-enter");
+    catIndicator.style.width = active.offsetWidth + "px";
+    catIndicator.style.height = active.offsetHeight + "px";
+    catIndicator.style.transform = "translate(" + active.offsetLeft + "px," + active.offsetTop + "px)";
+    if (!lib.indicatorPlaced) {
+      lib.indicatorPlaced = true;
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          catIndicator.classList.remove("no-trans");
+          setTimeout(function () { catIndicator.classList.remove("ind-enter"); }, 900);
+        });
+      });
     }
-    if (aurora) {
-      var pal = AURORA[work.catName.toLowerCase()] ||
-        AURORA_FALLBACK[Math.abs(pos) % AURORA_FALLBACK.length];
-      aurora.style.setProperty("--aur", pal[0]);
-      aurora.style.setProperty("--aur2", pal[1]);
+  }
+  /* mobile chip strip: scroll only the strip (never the page) so a
+     far active chip is visible; instant on first render/reduced */
+  function scrollActiveChipIntoStrip(instant) {
+    var strip = $("#worksCats"), active = $('.wlib-cat[aria-pressed="true"]');
+    if (!strip || !active || strip.scrollWidth <= strip.clientWidth) return;
+    var left = active.offsetLeft, right = left + active.offsetWidth;
+    if (left >= strip.scrollLeft && right <= strip.scrollLeft + strip.clientWidth) return;
+    var max = strip.scrollWidth - strip.clientWidth;
+    var target = Math.max(0, Math.min(max, left - (strip.clientWidth - active.offsetWidth) / 2));
+    strip.scrollTo({ left: target, behavior: (instant || reducedMotion()) ? "auto" : "smooth" });
+  }
+  function renderCats(first) {
+    var box = $("#worksCats"); if (!box) return;
+    normalizeLib();
+    var restore = captureFocus(box, "cat", '.wlib-cat[data-cat=""]');
+    var enter = first && !reducedMotion();
+    var prevScroll = box.scrollLeft;
+    box.innerHTML = libCategories().map(function (c, i) {
+      var n = c.id === "" ? lib.works.length
+        : lib.works.filter(function (w) { return String(w.catId) === c.id; }).length;
+      return '<button class="wlib-cat' + (enter ? " wlib-cat-enter" : "") + '" type="button" data-cat="' + esc(c.id) +
+        '" aria-pressed="' + String(lib.cat === c.id) + '"' +
+        (enter ? ' style="--d:' + stagger(i, 45, 270) + '"' : "") + ">" +
+        '<span class="wlib-cat-tile" style="background:' + tileBg(c.name) + '" aria-hidden="true">' + esc((c.name || "W")[0]) + "</span>" +
+        '<span class="wlib-cat-meta"><span class="wlib-cat-name">' + esc(c.name) + "</span>" +
+        '<span class="wlib-cat-sub">' + (c.id === "" ? "Every category" : "Category") + "</span></span>" +
+        '<span class="wlib-cat-count">' + n + "</span></button>";
+    }).join("");
+    box.prepend(catIndicator);
+    box.scrollLeft = prevScroll;
+    positionIndicator();
+    scrollActiveChipIntoStrip(first);
+    restore();
+  }
+  function renderProducers(first) {
+    var row = $("#worksProducerRow"), box = $("#worksProducers");
+    if (!row || !box) return;
+    var prods = libProducers();
+    row.hidden = !prods.length;
+    if (!prods.length) { box.innerHTML = ""; return; }
+    var restore = captureFocus(box, "producer");
+    var enter = first && !reducedMotion();
+    var chip = function (id, name, i) {
+      return '<button class="wlib-pchip' + (enter ? " wlib-chip-enter" : "") + '" type="button" data-producer="' + esc(id) +
+        '" aria-pressed="' + String(lib.producer === id) + '"' +
+        (enter ? ' style="--d:' + stagger(i, 40, 160) + '"' : "") + ">" + esc(name) + "</button>";
+    };
+    box.innerHTML = chip("", "All producers", 0) + " " + prods.map(function (p, i) {
+      return chip(String(p.id), p.name, i + 1);
+    }).join(" ");
+    restore();
+  }
+  /* category/producer switch: rows fade-slide out (115ms), new rows
+     + header in staggered; clicks never locked, last choice wins;
+     reduced-motion renders immediately. Playback is untouched:
+     the bar/audio nodes are outside the list. */
+  function switchList() {
+    if (reducedMotion()) { renderList("none"); return; }
+    var rows = $("#worksRows");
+    if (rows) rows.classList.add("rows-leaving");
+    clearTimeout(lib.switchTimer);
+    lib.switchTimer = setTimeout(function () {
+      if (rows) rows.classList.remove("rows-leaving");
+      renderList("switch");
+    }, 115);
+  }
+  function renderList(mode) {
+    var rowsBox = $("#worksRows"); if (!rowsBox) return;
+    normalizeLib();
+    var animate = mode !== "none" && !reducedMotion();
+    if (animate && mode === "switch") {
+      var head = $(".wlib-head");
+      if (head) { head.classList.remove("head-in"); void head.offsetWidth; head.classList.add("head-in"); }
     }
-    /* facade crossfade: two stacked imgs, back loads then swaps.
-       Never while this track is playing: the iframe covers the
-       facade and must not be disturbed by a filter re-render. */
-    var thumb = thumbOf(work);
-    if (setlist.playingId !== id && (thumb !== setlist.thumb || force)) {
-      setlist.thumb = thumb;
-      var imgs = $$(".setlist-facade");
-      if (imgs.length === 2) {
-        var front = imgs.filter(function (i) { return !i.classList.contains("is-next"); })[0] || imgs[0];
-        var back = imgs.filter(function (i) { return i !== front; })[0];
-        var swap = function () {
-          back.classList.remove("is-next"); front.classList.add("is-next");
-        };
-        if (!thumb) {
-          imgs.forEach(function (i) { i.removeAttribute("src"); i.style.opacity = "0"; });
+    var restore = captureFocus(rowsBox, "work-id", '.wlib-pchip[aria-pressed="true"]');
+    var cats = libCategories();
+    var activeCat = cats.filter(function (c) { return c.id === lib.cat; })[0] || cats[0];
+    var list = visibleWorks();
+    var title = $("#worksListTitle"), tile = $("#worksHeadTile"), count = $("#worksListCount");
+    if (title) title.textContent = activeCat.name;
+    if (tile) { tile.textContent = (activeCat.name || "W")[0]; tile.style.background = tileBg(activeCat.name); }
+    if (count) {
+      var prod = libProducers().filter(function (p) { return String(p.id) === lib.producer; })[0];
+      count.textContent = list.length + " of " + lib.works.length +
+        (lib.works.length === 1 ? " work" : " works") + (prod ? " · " + prod.name : "");
+    }
+    rowsBox.innerHTML = list.map(function (w, i) {
+      var open = String(w.id) === lib.openId;
+      var playable = !!w.audio;
+      var names = producerNames(w);
+      var sub = [w.catName, names].filter(Boolean).join(" · ");
+      var base = open ? (lib.playing
+        ? '<span class="wlib-row-eq" aria-hidden="true"><i></i><i></i><i></i></span>' : "❚❚") : String(i + 1);
+      return '<tr data-work-id="' + esc(w.id) + '" data-playable="' + String(playable) + '"' +
+        (playable ? ' tabindex="0" role="button" aria-label="' +
+          esc((open && lib.playing ? "Pause " : "Play ") + w.title + ", " + w.catName) + '"' : "") +
+        (open ? ' aria-current="true"' : "") +
+        ' class="' + (open ? "active" : "") + (animate ? (mode === "enter" ? " row-enter" : " row-switch") : "") + '"' +
+        (animate ? ' style="--d:' + stagger(i, mode === "enter" ? 42 : 30, mode === "enter" ? 336 : 150) + '"' : "") + ">" +
+        '<td class="wlib-num"><span class="wlib-num-inner"><span class="wlib-num-base">' + base + "</span>" +
+        (playable ? '<span class="wlib-num-hover" aria-hidden="true">' + (open && lib.playing ? "❚❚" : "▶") + "</span>" : "") +
+        "</span></td>" +
+        '<td><div class="wlib-title-cell">' +
+        '<span class="wlib-cover" style="background:' + tileBg(w.catName) + '" aria-hidden="true">' +
+        '<span class="wlib-cover-inner">♪</span>' +
+        (w.cover ? '<img src="' + esc(w.cover) + '" alt="" loading="lazy">' : "") + "</span>" +
+        '<span><span class="wlib-t-main">' + esc(w.title) + "</span>" +
+        (w.featured ? ' <span class="wlib-feat">FEATURED</span>' : "") +
+        '<span class="wlib-t-sub">' + esc(sub) + "</span>" +
+        (w.desc ? '<span class="wlib-t-sub">' + esc(w.desc) + "</span>" : "") +
+        "</span></div></td>" +
+        '<td class="wlib-cat-col">' + esc(w.catName) + "</td>" +
+        '<td class="wlib-prod-col">' + esc(names || "—") + "</td>" +
+        '<td class="wlib-dur" data-dur-for="' + esc(w.id) + '">' + esc(durationLabel(w)) + "</td></tr>";
+    }).join("");
+    var empty = $("#worksEmpty");
+    if (empty) {
+      empty.hidden = list.length > 0;
+      if (!list.length) {
+        var inCat = lib.works.filter(function (w) { return !lib.cat || String(w.catId) === lib.cat; }).length;
+        var prodName = (libProducers().filter(function (p) { return String(p.id) === lib.producer; })[0] || {}).name || "";
+        if (!lib.works.length) {
+          $("#worksEmptyTitle").textContent = "No works yet";
+          $("#worksEmptySub").textContent = "No published works yet. Categories appear here once they have works.";
+        } else if (!inCat) {
+          $("#worksEmptyTitle").textContent = "No works in this category yet";
+          $("#worksEmptySub").textContent = "Nothing here yet. Try All Works.";
         } else {
-          back.style.opacity = "";
-          back.onerror = function () { back.style.opacity = "0"; };
-          back.onload = function () { back.style.opacity = ""; swap(); };
-          back.src = thumb;
-          if (reducedMotion()) swap();
-          else setTimeout(function () { if (back.classList.contains("is-next")) swap(); }, 400);
+          $("#worksEmptyTitle").textContent = lib.cat
+            ? "No works by " + prodName + " in " + activeCat.name
+            : "No works by " + prodName + " yet";
+          $("#worksEmptySub").textContent = "Nothing matches this category + producer filter. Try All producers or another category.";
         }
       }
     }
-    markActive();
+    syncPlayer(list);
+    restore();
+    probeDurations(list);
   }
-  function playActive() {
-    var work = workById(setlist.activeId);
-    if (!work) return;
-    var info = embedInfo(work.video), stage = $(".setlist-stage");
-    if (!info || !stage) return;
-    var old = stage.querySelector("iframe");
-    if (old) old.remove();
-    var f = document.createElement("iframe");
-    f.src = info.src + (info.src.indexOf("?") > -1 ? "&" : "?") + "autoplay=1";
-    f.title = "Video preview of " + work.title;
-    f.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture");
-    f.setAttribute("allowfullscreen", "");
-    f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-    stage.appendChild(f);
-    setlist.playingId = String(work.id);
-    var play = $(".setlist-play"), stop = $(".setlist-stop");
-    if (play) play.hidden = true;
-    if (stop) stop.hidden = false;
-    markActive();
-    f.focus({ preventScroll: true });
-  }
-  function bindSetlist() {
-    if (setlist.bound) return;
-    setlist.bound = true;
-    var box = $("[data-catalog]"), layout = $("#worksSetlist");
-    if (!box || !layout) return;
-    var rowOf = function (e) {
-      return e.target.closest ? e.target.closest(".setlist-track") : null;
-    };
-    /* While a track plays, hover/focus preview is locked to it:
-       crossing other rows on the way to the filter chips must not
-       activate them (activate() stops the player). Explicit row
-       click / arrow keys still switch and stop, as before. */
-    var previewLocked = function (row) {
-      return setlist.playingId && row.dataset.workId !== setlist.playingId;
-    };
-    box.addEventListener("mouseover", function (e) {
-      var row = rowOf(e);
-      if (!row || previewLocked(row) ||
-          (e.relatedTarget && row.contains(e.relatedTarget))) return;
-      setlist.lastHover = Date.now();
-      activate(workById(row.dataset.workId));
+  /* metadata durations, probed strictly one at a time
+     (preload=metadata only) and written into the row cell in
+     place — no re-render, so focus/playback are never disturbed.
+     A work that fails (404/network error/invalid duration) or
+     stalls past the timeout is marked failed for the rest of the
+     session and never probed again, however often the list
+     re-renders: one dead audio_url must not retry-loop against
+     Supabase Storage or starve the valid works behind it.
+     Failures stay "—" (playing the work still fills it in). */
+  function probeDurations(list) {
+    if (lib.probeActive) return; /* one active probe, ever */
+    var queue = list.filter(function (w) {
+      return w.audio && !w.duration && !Number.isFinite(lib.durations[String(w.id)]) &&
+        !lib.probeFailed[String(w.id)];
     });
-    box.addEventListener("focusin", function (e) {
-      var row = rowOf(e);
-      if (row && !previewLocked(row)) activate(workById(row.dataset.workId));
-    });
-    box.addEventListener("click", function (e) {
-      var row = rowOf(e);
-      if (!row) return;
-      activate(workById(row.dataset.workId));
-      if (window.innerWidth <= 900) {
-        var wrap = $(".setlist-stage-wrap");
-        if (wrap) wrap.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+    if (!queue.length) return;
+    var w = queue[0], id = String(w.id);
+    lib.probeActive = true;
+    var probe = document.createElement("audio");
+    probe.preload = "metadata";
+    var settled = false;
+    var timer = setTimeout(function () { finish(false); }, 5000);
+    var finish = function (ok) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      lib.probeActive = false;
+      if (!ok) lib.probeFailed[id] = true;
+      probe.removeAttribute("src");
+      try { probe.load(); } catch (e) { /* abort a stalled fetch */ }
+      probeDurations(visibleWorks());
+    };
+    probe.addEventListener("loadedmetadata", function () {
+      var ok = Number.isFinite(probe.duration) && probe.duration > 0;
+      if (ok) {
+        lib.durations[id] = probe.duration;
+        $$("[data-dur-for]").forEach(function (cell) {
+          if (cell.getAttribute("data-dur-for") === id) cell.textContent = fmtTime(probe.duration);
+        });
+        if (lib.openId === id) syncPlayUI();
       }
+      finish(ok);
     });
-    box.addEventListener("keydown", function (e) {
-      var row = rowOf(e);
+    probe.addEventListener("error", function () { finish(false); });
+    probe.src = w.audio;
+  }
+  function syncPlayer(list) {
+    var bar = $("#worksPlayerBar"); if (!bar) return;
+    if (!lib.openId || !workById(lib.openId)) {
+      bar.dataset.mode = "closed"; bar.classList.remove("bar-enter"); return;
+    }
+    var w = workById(lib.openId);
+    var firstAppearance = bar.dataset.mode !== "bar";
+    $("#worksBarTitle").textContent = w.title;
+    $("#worksBarSub").textContent = lib.error
+      ? "Audio could not be loaded"
+      : [w.catName, producerNames(w)].filter(Boolean).join(" · ");
+    var tile = $("#worksBarTile");
+    tile.style.background = tileBg(w.catName);
+    tile.innerHTML = "♪" + (w.cover ? '<img src="' + esc(w.cover) + '" alt="">' : "");
+    var inList = (list || visibleWorks()).some(function (x) { return String(x.id) === lib.openId; });
+    $("#worksBarShow").style.display = inList ? "none" : "";
+    bar.dataset.mode = "bar";
+    if (firstAppearance && !reducedMotion()) {
+      bar.classList.remove("bar-enter"); void bar.offsetWidth; bar.classList.add("bar-enter");
+    }
+    syncPlayUI();
+  }
+  function syncPlayUI() {
+    var audio = libAudio(), btn = $("#worksBarPlay");
+    if (!audio || !btn) return;
+    btn.textContent = lib.playing ? "❚❚" : "▶";
+    btn.setAttribute("aria-pressed", String(lib.playing));
+    btn.setAttribute("aria-label", lib.playing ? "Pause" : "Play");
+    var eq = $("#worksBarEq");
+    if (eq) eq.classList.toggle("on", lib.playing);
+    var w = workById(lib.openId);
+    var dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration
+      : (w && Number.isFinite(lib.durations[String(w.id)]) ? lib.durations[String(w.id)] : NaN);
+    var time = $("#worksBarTime");
+    if (time) time.textContent = fmtTime(audio.currentTime || 0) + " / " +
+      (Number.isFinite(dur) ? fmtTime(dur) : (w && w.duration ? w.duration : "—"));
+    var fill = $("#worksBarProgressFill");
+    if (fill) fill.style.width = (Number.isFinite(dur) && dur > 0
+      ? Math.min(100, (audio.currentTime || 0) / dur * 100) : 0) + "%";
+  }
+  function setPlaying(on) {
+    lib.playing = on;
+    syncPlayUI();
+    renderList("none"); /* row eq/glyph/aria follow; bar node untouched */
+  }
+  function toggleWork(id) {
+    var w = workById(id);
+    if (!w || !w.audio) return; /* no audio_url: honest no-op, no dead control */
+    var audio = libAudio(); if (!audio) return;
+    if (lib.openId === String(id)) {
+      if (lib.playing) audio.pause();
+      else audio.play().catch(function () { lib.error = true; syncPlayer(); });
+      return;
+    }
+    /* one audio site-wide: the shell dock yields to Works */
+    var dock = $("#pvAudioElement");
+    if (dock && !dock.paused) dock.pause();
+    lib.openId = String(id); lib.error = false;
+    audio.src = w.audio;
+    audio.currentTime = 0;
+    renderList("none");
+    audio.play().catch(function () { lib.error = true; lib.playing = false; syncPlayer(); renderList("none"); });
+  }
+  function closePlayer(refocus) {
+    var bar = $("#worksPlayerBar"), audio = libAudio();
+    var focusWasInBar = bar && bar.contains(document.activeElement);
+    var id = lib.openId;
+    lib.openId = ""; lib.playing = false; lib.error = false;
+    if (audio) { audio.pause(); try { audio.currentTime = 0; } catch (e) {} }
+    renderList("none");
+    if (refocus !== false && focusWasInBar) {
+      var row = null;
+      $$("#worksRows tr[data-work-id]").forEach(function (tr) {
+        if (tr.getAttribute("data-work-id") === id && tr.getAttribute("data-playable") === "true") row = tr;
+      });
+      var target = row || $('.wlib-cat[aria-pressed="true"]');
+      if (target) target.focus({ preventScroll: true });
+    }
+  }
+  function bindLibrary() {
+    if (lib.bound) return;
+    var root = $("#worksLibrary"), audio = libAudio();
+    if (!root || !audio) return;
+    lib.bound = true;
+    root.addEventListener("click", function (e) {
+      var closest = function (sel) { return e.target.closest ? e.target.closest(sel) : null; };
+      var cat = closest(".wlib-cat");
+      if (cat) {
+        if (lib.cat === cat.dataset.cat) return;
+        lib.cat = cat.dataset.cat;
+        renderCats(false); applyFilters(); return;
+      }
+      var chip = closest(".wlib-pchip");
+      if (chip) {
+        if (lib.producer === chip.dataset.producer) return;
+        lib.producer = chip.dataset.producer;
+        renderProducers(false); applyFilters(); return;
+      }
+      var row = closest("#worksRows tr[data-playable=\"true\"]");
+      if (row) toggleWork(row.dataset.workId);
+    });
+    root.addEventListener("keydown", function (e) {
+      var row = e.target.closest ? e.target.closest("#worksRows tr[data-playable=\"true\"]") : null;
       if (!row) return;
-      var rows = $$(".setlist-track", box), i = rows.indexOf(row), next = null;
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleWork(row.dataset.workId); return; }
+      if (["ArrowDown", "ArrowUp", "Home", "End"].indexOf(e.key) < 0) return;
+      var rows = $$("#worksRows tr[data-playable=\"true\"]"), i = rows.indexOf(row), next = null;
       if (e.key === "ArrowDown") next = rows[i + 1];
       else if (e.key === "ArrowUp") next = rows[i - 1];
       else if (e.key === "Home") next = rows[0];
-      else if (e.key === "End") next = rows[rows.length - 1];
-      if (next) {
-        e.preventDefault();
-        activate(workById(next.dataset.workId));
-        next.focus();
+      else next = rows[rows.length - 1];
+      if (next) { e.preventDefault(); next.focus(); }
+    });
+    /* broken cover art falls back to the gradient tile, no broken icon */
+    root.addEventListener("error", function (e) {
+      if (e.target && e.target.tagName === "IMG") e.target.remove();
+    }, true);
+    $("#worksBarPlay").addEventListener("click", function () {
+      if (lib.openId) toggleWork(lib.openId);
+    });
+    $("#worksBarStop").addEventListener("click", function () { closePlayer(true); });
+    $("#worksBarShow").addEventListener("click", function () {
+      var w = workById(lib.openId); if (!w) return;
+      lib.cat = String(w.catId || ""); lib.producer = "";
+      renderCats(false); renderProducers(false); applyFilters();
+    });
+    audio.addEventListener("play", function () { lib.error = false; setPlaying(true); });
+    audio.addEventListener("pause", function () { if (lib.openId) setPlaying(false); });
+    audio.addEventListener("ended", function () { lib.playing = false; syncPlayUI(); renderList("none"); });
+    audio.addEventListener("timeupdate", syncPlayUI);
+    audio.addEventListener("loadedmetadata", function () {
+      if (lib.openId && Number.isFinite(audio.duration) && audio.duration > 0) {
+        lib.durations[lib.openId] = audio.duration;
+        var openWork = workById(lib.openId);
+        if (openWork && !openWork.duration) $$("[data-dur-for]").forEach(function (cell) {
+          if (cell.getAttribute("data-dur-for") === lib.openId) cell.textContent = fmtTime(audio.duration);
+        });
       }
+      syncPlayUI();
     });
-    /* floating cover follows cursor, desktop fine-pointer only */
-    var floatBox = $(".setlist-float");
-    box.addEventListener("mousemove", function (e) {
-      if (!floatBox) return;
-      var row = rowOf(e);
-      var work = row ? workById(row.dataset.workId) : null;
-      var thumb = work ? thumbOf(work) : "";
-      if (!finePointer() || reducedMotion() || window.innerWidth <= 900 || !thumb ||
-          (row && previewLocked(row))) {
-        floatBox.classList.remove("on"); return;
-      }
-      var img = floatBox.querySelector("img");
-      if (img && img.getAttribute("src") !== thumb) img.src = thumb;
-      floatBox.style.transform = "translate(" + e.clientX + "px," + e.clientY +
-        "px) translate(-50%,-118%) rotate(-3deg)";
-      floatBox.classList.add("on");
+    audio.addEventListener("error", function () {
+      if (!lib.openId) return;
+      lib.error = true; lib.playing = false; syncPlayer(); renderList("none");
     });
-    box.addEventListener("mouseleave", function () {
-      if (floatBox) floatBox.classList.remove("on");
+    /* the shell dock (Selected/Freebies/ambience) starting pauses
+       Works — exactly one audio plays; the bar stays, paused */
+    var dock = $("#pvAudioElement");
+    if (dock) dock.addEventListener("play", function () {
+      if (lib.playing) audio.pause();
     });
-    addEventListener("scroll", function () {
-      if (floatBox) floatBox.classList.remove("on");
-    }, { passive: true });
-    var play = $(".setlist-play"), stop = $(".setlist-stop");
-    if (play) play.addEventListener("click", playActive);
-    if (stop) stop.addEventListener("click", function () {
-      stopPlayer();
-      var row = $('.setlist-track[data-work-id="' + setlist.activeId + '"]');
-      if (row) row.focus({ preventScroll: true });
+    addEventListener("resize", function () {
+      positionIndicator(); scrollActiveChipIntoStrip(true);
     });
-  }
-  function observeSpy(box) {
-    if (setlist.spy) setlist.spy.disconnect();
-    setlist.inBand = new Set();
-    if (!("IntersectionObserver" in window)) return;
-    setlist.spy = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) setlist.inBand.add(en.target);
-        else setlist.inBand.delete(en.target);
-      });
-      if (reducedMotion() || setlist.playingId || !setlist.inBand.size) return;
-      if (Date.now() - setlist.lastHover <= 1000) return;
-      if (finePointer() && box.matches(":hover")) return;
-      var mid = window.innerHeight / 2, best = null, bd = Infinity;
-      setlist.inBand.forEach(function (el) {
-        var r = el.getBoundingClientRect();
-        var d = Math.abs(r.top + r.height / 2 - mid);
-        if (d < bd) { bd = d; best = el; }
-      });
-      if (best) activate(workById(best.dataset.workId));
-    }, { rootMargin: "-42% 0px -42% 0px" });
-    $$(".setlist-track", box).forEach(function (el) { setlist.spy.observe(el); });
-  }
-  function trackRow(w, n) {
-    var meta = creditLine(w);
-    return '<button class="setlist-track" type="button" data-work-id="' + esc(w.id) +
-      '" data-flip-key="work:' + esc(w.id) + '" aria-label="' +
-      esc(w.title + ", " + w.catName + (w.featured ? ", featured" : "")) + '">' +
-      '<span class="setlist-no">' + ("0" + n).slice(-2) +
-      (w.featured ? ' <span class="setlist-star" aria-hidden="true">★</span>' : "") + "</span>" +
-      '<span class="setlist-main"><span class="setlist-ttl">' + esc(w.title) + "</span>" +
-      (meta ? '<span class="setlist-meta">' + esc(meta) + "</span>" : "") + "</span>" +
-      '<span class="setlist-side">' +
-      (w.duration ? '<span class="setlist-dur">' + esc(w.duration) + "</span>" : "") +
-      '<span class="setlist-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span></button>';
-  }
-  /* Hidden filter bottom sheet (owner 2026-12-17): closed bar with
-     active chips + count; service/artist options in a sheet at
-     every viewport. Counts come from the embed-only works list, so
-     an option never promises a work the setlist cannot show. */
-  var filterSheet = { open: false, bound: false, timer: 0 };
-  function setFilterSheet(open, focusReturn) {
-    var btn = $("#worksFilterBtn"), sheet = $("#worksFilterSheet"),
-      scrim = $("#worksFilterScrim");
-    if (!btn || !sheet || !scrim) return;
-    filterSheet.open = open;
-    btn.setAttribute("aria-expanded", String(open));
-    clearTimeout(filterSheet.timer);
-    if (open) {
-      sheet.hidden = false; scrim.hidden = false;
-      sheet.removeAttribute("inert");
-      document.body.style.overflow = "hidden";
-      requestAnimationFrame(function () {
-        if (!filterSheet.open) return;
-        sheet.classList.add("open"); scrim.classList.add("open");
-        var first = sheet.querySelector(".works-filter-opt.on") ||
-          sheet.querySelector("button");
-        if (first) first.focus({ preventScroll: true });
-      });
-    } else {
-      sheet.classList.remove("open"); scrim.classList.remove("open");
-      sheet.setAttribute("inert", "");
-      document.body.style.overflow = "";
-      if (focusReturn !== false) btn.focus({ preventScroll: true });
-      filterSheet.timer = setTimeout(function () {
-        if (!filterSheet.open) { sheet.hidden = true; scrim.hidden = true; }
-      }, reducedMotion() ? 0 : 460);
-    }
-  }
-  function bindFilterSheet() {
-    if (filterSheet.bound) return;
-    var btn = $("#worksFilterBtn"), scrim = $("#worksFilterScrim");
-    if (!btn || !scrim) return;
-    filterSheet.bound = true;
-    btn.addEventListener("click", function () {
-      setFilterSheet(!filterSheet.open);
-    });
-    scrim.addEventListener("click", function () { setFilterSheet(false); });
-    document.addEventListener("keydown", function (e) {
-      if (!filterSheet.open) return;
-      if (e.key === "Escape") { setFilterSheet(false); return; }
-      if (e.key !== "Tab") return;
-      var sheet = $("#worksFilterSheet");
-      var els = $$("button:not([disabled])", sheet);
-      if (!els.length) return;
-      var first = els[0], last = els[els.length - 1];
-      if (e.shiftKey && (document.activeElement === first ||
-          !sheet.contains(document.activeElement))) {
-        e.preventDefault(); last.focus();
-      } else if (!e.shiftKey && (document.activeElement === last ||
-          !sheet.contains(document.activeElement))) {
-        e.preventDefault(); first.focus();
-      }
-    });
-    /* leaving Works closes the sheet without stealing focus back
-       to a now-hidden filter button */
     addEventListener("hashchange", function () {
-      if (filterSheet.open) setFilterSheet(false, false);
+      requestAnimationFrame(function () {
+        positionIndicator(); scrollActiveChipIntoStrip(true); maybeEnter();
+      });
     });
   }
-  function renderFilters(cats, prods, works) {
-    bindFilterSheet();
-    works = works || [];
-    var countFor = function (service, creator) {
-      return works.filter(function (w) {
-        if (service && String(w.catId) !== service) return false;
-        if (creator && !w.credits.some(function (c) {
-          return String(c.id) === creator;
-        })) return false;
-        return true;
-      }).length;
-    };
-    var visibleCount = countFor(filters.service, filters.creator);
-    var opt = function (attr, id, name, count, on) {
-      return '<button class="works-filter-opt' + (on ? " on" : "") +
-        '" type="button" ' + attr + '="' + esc(id) + '" aria-pressed="' +
-        String(!!on) + '">' + esc(name) +
-        '<span class="n">' + count + "</span></button>";
-    };
-    var svcBox = $("#portfolioServiceFilters .portfolio-filter-links");
-    var artBox = $("#portfolioArtistFilters .portfolio-filter-links");
-    if (svcBox) {
-      svcBox.innerHTML =
-        opt("data-filter-service", "", "All services",
-          countFor("", filters.creator), !filters.service) +
-        cats.map(function (c) {
-          return opt("data-filter-service", c.id, c.name,
-            countFor(String(c.id), filters.creator),
-            filters.service === String(c.id));
-        }).join("");
-    }
-    if (artBox) {
-      artBox.innerHTML =
-        opt("data-filter-creator", "", "All artists",
-          countFor(filters.service, ""), !filters.creator) +
-        prods.map(function (p) {
-          return opt("data-filter-creator", p.id, p.name,
-            countFor(filters.service, String(p.id)),
-            filters.creator === String(p.id));
-        }).join("");
-    }
-    /* closed bar: removable summary chips + badge + clear + count */
-    var active = [];
-    if (filters.service) {
-      var svc = cats.filter(function (c) {
-        return String(c.id) === filters.service;
-      })[0];
-      active.push(["service", svc ? svc.name : filters.service]);
-    }
-    if (filters.creator) {
-      var who = prods.filter(function (p) {
-        return String(p.id) === filters.creator;
-      })[0];
-      active.push(["creator", who ? who.name : filters.creator]);
-    }
-    var chipsBox = $("#worksActiveChips");
-    if (chipsBox) {
-      chipsBox.innerHTML = active.map(function (a) {
-        return '<button class="works-active-chip" type="button" data-clear-filter="' +
-          a[0] + '" aria-label="Remove ' + esc(a[1]) + ' filter">' + esc(a[1]) +
-          '<span class="x" aria-hidden="true">✕</span></button>';
-      }).join("");
-    }
-    var badge = $("#worksFilterBadge");
-    if (badge) {
-      badge.textContent = String(active.length);
-      badge.hidden = !active.length;
-    }
-    var clearBtn = $("#worksClearFilters");
-    if (clearBtn) clearBtn.hidden = !active.length;
-    var count = $("#worksFilterCount");
-    if (count) {
-      count.textContent = visibleCount + " of " + works.length +
-        (works.length === 1 ? " work" : " works");
-    }
-    var showBtn = $("[data-filter-show]");
-    if (showBtn) {
-      showBtn.textContent = "Show " + visibleCount +
-        (visibleCount === 1 ? " work" : " works");
-    }
+  /* entrance stagger plays the first time Works is actually shown,
+     not while the view is hidden behind another tab */
+  function maybeEnter() {
+    if (lib.entered || !lib.works.length) return;
+    var root = $("#worksLibrary");
+    if (!root || root.offsetParent === null) return;
+    lib.entered = true;
+    if (reducedMotion()) return;
+    root.classList.add("wlib-enter");
+    renderCats(true); renderProducers(true); renderList("enter");
   }
-  /* Filter FLIP: rows/chapters persist by key and glide from their
-     old rect (450ms expo), entering ones fade+rise stagger 70ms.
-     The stage (and any playing iframe) is outside the list and is
-     never re-created. Reduced motion / no WAAPI: instant. */
-  function captureFlip(box) {
-    var map = {};
-    $$("[data-flip-key]", box).forEach(function (el) {
-      var r = el.getBoundingClientRect();
-      if (r.width && r.height) map[el.dataset.flipKey] = r;
-    });
-    setlist.anims.forEach(function (a) { try { a.cancel(); } catch (e) {} });
-    setlist.anims = [];
-    return map;
-  }
-  function playFlip(box, first) {
-    var enter = 0;
-    $$("[data-flip-key]", box).forEach(function (el) {
-      var last = el.getBoundingClientRect();
-      if (!last.width || !last.height) return;
-      var prev = first[el.dataset.flipKey], anim = null;
-      var host = el.closest ? el.closest(".setlist-chapter") : null;
-      if (host && host !== el && !!prev === !!first[host.dataset.flipKey]) return;
-      if (prev) {
-        var dx = prev.left - last.left, dy = prev.top - last.top;
-        if (!dx && !dy) return;
-        anim = el.animate([
-          { transform: "translate(" + dx + "px," + dy + "px)", opacity: .55 },
-          { transform: "none", opacity: 1 }
-        ], { duration: 450, easing: "cubic-bezier(.16,1,.3,1)" });
-      } else {
-        anim = el.animate([
-          { transform: "translateY(14px)", opacity: 0 },
-          { transform: "none", opacity: 1 }
-        ], { duration: 450, delay: Math.min(enter++, 6) * 70,
-             easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
-      }
-      if (anim) setlist.anims.push(anim);
-    });
-  }
-  function renderCatalog(works, animate) {
-    var box = $("[data-catalog]"); if (!box) return;
-    bindSetlist();
-    var canFlip = animate && !reducedMotion() && box.animate &&
-      box.querySelector("[data-flip-key]");
-    var first = canFlip ? captureFlip(box) : null;
-    var active = document.activeElement;
-    var escSel = function (v) {
-      return window.CSS && CSS.escape ? CSS.escape(v) : String(v).replace(/"/g, "");
-    };
-    var focusSel = active && active.hasAttribute && active.hasAttribute("data-filter-service")
-      ? '[data-filter-service="' + escSel(active.dataset.filterService) + '"]'
-      : active && active.hasAttribute && active.hasAttribute("data-filter-creator")
-        ? '[data-filter-creator="' + escSel(active.dataset.filterCreator) + '"]' : "";
-    renderCatalogNow(works);
-    if (first) playFlip(box, first);
-    if (focusSel) {
-      var chip = $(focusSel);
-      if (chip) chip.focus({ preventScroll: true });
-    }
-  }
-  function renderCatalogNow(worksAll) {
-    var box = $("[data-catalog]"); if (!box) return;
-    /* embed-only preserved: non-embed works hidden until CMS embed */
-    var works = worksAll.filter(function (w) { return !!embedUrl(w.video); });
-    setlist.works = works;
-    var cats = categories(), prods = producers();
-    renderFilters(cats, prods, works);
-    var label = $("#worksCollectionsLabel");
-    if (label && cats.length) {
-      label.textContent = "01–" + ("0" + cats.length).slice(-2) + " / COLLECTIONS";
-    }
-    var visible = works.filter(function (w) {
-      if (filters.service && String(w.catId) !== filters.service) return false;
-      if (filters.creator && !w.credits.some(function (c) { return String(c.id) === filters.creator; })) return false;
-      return true;
-    });
-    setlist.visible = visible;
-    var emptyBox = $("#portfolioProducerEmpty");
-    if (emptyBox) {
-      var showEmpty = !visible.length && (filters.service || filters.creator);
-      emptyBox.hidden = !showEmpty;
-      if (showEmpty) {
-        var who = prods.filter(function (p) { return String(p.id) === filters.creator; })[0];
-        $("#portfolioProducerEmptyTitle").textContent = who ? "No works credited to " + who.name + " yet." : "No works match this filter yet.";
-        $("#portfolioProducerEmptyText").textContent = "Credits will appear here as new works are released.";
-      }
-    }
-    var stageWrap = $(".setlist-stage-wrap");
-    /* A playing stage is persistent across filtering, even when the
-       filter excludes the playing track or matches nothing: the
-       iframe node/src are never touched by a filter re-render.
-       Only explicit stop / row click / arrow switch ends playback. */
-    var playingWork = setlist.playingId ? workById(setlist.playingId) : null;
-    if (!works.length || !visible.length) {
-      if (!playingWork) {
-        stopPlayer();
-        setlist.activeId = "";
-        if (stageWrap) stageWrap.hidden = true;
-      } else if (stageWrap) stageWrap.hidden = false;
-      box.innerHTML = !works.length
-        ? '<p class="wempty">The catalogue is being updated. Check back soon, or <a href="#commission-request" data-drawer-open>commission the first frame</a>.</p>'
-        : '<p class="wempty">No works match this filter yet.</p>';
-      if (playingWork) activate(playingWork, true);
-      observeSpy(box);
-      return;
-    }
-    if (stageWrap) stageWrap.hidden = false;
-    var n = 0, chapters = [];
-    function chapter(title, note, num, inCat, key) {
-      if (!inCat.length) return;
-      chapters.push('<section class="setlist-chapter" data-flip-key="group:' + esc(key) + '">' +
-        '<h3 class="setlist-chapter-title"><span class="setlist-chapter-no">' + num + "</span> " +
-        esc(title) + "</h3>" +
-        '<p class="setlist-chapter-note">' +
-        esc([note, inCat.length + (inCat.length > 1 ? " tracks" : " track")]
-          .filter(Boolean).join(" · ").toUpperCase()) + "</p>" +
-        inCat.map(function (w) { return trackRow(w, ++n); }).join("") + "</section>");
-    }
-    cats.forEach(function (cat, i) {
-      chapter(cat.name, CHAPTER_NOTES[cat.name.toLowerCase()] || "",
-        ("0" + (i + 1)).slice(-2),
-        visible.filter(function (w) { return String(w.catId) === String(cat.id); }), cat.id);
-    });
-    var known = {}; cats.forEach(function (c) { known[String(c.id)] = true; });
-    chapter("More Works", "", "✦",
-      visible.filter(function (w) { return !known[String(w.catId)]; }), "more");
-    box.innerHTML = chapters.join("");
-    /* active: a playing track always keeps the stage (visible or
-       filtered out); otherwise keep current if still visible, else
-       featured, else first. */
-    var keep = visible.filter(function (w) { return String(w.id) === setlist.activeId; })[0];
-    var next = playingWork || keep ||
-      visible.filter(function (w) { return w.featured; })[0] || visible[0];
-    activate(next, true);
-    observeSpy(box);
+  function renderCatalog(works) {
+    bindLibrary();
+    lib.works = works || [];
+    normalizeLib();
+    renderCats(false);
+    renderProducers(false);
+    renderList("none");
+    maybeEnter();
   }
   function applyHashFilters() {
     var raw = (location.hash || "").slice(1);
     var q = raw.indexOf("?");
     var params = new URLSearchParams(q >= 0 ? raw.slice(q + 1) : "");
-    filters.service = params.get("service") || "";
-    filters.creator = params.get("creator") || "";
+    lib.cat = params.get("service") || "";
+    lib.producer = params.get("creator") || "";
   }
   window.perivelleApplyProducerFilter = function () {
     applyHashFilters();
@@ -763,49 +684,12 @@
   };
   function applyFilters() {
     var params = new URLSearchParams();
-    if (filters.service) params.set("service", filters.service);
-    if (filters.creator) params.set("creator", filters.creator);
+    if (lib.cat) params.set("service", lib.cat);
+    if (lib.producer) params.set("creator", lib.producer);
     history.pushState(null, "", "#portfolio" +
       (params.toString() ? "?" + params.toString() : ""));
-    renderCatalog(unifiedWorks(), true);
+    switchList();
   }
-  document.addEventListener("click", function (e) {
-    var closest = function (sel) {
-      return e.target.closest ? e.target.closest(sel) : null;
-    };
-    if (closest("[data-filter-show],[data-filter-close]")) {
-      setFilterSheet(false);
-      return;
-    }
-    if (closest("[data-filter-reset]")) {
-      filters.service = ""; filters.creator = "";
-      applyFilters();
-      return;
-    }
-    var removeChip = closest("[data-clear-filter]");
-    if (removeChip) {
-      if (removeChip.dataset.clearFilter === "service") filters.service = "";
-      if (removeChip.dataset.clearFilter === "creator") filters.creator = "";
-      applyFilters();
-      var btn = $("#worksFilterBtn");
-      if (btn) btn.focus({ preventScroll: true });
-      return;
-    }
-    if (closest("[data-clear-filters]") || closest("#worksClearFilters")) {
-      filters.service = ""; filters.creator = "";
-      applyFilters();
-      var filterBtn = $("#worksFilterBtn");
-      if (filterBtn && !filterSheet.open) {
-        filterBtn.focus({ preventScroll: true });
-      }
-      return;
-    }
-    var chip = closest("[data-filter-service],[data-filter-creator]");
-    if (!chip) return;
-    if (chip.hasAttribute("data-filter-service")) filters.service = chip.dataset.filterService;
-    if (chip.hasAttribute("data-filter-creator")) filters.creator = chip.dataset.filterCreator;
-    applyFilters();
-  });
 
   /* ---------- services cards decoration (CMS cards from public-cms.js) ----------
      Revision batch item 8 (owner 2026-12-14: Services tab must look
