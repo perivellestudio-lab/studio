@@ -48,8 +48,8 @@
         { key: "category_id", label: "Category", type: "relation", relation: "categories", relationKey: "category_id", relationLabel: r => r.name, nullable: true, emptyLabel: "Uncategorized" },
         { key: "description", label: "Description", type: "textarea", wide: true },
         { key: "cover_image_url", label: "Cover image URL", type: "upload", uploadCategory: "portfolio" },
-        { key: "video_url", label: "Video URL", type: "url" },
-        { key: "audio_url", label: "Audio / MP3 URL", type: "audio" },
+        { key: "video_url", label: "Legacy video link", type: "url" },
+        { key: "audio_url", label: "MP3 preview URL", type: "audio" },
         { key: "visibility", label: "Visibility", type: "select", options: [["draft","Draft"],["published","Published"],["archived","Archived"]], default: "draft" },
         { key: "is_featured", label: "Featured work", type: "boolean", default: false },
         { key: "display_order", label: "Display order", type: "number", integer: true, default: 0 },
@@ -215,7 +215,44 @@
     // Record IDs/keys, but never relation keys (parent service, work, producer…)
     return def.keys.includes(field.key) && field.type !== "relation";
   }
+  // Works editor (Works v4): MP3 preview + cover are the main flow.
+  // video_url is Legacy read-only: an old value stays visible and is
+  // saved back unchanged (serializeEditor guard), but it cannot be
+  // added or edited here. Upload dropdown + small dropzone feed
+  // audio_url / cover_image_url through the existing upload flow.
+  function worksFieldsHtml(def, values, editing) {
+    const byKey = key => def.fields.find(field => field.key === key);
+    const render = field => renderField(field, values?.[field.key], editing, "", def);
+    let html = ["title", "category_id", "description"].map(key => render(byKey(key))).join("");
+    const audioVal = values?.audio_url ?? "";
+    const coverVal = values?.cover_image_url ?? "";
+    const videoVal = values?.video_url ?? "";
+    html += `<div class="cms-field cms-field-wide cms-works-upload">
+      <span>MP3 preview &amp; cover</span>
+      <p class="cms-works-guide">Empty categories are hidden on Works. A work without an MP3 preview shows “No audio yet”. Published BGM works and published Freebies play in the bottom player pool (automatic shuffle).</p>
+      <div class="cms-works-upload-row">
+        <details class="cms-upload-menu"><summary>Upload</summary><div class="cms-upload-menu-list">
+          <label class="cms-upload-trigger">Upload MP3 preview <input type="file" accept=".mp3,audio/mpeg" data-cms-upload="audio_url" data-upload-kind="audio"></label>
+          <label class="cms-upload-trigger">Upload cover <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" data-cms-upload="cover_image_url" data-upload-category="portfolio"></label>
+        </div></details>
+        <div class="cms-works-dropzone" data-works-dropzone><strong>Drop MP3 or cover image here</strong><small>MP3 preview max 15 MB · Cover max 10 MB</small></div>
+      </div>
+      <label class="cms-works-url"><span>MP3 preview URL</span><input type="url" data-cms-field="audio_url" value="${escapeHtml(audioVal)}" placeholder="https://…"><small class="cms-field-hint" data-upload-status="audio_url">MP3 only · max 15 MB</small></label>
+      <label class="cms-works-url"><span>Cover image URL</span><input type="url" data-cms-field="cover_image_url" value="${escapeHtml(coverVal)}" placeholder="https://…"><small class="cms-field-hint" data-upload-status="cover_image_url">JPG, PNG, WebP or AVIF · max 10 MB</small></label>
+    </div>`;
+    html += ["visibility", "is_featured", "metadata"].map(key => render(byKey(key))).join("");
+    html += `<details class="cms-advanced cms-legacy"><summary>Legacy — old video link (read-only)</summary><div class="cms-legacy-body">`
+      + (String(videoVal).trim()
+        ? `<label class="cms-field"><span>Legacy video link</span><input type="url" data-cms-field="video_url" value="${escapeHtml(videoVal)}" readonly></label><small class="cms-field-hint">Kept from before and saved as-is. It cannot be changed here; new works use an MP3 preview and cover.</small>`
+        : `<p class="cms-legacy-empty">No old video link on this work. New works use an MP3 preview and cover.</p>`)
+      + `</div></details>`;
+    const advanced = def.fields.filter(field => isAdvancedField(def, field));
+    html += `<details class="cms-advanced"><summary>Advanced — ID, order &amp; technical fields</summary>`
+      + `<div class="cms-editor-fields cms-advanced-fields">${advanced.map(render).join("")}</div></details>`;
+    return html;
+  }
   function fieldsHtml(def, values, editing, idPrefix = "") {
+    if (def.id === "works" && !idPrefix) return worksFieldsHtml(def, values, editing);
     const basic = def.fields.filter(field => !isAdvancedField(def, field));
     const advanced = def.fields.filter(field => isAdvancedField(def, field));
     const render = field => renderField(field, values?.[field.key], editing, idPrefix, def);
@@ -387,6 +424,23 @@
     });
   }
 
+  let poolWorkIdSet = new Set();
+  function recordChips(record) {
+    const chips = [];
+    if (state.resource === "works") {
+      if (!String(record.audio_url || "").trim()) chips.push(["No audio yet", "warn"]);
+      if (!String(record.cover_image_url || "").trim()) chips.push(["No cover", "warn"]);
+      if (String(record.video_url || "").trim()) chips.push(["Legacy video link", "legacy"]);
+      if (poolWorkIdSet.has(record.work_id)) chips.push(["In pool", "pool"]);
+    } else if (state.resource === "categories") {
+      const hasPublished = (state.data.works || []).some(w =>
+        w.category_id === record.category_id && w.visibility === "published");
+      if (!hasPublished) chips.push(["Empty — hidden on Works", "warn"]);
+    }
+    if (!chips.length) return "";
+    return '<span class="cms-chips">' + chips.map(([label, tone]) =>
+      '<span class="cms-chip" data-tone="' + tone + '">' + escapeHtml(label) + "</span>").join("") + "</span>";
+  }
   function recordSummary(record, def, index) {
     const title = def.title(record);
     const subtitle = def.subtitle(record) || def.keys.map(key => record[key]).join(" · ");
@@ -397,7 +451,7 @@
     return `<div class="cms-record-wrap" data-cms-record-index="${index}">
       <article class="cms-record">
       <div class="cms-record-copy">
-        <div class="cms-record-topline"><strong>${escapeHtml(title)}</strong><span class="cms-status" data-status="${escapeHtml(String(status).toLowerCase().replace(/[^a-z]+/g, "-"))}">${escapeHtml(badge)}</span></div>
+        <div class="cms-record-topline"><strong>${escapeHtml(title)}</strong><span class="cms-status" data-status="${escapeHtml(String(status).toLowerCase().replace(/[^a-z]+/g, "-"))}">${escapeHtml(badge)}</span>${recordChips(record)}</div>
         <p>${escapeHtml(subtitle)}</p>
         <small>${escapeHtml(keyLabel)}</small>
       </div>
@@ -446,6 +500,10 @@
       return !search || JSON.stringify(record).toLowerCase().includes(search);
     });
     returnEditorToHost();
+    poolWorkIdSet = new Set(typeof window.pvComputePool === "function"
+      ? window.pvComputePool(state.data.works || [], state.data.categories || [],
+          window.__pvFreebiesSaved || []).poolWorkIds
+      : []);
     renderResources();
     $("#cmsCollectionTitle").textContent = def.label;
     $("#cmsCollectionMeta").textContent = search ? "Showing " + visible.length + " of " + records.length + " records" : records.length + (records.length === 1 ? " record" : " records");
@@ -519,8 +577,8 @@
     if (field.type === "audio") {
       return `<div class="cms-field cms-upload-field${wide}"><label for="${id}">${escapeHtml(field.label)}</label>
         <input id="${id}" type="url" data-cms-field="${field.key}" value="${escapeHtml(val)}" placeholder="https://…">
-        <label class="cms-upload-trigger">Upload MP3 <input type="file" accept=".mp3,audio/mpeg" data-cms-upload="${field.key}" data-upload-kind="audio"></label>
-        <small class="cms-field-hint" data-upload-status="${field.key}">Works preview MP3 · Supabase Storage · max 15 MB</small>${hint}</div>`;
+        <label class="cms-upload-trigger">Upload MP3 preview <input type="file" accept=".mp3,audio/mpeg" data-cms-upload="${field.key}" data-upload-kind="audio"></label>
+        <small class="cms-field-hint" data-upload-status="${field.key}">MP3 only · max 15 MB</small>${hint}</div>`;
     }
     const inputType = field.type === "number" ? "number" : field.type === "url" ? "url" : field.type === "date" ? "date" : "text";
     const extras = field.type === "number" ? `step="${field.integer ? "1" : "0.01"}" min="0"` : "";
@@ -1276,6 +1334,11 @@
         if (node && !node.disabled) payload[key] = node.value.trim();
       }
     }
+    // Legacy video link is read-only: saving a work must never clear
+    // or change the old video_url, whatever the editor rendered.
+    if (def.id === "works" && state.editing) {
+      payload.video_url = state.editing.video_url ?? "";
+    }
     return payload;
   }
 
@@ -1511,17 +1574,12 @@
     if (saveButton) saveButton.textContent = "Save record";
     $("#cmsRefresh").addEventListener("click", loadData);
     $("#cmsSearch").addEventListener("input", renderRecords);
-    $("#cmsEditor").addEventListener("change", async event => {
-      const input = event.target.closest("[data-cms-upload]");
-      const file = input?.files?.[0];
-      if (!file) return;
-      const key = input.dataset.cmsUpload;
-      const isAudio = input.dataset.uploadKind === "audio";
-      const scope = input.closest("[data-related-form]") || $("#cmsEditorFields");
+    // One upload path for the Upload dropdown and the Works dropzone:
+    // MP3 preview (max 15 MB, works-preview) or cover image (max 10 MB).
+    async function handleCmsUpload(file, key, isAudio, category, scope) {
       const status = $("[data-upload-status='" + key + "']", scope);
       const field = $("[data-cms-field='" + key + "']", scope);
-      input.disabled = true;
-      if (status) status.textContent = isAudio ? "Uploading MP3…" : "Uploading image…";
+      if (status) status.textContent = isAudio ? "Uploading MP3 preview…" : "Uploading cover…";
       try {
         let url;
         if (isAudio) {
@@ -1529,17 +1587,54 @@
           url = await window.uploadAdminAudio(file, "works-preview");
         } else {
           if (typeof window.uploadAdminImage !== "function") throw new Error("Image upload is unavailable. Reload the admin dashboard.");
-          url = await window.uploadAdminImage(file, input.dataset.uploadCategory);
+          url = await window.uploadAdminImage(file, category);
         }
         if (field) field.value = url;
-        if (status) status.textContent = "Uploaded, not live yet — save this record/page";
+        if (status) status.textContent = "Uploaded, not live yet — save this record";
         refreshDirty();
       } catch (error) {
         if (status) status.textContent = error.message;
         setNotice(error.message, "error");
+      }
+    }
+    $("#cmsEditor").addEventListener("change", async event => {
+      const input = event.target.closest("[data-cms-upload]");
+      const file = input?.files?.[0];
+      if (!file) return;
+      const scope = input.closest("[data-related-form]") || $("#cmsEditorFields");
+      input.disabled = true;
+      try {
+        await handleCmsUpload(file, input.dataset.cmsUpload,
+          input.dataset.uploadKind === "audio", input.dataset.uploadCategory, scope);
       } finally {
         input.disabled = false;
         input.value = "";
+      }
+    });
+    $("#cmsEditor").addEventListener("dragover", event => {
+      const drop = event.target.closest("[data-works-dropzone]");
+      if (!drop) return;
+      event.preventDefault();
+      drop.classList.add("is-dragover");
+    });
+    $("#cmsEditor").addEventListener("dragleave", event => {
+      const drop = event.target.closest("[data-works-dropzone]");
+      if (drop && !drop.contains(event.relatedTarget)) drop.classList.remove("is-dragover");
+    });
+    $("#cmsEditor").addEventListener("drop", event => {
+      const drop = event.target.closest("[data-works-dropzone]");
+      if (!drop) return;
+      event.preventDefault();
+      drop.classList.remove("is-dragover");
+      const file = event.dataTransfer?.files?.[0];
+      if (!file) return;
+      const scope = $("#cmsEditorFields");
+      if (/\.mp3$/i.test(file.name) || file.type === "audio/mpeg") {
+        handleCmsUpload(file, "audio_url", true, null, scope);
+      } else if (/^image\/(jpeg|png|webp|avif)$/i.test(file.type)) {
+        handleCmsUpload(file, "cover_image_url", false, "portfolio", scope);
+      } else {
+        setNotice("Drop an MP3 preview (max 15 MB) or a cover image (JPG, PNG, WebP or AVIF, max 10 MB).", "error");
       }
     });
   }
