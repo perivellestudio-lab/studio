@@ -371,6 +371,7 @@
   /* ---------- player (live dock behaviour, Alt 4 bar) ---------- */
   var dock = $("#pvAudioDock"), audio = $("#pvAudioElement");
   var pTitle = $("#pvAudioTitle"), pArtist = $("#pvAudioArtist"), pCover = $("#pvAudioCover");
+  var pCoverWrap = $("#pvAudioCoverWrap"), pFox = $("#pvAudioFox"), pAvatar = $("#pvAudioAvatar");
   var pPlay = $("#pvAudioPlay"), pPrev = $("#pvAudioPrevious"), pNext = $("#pvAudioNext");
   var pSeek = $("#pvAudioSeek"), pTime = $("#pvAudioTime"), pEmpty = $("#pvAudioEmpty");
   /* Bottom player = shuffled playlist of every BGM uploaded in the
@@ -399,6 +400,64 @@
     if (!Number.isFinite(s) || s < 0) s = 0;
     return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
   }
+  /* floating player cover (owner 2026-12-21 14:39 WIB, batch with
+     Works placeholder C): real cover wins unchanged; no cover or a
+     broken cover image shows the fox-line + stardust placeholder
+     seeded per track, never a broken icon. Display only — pool
+     membership, shuffle, and playback logic are untouched. Only
+     seeded numbers enter the SVG; title/artist go through
+     textContent, so CMS escaping is unaffected. */
+  var brokenDockCovers = {};
+  function dockFoxSvg(seedKey) {
+    var h = 0, str = String(seedKey || "perivelle");
+    for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+    var seed = (h * 997 + 13) >>> 0;
+    var rnd = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    var stars = "";
+    for (var j = 0; j < 7; j++) {
+      stars += '<circle cx="' + (8 + rnd() * 84).toFixed(1) + '" cy="' + (8 + rnd() * 40).toFixed(1) +
+        '" r="' + (0.9 + rnd() * 1.3).toFixed(1) + '" fill="currentColor" opacity="' +
+        (0.35 + rnd() * 0.5).toFixed(2) + '"/>';
+    }
+    return '<svg class="p-fox-svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false">' + stars +
+      '<g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">' +
+      '<path d="M26 30 L34 58 L50 76 L66 58 L74 30 L58 42 L42 42 Z"/>' +
+      '<path d="M34 58 L50 66 L66 58" opacity=".55"/></g>' +
+      '<circle cx="41" cy="54" r="2.4" fill="currentColor"/>' +
+      '<circle cx="59" cy="54" r="2.4" fill="currentColor"/>' +
+      '<circle cx="50" cy="70" r="2" fill="currentColor" opacity=".8"/></svg>';
+  }
+  function setDockCover(track) {
+    if (pFox) pFox.innerHTML = dockFoxSvg(track ? track.title + "|" + track.src : "perivelle");
+    var usable = !!(track && track.cover && !brokenDockCovers[track.cover]);
+    if (pCoverWrap) pCoverWrap.classList.toggle("is-placeholder", !usable);
+    if (!pCover) return;
+    if (usable) {
+      pCover.dataset.coverSrc = track.cover;
+      if (pCover.getAttribute("src") !== track.cover) pCover.src = track.cover;
+      pCover.hidden = false;
+    } else {
+      pCover.hidden = true;
+      pCover.removeAttribute("src");
+      delete pCover.dataset.coverSrc;
+    }
+  }
+  function setDockMeta(track) {
+    var artist = track && String(track.artist || "").trim() ? String(track.artist).trim() : "Perivelle Studio";
+    var category = track && String(track.category || "").trim() ? String(track.category).trim() : "";
+    pArtist.textContent = artist + (category ? " \u00b7 " + category : " \u00b7 ORIGINAL AUDIO");
+    if (pAvatar) {
+      var bare = artist.replace(/\s*\([^)]*\)\s*$/, "");
+      pAvatar.textContent = (bare.split(/\s+/).pop() || "p")[0].toLowerCase();
+    }
+  }
+  if (pCover) pCover.addEventListener("error", function () {
+    var src = pCover.dataset.coverSrc;
+    if (src) brokenDockCovers[src] = true;
+    pCover.hidden = true;
+    pCover.removeAttribute("src");
+    if (pCoverWrap) pCoverWrap.classList.add("is-placeholder");
+  });
   function syncPlayer() {
     var t = currentTrack(), playing = !audio.paused && !audio.ended;
     dock.classList.toggle("is-playing", playing);
@@ -538,8 +597,8 @@
     current = index;
     var t = currentTrack();
     pTitle.textContent = t.title;
-    pArtist.textContent = (t.artist || "Perivelle Studio") + " \u00b7 ORIGINAL AUDIO";
-    pCover.src = t.cover || window.__pvBrandIcon || "pfp.webp";
+    setDockMeta(t);
+    setDockCover(t);
     /* a single BGM loops; with a real queue, ended advances instead */
     audio.loop = t.pool === true && poolIndices().length === 1;
     if (audio.getAttribute("src") !== t.src) { audio.src = t.src; }
@@ -594,6 +653,7 @@
       seenSrc[src] = true; seenTitle[titleKey] = true;
       pool.push({
         title: title, artist: String(item.artist || "").trim(),
+        category: String(item.category || "").trim(),
         src: src, cover: safeHttps(item.cover), pool: true,
         normalizationGain: Number.isFinite(Number(item.normalizationGain)) ? Math.max(0.25, Math.min(2.5, Number(item.normalizationGain))) : 1
       });
@@ -611,8 +671,8 @@
       audio.pause(); audio.removeAttribute("src"); audio.load();
       dock.dataset.empty = "true";
       pTitle.textContent = "No BGM yet";
-      pArtist.textContent = "PERIVELLE STUDIO \u00b7 ORIGINAL AUDIO";
-      pCover.src = window.__pvBrandIcon || "pfp.webp";
+      setDockMeta(null);
+      setDockCover(null);
       pEmpty.textContent = "AUDIO SLOT \u00b7 No BGM uploaded yet";
       pEmpty.hidden = false;
       syncPlayer();
@@ -661,7 +721,7 @@
     var src = safeHttps(track.src);
     var idx = tracks.findIndex(function (t) { return t.src === src; });
     if (idx < 0) {
-      tracks.push({ title: String(track.title || "Perivelle audio"), artist: String(track.artist || "Perivelle Studio"), src: src, cover: safeHttps(track.cover), pool: false, normalizationGain: 1 });
+      tracks.push({ title: String(track.title || "Perivelle audio"), artist: String(track.artist || "Perivelle Studio"), category: String(track.category || "").trim(), src: src, cover: safeHttps(track.cover), pool: false, normalizationGain: 1 });
       idx = tracks.length - 1;
     }
     dock.dataset.empty = "false"; pEmpty.hidden = true;
@@ -715,6 +775,7 @@
     syncVolume(); saveVolume();
   });
   audio.addEventListener("play", function () {
+    dock.classList.remove("is-hidden"); /* a playing floating player is never left auto-hidden */
     setupAnalyser();
     if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(function () {});
     startLoop(); syncPlayer();

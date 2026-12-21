@@ -108,7 +108,7 @@
     if (btn) {
       e.preventDefault(); e.stopPropagation();
       if (window.perivellePlayTrack) {
-        window.perivellePlayTrack({ title: btn.dataset.title, artist: btn.dataset.artist || "Perivelle Studio", src: btn.dataset.src, cover: btn.dataset.cover || "" });
+        window.perivellePlayTrack({ title: btn.dataset.title, artist: btn.dataset.artist || "Perivelle Studio", src: btn.dataset.src, cover: btn.dataset.cover || "", category: btn.dataset.category || "" });
       }
       return;
     }
@@ -125,6 +125,7 @@
     if (!work.audio) return "";
     return '<button class="' + (cls || "pbtn") + '" type="button" data-play-btn data-src="' + esc(work.audio) +
       '" data-title="' + esc(work.title) + '" data-cover="' + esc(work.cover) +
+      '" data-category="' + esc(work.catName || "") + '" data-artist="' + esc(producerNames(work) || "Perivelle Studio") +
       '" aria-label="Play ' + esc(work.title) + '">▶</button>';
   }
   function creditLine(work) {
@@ -209,7 +210,7 @@
   var lib = { works: [], cat: "", producer: "", openId: "", playing: false,
     error: false, ended: false, openSrc: "", pendingSeek: null,
     entered: false, bound: false, switchTimer: 0, headPlayState: "",
-    durations: {}, probeFailed: {}, probeActive: false, indicatorPlaced: false,
+    durations: {}, probeFailed: {}, probeActive: false, indicatorPlaced: false, brokenCovers: {},
     peaks: {}, peaksTried: {}, peaksActive: false, peaksPending: null, audioCtx: null };
   function reducedMotion() {
     return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -247,12 +248,44 @@
     var h = catHue(name);
     return "linear-gradient(135deg,hsl(" + h + ",62%,46%),hsl(" + (h + 28) + ",70%,30%))";
   }
-  /* per-work cover gradient: category hue nudged by work id so tiles
-     in one category are siblings, not clones (fallback art only;
-     a real CMS cover image sits on top when present) */
-  function coverBg(work) {
-    var h = catHue(work.catName) + (hashStr(work.id) % 36) - 18;
-    return "linear-gradient(140deg,hsl(" + h + ",68%,52%),hsl(" + (h + 42) + ",72%,32%))";
+  /* cover placeholder direction C (owner 2026-12-21 14:38 WIB,
+     prototype works-cover-placeholder-prototype-20261221): thin
+     fox line SVG + soft stardust seeded per work on deep plum
+     (light: pale lavender, mauve ink — CSS vars), replacing the
+     bright pink-magenta gradient + big white note glyph the owner
+     called ugly in the Works tab. The fox sits UNDER a real CMS
+     cover image, so a real cover always wins unchanged and a
+     broken cover image falls back to the fox, never a broken
+     icon. Only seeded numbers are interpolated; no CMS text
+     enters the SVG, so escaping is unaffected. No external
+     asset, no aurora. */
+  function foxPlaceholderSvg(seedKey) {
+    var seed = (hashStr(seedKey) * 997 + 13) >>> 0;
+    var rnd = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    var stars = "";
+    for (var i = 0; i < 7; i++) {
+      stars += '<circle cx="' + (8 + rnd() * 84).toFixed(1) + '" cy="' + (8 + rnd() * 40).toFixed(1) +
+        '" r="' + (0.9 + rnd() * 1.3).toFixed(1) + '" fill="currentColor" opacity="' +
+        (0.35 + rnd() * 0.5).toFixed(2) + '"/>';
+    }
+    return '<svg class="wlib-fox" viewBox="0 0 100 100" aria-hidden="true" focusable="false">' + stars +
+      '<g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">' +
+      '<path d="M26 30 L34 58 L50 76 L66 58 L74 30 L58 42 L42 42 Z"/>' +
+      '<path d="M34 58 L50 66 L66 58" opacity=".55"/></g>' +
+      '<circle cx="41" cy="54" r="2.4" fill="currentColor"/>' +
+      '<circle cx="59" cy="54" r="2.4" fill="currentColor"/>' +
+      '<circle cx="50" cy="70" r="2" fill="currentColor" opacity=".8"/></svg>';
+  }
+  function coverUsable(work) {
+    return !!(work && work.cover && !lib.brokenCovers[work.cover]);
+  }
+  /* fox placeholder + (real cover image on top when usable) */
+  function coverArtHtml(work, lazy) {
+    return foxPlaceholderSvg(String(work.id) + "|" + work.title) +
+      (coverUsable(work)
+        ? '<img src="' + esc(work.cover) + '" data-cover-src="' + esc(work.cover) +
+          '" alt=""' + (lazy ? ' loading="lazy"' : "") + ">"
+        : "");
   }
   /* v4 glow wash colour per category (prototype v4 palette, mapped
      from the CMS category name; unknown categories fall to plum) */
@@ -477,9 +510,13 @@
     var title = $("#worksListTitle"), tile = $("#worksHeadTile"), count = $("#worksListCount");
     if (title) title.textContent = activeCat.name || "Works";
     if (tile) {
-      tile.style.background = feat ? coverBg(feat) : tileBg(activeCat.name);
+      tile.style.background = "";
       var art = $("#worksHeadArt");
-      if (art) art.innerHTML = "♪" + (feat && feat.cover ? '<img src="' + esc(feat.cover) + '" alt="">' : "");
+      if (art) {
+        art.classList.toggle("is-placeholder", !coverUsable(feat));
+        art.innerHTML = feat ? coverArtHtml(feat, false)
+          : foxPlaceholderSvg("category|" + activeCat.name);
+      }
     }
     var featEl = $("#worksHeadFeat");
     if (featEl) {
@@ -514,9 +551,9 @@
         (playable ? '<span class="wlib-num-hover" aria-hidden="true">' + (open && lib.playing && !lib.ended ? "❚❚" : "▶") + "</span>" : "") +
         "</span></td>" +
         '<td><div class="wlib-title-cell">' +
-        '<span class="wlib-cover" style="background:' + coverBg(w) + '" aria-hidden="true">' +
-        '<span class="wlib-cover-art">♪' +
-        (w.cover ? '<img src="' + esc(w.cover) + '" alt="" loading="lazy">' : "") + "</span></span>" +
+        '<span class="wlib-cover" aria-hidden="true">' +
+        '<span class="wlib-cover-art' + (coverUsable(w) ? "" : " is-placeholder") + '">' +
+        coverArtHtml(w, true) + "</span></span>" +
         '<span class="wlib-t-text"><span class="wlib-t-main">' + esc(w.title) + "</span>" +
         (w.featured ? ' <span class="wlib-feat">FEATURED</span>' : "") +
         '<span class="wlib-t-sub">' + avatarHtml(firstProducerName(w)) + "<span>" + esc(sub) + "</span>" +
@@ -632,9 +669,12 @@
       ? "Audio could not be loaded"
       : ([producerNames(w), w.catName].filter(Boolean).join(" · ") || "Works")) + "</span>";
     var tile = $("#worksBarTile");
-    tile.style.background = coverBg(w);
+    tile.style.background = "";
     var barArt = $("#worksBarArt");
-    if (barArt) barArt.innerHTML = "♪" + (w.cover ? '<img src="' + esc(w.cover) + '" alt="">' : "");
+    if (barArt) {
+      barArt.classList.toggle("is-placeholder", !coverUsable(w));
+      barArt.innerHTML = coverArtHtml(w, false);
+    }
     var inList = (list || visibleWorks()).some(function (x) { return String(x.id) === lib.openId; });
     $("#worksBarShow").style.display = inList ? "none" : "";
     bar.dataset.mode = "bar";
@@ -878,9 +918,17 @@
       else next = rows[rows.length - 1];
       if (next) { e.preventDefault(); next.focus(); }
     });
-    /* broken cover art falls back to the gradient tile, no broken icon */
+    /* broken cover image falls back to placeholder C (the fox
+       under it), never a broken icon; the URL is remembered for
+       the session so re-renders do not retry it */
     root.addEventListener("error", function (e) {
-      if (e.target && e.target.tagName === "IMG") e.target.remove();
+      if (e.target && e.target.tagName === "IMG") {
+        var src = e.target.getAttribute("data-cover-src");
+        if (src) lib.brokenCovers[src] = true;
+        var art = e.target.closest ? e.target.closest(".wlib-head-art,.wlib-cover-art,.wlib-bar-art") : null;
+        if (art) art.classList.add("is-placeholder");
+        e.target.remove();
+      }
     }, true);
     $("#worksBarPlay").addEventListener("click", function () {
       if (lib.openId) toggleWork(lib.openId);
@@ -1491,10 +1539,10 @@
          call it when we want play/resume/switch */
       if (!wasActive || audio.paused || typeof seekRatio === "number") {
         if (wasActive && !audio.paused && typeof seekRatio === "number") { /* seek only below */ }
-        else window.perivellePlayTrack({ title: item.title, artist: item.artist, src: item.previewUrl, cover: item.cover });
+        else window.perivellePlayTrack({ title: item.title, artist: item.artist, src: item.previewUrl, cover: item.cover, category: item.categoryLabel || "Freebies" });
       }
     } else {
-      window.perivellePlayTrack({ title: item.title, artist: item.artist, src: item.previewUrl, cover: item.cover });
+      window.perivellePlayTrack({ title: item.title, artist: item.artist, src: item.previewUrl, cover: item.cover, category: item.categoryLabel || "Freebies" });
     }
     if (window.perivelleOpenAudioPlayer) window.perivelleOpenAudioPlayer();
     if (!freebiesReduced() && dock && dock.animate) {
@@ -1870,14 +1918,16 @@
     var out = [];
     (works || []).forEach(function (w) {
       if (!w.audio || !isBgmWork(w)) return;
-      out.push({ title: w.title, artist: producerNames(w) || "Perivelle Studio", src: w.audio, cover: w.cover });
+      out.push({ title: w.title, artist: producerNames(w) || "Perivelle Studio", src: w.audio, cover: w.cover, category: w.catName || "BGM" });
     });
     arr(settings && settings.freebies).forEach(function (item) {
       if (!item || item.published !== true) return; /* all Freebies categories */
       var src = safeHttps(item.preview_url) || safeHttps(item.download_url);
       if (!src) return;
+      var freebieCats = { bgm: "BGM", "sound-alerts": "Sound Alerts", stinger: "Stinger" };
       out.push({ title: clean(item.title) || "Untitled", artist: clean(item.artist) || "Perivelle Studio",
-        src: src, cover: safeHttps(item.cover_url) });
+        src: src, cover: safeHttps(item.cover_url),
+        category: clean(item.categoryLabel) || freebieCats[clean(item.category)] || "Freebies" });
     });
     return out;
   }
