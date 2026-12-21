@@ -427,19 +427,48 @@
       '<circle cx="59" cy="54" r="2.4" fill="currentColor"/>' +
       '<circle cx="50" cy="70" r="2" fill="currentColor" opacity=".8"/></svg>';
   }
+  /* owner 2026-12-21 15:03 WIB: a visible cover <img> paints the
+     browser broken-image icon while pending/failing, before the
+     error handler runs. The dock cover therefore stays hidden +
+     opacity 0 until its load succeeds (fox placeholder clean
+     underneath); cached complete+naturalWidth settles it without
+     waiting for an event that may already have fired. */
+  function dockCoverLoaded() {
+    pCover.hidden = false;
+    pCover.classList.add("is-loaded");
+    if (pCoverWrap) pCoverWrap.classList.remove("is-placeholder");
+  }
+  function dockCoverBroken() {
+    var src = pCover.dataset.coverSrc;
+    if (src) brokenDockCovers[src] = true; /* session memory: no retry */
+    pCover.hidden = true;
+    pCover.classList.remove("is-loaded");
+    pCover.removeAttribute("src");
+    delete pCover.dataset.coverSrc;
+    if (pCoverWrap) pCoverWrap.classList.add("is-placeholder");
+  }
   function setDockCover(track) {
     if (pFox) pFox.innerHTML = dockFoxSvg(track ? track.title + "|" + track.src : "perivelle");
     var usable = !!(track && track.cover && !brokenDockCovers[track.cover]);
-    if (pCoverWrap) pCoverWrap.classList.toggle("is-placeholder", !usable);
     if (!pCover) return;
-    if (usable) {
-      pCover.dataset.coverSrc = track.cover;
-      if (pCover.getAttribute("src") !== track.cover) pCover.src = track.cover;
-      pCover.hidden = false;
-    } else {
+    if (!usable) {
       pCover.hidden = true;
+      pCover.classList.remove("is-loaded");
       pCover.removeAttribute("src");
       delete pCover.dataset.coverSrc;
+      if (pCoverWrap) pCoverWrap.classList.add("is-placeholder");
+      return;
+    }
+    var same = pCover.getAttribute("src") === track.cover;
+    pCover.dataset.coverSrc = track.cover;
+    if (same && pCover.complete && pCover.naturalWidth > 0) { dockCoverLoaded(); return; }
+    /* pending (or new) cover: fox only until load succeeds */
+    pCover.hidden = true;
+    pCover.classList.remove("is-loaded");
+    if (pCoverWrap) pCoverWrap.classList.add("is-placeholder");
+    if (!same) pCover.src = track.cover;
+    if (pCover.complete) { /* cached: no load/error event will follow */
+      if (pCover.naturalWidth > 0) dockCoverLoaded(); else dockCoverBroken();
     }
   }
   function setDockMeta(track) {
@@ -451,13 +480,17 @@
       pAvatar.textContent = (bare.split(/\s+/).pop() || "p")[0].toLowerCase();
     }
   }
-  if (pCover) pCover.addEventListener("error", function () {
-    var src = pCover.dataset.coverSrc;
-    if (src) brokenDockCovers[src] = true;
-    pCover.hidden = true;
-    pCover.removeAttribute("src");
-    if (pCoverWrap) pCoverWrap.classList.add("is-placeholder");
-  });
+  if (pCover) {
+    pCover.addEventListener("load", function () {
+      /* ignore a stale load for a cover no longer current */
+      if (pCover.getAttribute("src") !== pCover.dataset.coverSrc) return;
+      if (pCover.naturalWidth > 0) dockCoverLoaded(); else dockCoverBroken();
+    });
+    pCover.addEventListener("error", function () {
+      if (pCover.getAttribute("src") !== pCover.dataset.coverSrc) return;
+      dockCoverBroken();
+    });
+  }
   function syncPlayer() {
     var t = currentTrack(), playing = !audio.paused && !audio.ended;
     dock.classList.toggle("is-playing", playing);
