@@ -177,27 +177,40 @@
     if (next) next.addEventListener("click", function () { board.scrollBy({ left: step(), behavior: "smooth" }); });
   })();
 
-  /* ---------- Works library v3 motion (owner 2026-12-21) ----------
+  /* ---------- Works library v4 (owner 2026-12-21) ----------
      Spotify-like category library, audio-only, no stage panel:
      left lists only categories that have published works (empty
      categories stay hidden and appear automatically when their
      first work is published; if the active category empties, fall
-     back to All Works), right shows that category's tracklist and
-     nothing else. A work plays from its CMS audio_url — any HTTPS
-     link (owner 2026-12-21: full Supabase — MP3 preview file in
-     Supabase Storage via the existing admin upload, Supabase DB
-     stores only the link, no DB migration, no Cloudflare R2). A
-     published work without audio_url still shows, with no active
-     play control and no label pretending otherwise. Featured works
-     sort first and carry a FEATURED badge. The player bar node and
-     its <audio> live outside the re-rendered list, so switching
-     category/producer never resets playback. Exactly one audio
-     plays site-wide: starting Works pauses the shell dock, and the
-     dock starting (Selected Works / Freebies / ambience) pauses
-     Works. Home Selected Works and Freebies behaviour untouched. */
+     back to All Works), right shows the category header (featured
+     cover, title, count, play category) over that category's
+     tracklist, with a flat per-category glow wash (not aurora)
+     and a waveform per row. A work plays from its CMS audio_url —
+     any HTTPS link (owner 2026-12-21: full Supabase — MP3 preview
+     file in Supabase Storage via the existing admin upload, max
+     15 MB, Supabase DB stores only the link, no DB migration, no
+     Cloudflare R2). A published work without audio_url still
+     shows, with a "No audio yet" chip and no active play control.
+     Featured works sort first and carry a FEATURED badge. The
+     player bar node and its <audio> live outside the re-rendered
+     list, so switching category/producer never resets playback.
+     Exactly one audio plays site-wide: starting Works pauses the
+     shell dock, and the dock starting (Selected Works / Freebies
+     / ambience) pauses Works. Home Selected Works and Freebies
+     behaviour untouched.
+     Waveform honesty: bars are a seeded motif (labelled as such
+     in the tooltip) until real peaks are decoded from the audio
+     itself. Peaks decode is deliberately bounded so it cannot
+     burn Supabase egress for every row: it runs only for a work
+     the visitor actually plays, one decode at a time, at most
+     one probe per work+audio_url per session (failure/stall/CORS
+     marks it tried, never retried on re-render), 10s abort
+     timeout, files over the 15 MB preview cap are not decoded. */
   var lib = { works: [], cat: "", producer: "", openId: "", playing: false,
-    error: false, entered: false, bound: false, switchTimer: 0,
-    durations: {}, probeFailed: {}, probeActive: false, indicatorPlaced: false };
+    error: false, ended: false, openSrc: "", pendingSeek: null,
+    entered: false, bound: false, switchTimer: 0, headPlayState: "",
+    durations: {}, probeFailed: {}, probeActive: false, indicatorPlaced: false,
+    peaks: {}, peaksTried: {}, peaksActive: false, peaksPending: null, audioCtx: null };
   function reducedMotion() {
     return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
@@ -222,13 +235,81 @@
     var d = lib.durations[String(work.id)];
     return Number.isFinite(d) && d > 0 ? fmtTime(d) : "—";
   }
+  function hashStr(v) {
+    var h = 0, s = String(v == null ? "" : v);
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return h;
+  }
   /* deterministic plum/pink-family tile gradient per category name;
      hue is numeric only, so the inline style carries no CMS text */
+  function catHue(name) { return 255 + (hashStr(name || "Works") % 95); } /* violet -> magenta band */
   function tileBg(name) {
-    var h = 0, s = String(name || "Works");
-    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
-    h = 255 + (h % 95); /* violet -> magenta band, Perivelle palette */
+    var h = catHue(name);
     return "linear-gradient(135deg,hsl(" + h + ",62%,46%),hsl(" + (h + 28) + ",70%,30%))";
+  }
+  /* per-work cover gradient: category hue nudged by work id so tiles
+     in one category are siblings, not clones (fallback art only;
+     a real CMS cover image sits on top when present) */
+  function coverBg(work) {
+    var h = catHue(work.catName) + (hashStr(work.id) % 36) - 18;
+    return "linear-gradient(140deg,hsl(" + h + ",68%,52%),hsl(" + (h + 42) + ",72%,32%))";
+  }
+  /* v4 glow wash colour per category (prototype v4 palette, mapped
+     from the CMS category name; unknown categories fall to plum) */
+  function glowFor(name, isAll) {
+    if (isAll) return "#86198f";
+    var n = clean(name).toLowerCase();
+    if (/bundle/.test(n)) return "#9333ea";
+    if (/alert/.test(n)) return "#ec4899";
+    if (/stinger/.test(n)) return "#d97706";
+    if (/cover/.test(n)) return "#db2777";
+    if (/lore/.test(n)) return "#a78bfa";
+    if (/podcast/.test(n)) return "#2fbf8f";
+    if (/og|original|song/.test(n)) return "#6366f1";
+    if (/bgm|background/.test(n)) return "#7c3aed";
+    return "#86198f";
+  }
+  /* producer initial avatar; empty producer name falls back to a
+     plain note mark, never an invented credit */
+  function firstProducerName(work) {
+    var c = work.credits.filter(function (x) { return clean(x.name); })[0];
+    return c ? clean(c.name) : "";
+  }
+  function avatarHtml(name) {
+    var n = clean(name);
+    var bare = n.replace(/\s*\([^)]*\)\s*$/, "");
+    var initial = bare ? (bare.split(/\s+/).pop() || "?")[0].toUpperCase() : "♪";
+    var h = 270 + (hashStr(n || "perivelle") % 80);
+    return '<span class="wlib-avatar" style="background:linear-gradient(135deg,hsl(' + h +
+      ',62%,50%),hsl(' + (h + 36) + ',68%,34%))" aria-hidden="true">' + esc(initial) + "</span>";
+  }
+  /* waveform bars: real decoded peaks when this session has them
+     for this exact audio_url, otherwise a deterministic seeded
+     motif. The tooltip + data-wave-src say which; motif bars are
+     never presented as real peaks. */
+  var WAVE_BARS = 30;
+  function motifHeights(id) {
+    var seed = (hashStr(id) * 997 + 13) >>> 0;
+    var rnd = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    var out = [];
+    for (var i = 0; i < WAVE_BARS; i++) {
+      var env = 0.45 + 0.55 * Math.sin(Math.PI * (i + 1) / (WAVE_BARS + 1));
+      out.push(Math.round(22 + 78 * env * (0.35 + 0.65 * rnd())));
+    }
+    return out;
+  }
+  function waveHtml(work, open, ratio) {
+    var real = lib.peaks[String(work.id)];
+    var hasPeaks = !!(real && real.src === work.audio && work.audio);
+    var heights = hasPeaks ? real.heights : motifHeights(work.id);
+    var title = !work.audio ? "Waveform motif"
+      : hasPeaks ? "Waveform — click to seek" : "Waveform motif — click to seek";
+    return '<span class="wlib-wave" data-wave-id="' + esc(work.id) + '" data-wave-src="' +
+      (hasPeaks ? "peaks" : "motif") + '" aria-hidden="true" title="' + esc(title) + '">' +
+      heights.map(function (h, bi) {
+        return '<i style="height:' + h + '%"' +
+          (open && bi < ratio * WAVE_BARS ? ' class="played"' : "") + "></i>";
+      }).join("") + "</span>";
   }
   /* Re-rendering via innerHTML destroys the focused element; capture
      its key first and refocus the equivalent after. No-op when focus
@@ -273,7 +354,7 @@
   function normalizeLib() {
     if (lib.cat && !lib.works.some(function (w) { return String(w.catId) === lib.cat; })) lib.cat = "";
     if (lib.producer && !libProducers().some(function (p) { return String(p.id) === lib.producer; })) lib.producer = "";
-    if (lib.openId && !workById(lib.openId)) closePlayer(false);
+    if (lib.openId && !workById(lib.openId)) closePlayer(true);
   }
   function visibleWorks() {
     return lib.works.filter(function (w) {
@@ -355,7 +436,7 @@
         (enter ? ' style="--d:' + stagger(i, 40, 160) + '"' : "") + ">" + esc(name) + "</button>";
     };
     box.innerHTML = chip("", "All producers", 0) + " " + prods.map(function (p, i) {
-      return chip(String(p.id), p.name, i + 1);
+      return chip(String(p.id), clean(p.name) || "Unnamed producer", i + 1);
     }).join(" ");
     restore();
   }
@@ -385,40 +466,64 @@
     var cats = libCategories();
     var activeCat = cats.filter(function (c) { return c.id === lib.cat; })[0] || cats[0];
     var list = visibleWorks();
+    /* v4 header + glow follow the selected category; the header
+       cover is the category's featured work (else its first work),
+       ignoring the producer filter, like the prototype */
+    var main = $("#worksMain");
+    if (main) main.style.setProperty("--wlib-glow", glowFor(activeCat.name, !lib.cat));
+    var inCat = lib.works.filter(function (w) { return !lib.cat || String(w.catId) === lib.cat; })
+      .slice().sort(function (a, b) { return (b.featured ? 1 : 0) - (a.featured ? 1 : 0); });
+    var feat = inCat[0] || null;
     var title = $("#worksListTitle"), tile = $("#worksHeadTile"), count = $("#worksListCount");
-    if (title) title.textContent = activeCat.name;
-    if (tile) { tile.textContent = (activeCat.name || "W")[0]; tile.style.background = tileBg(activeCat.name); }
+    if (title) title.textContent = activeCat.name || "Works";
+    if (tile) {
+      tile.style.background = feat ? coverBg(feat) : tileBg(activeCat.name);
+      var art = $("#worksHeadArt");
+      if (art) art.innerHTML = "♪" + (feat && feat.cover ? '<img src="' + esc(feat.cover) + '" alt="">' : "");
+    }
+    var featEl = $("#worksHeadFeat");
+    if (featEl) {
+      featEl.innerHTML = feat
+        ? esc(feat.featured ? "Featured: " : "Cover: ") + "<strong>" + esc(feat.title) + "</strong>" +
+          (producerNames(feat) ? " · " + esc(producerNames(feat)) : "")
+        : "No works yet";
+    }
     if (count) {
       var prod = libProducers().filter(function (p) { return String(p.id) === lib.producer; })[0];
       count.textContent = list.length + " of " + lib.works.length +
         (lib.works.length === 1 ? " work" : " works") + (prod ? " · " + prod.name : "");
     }
+    var audioEl = libAudio();
+    var openRatio = lib.ended ? 1
+      : (audioEl && Number.isFinite(audioEl.duration) && audioEl.duration > 0
+        ? Math.min(1, (audioEl.currentTime || 0) / audioEl.duration) : 0);
     rowsBox.innerHTML = list.map(function (w, i) {
       var open = String(w.id) === lib.openId;
       var playable = !!w.audio;
       var names = producerNames(w);
       var sub = [w.catName, names].filter(Boolean).join(" · ");
-      var base = open ? (lib.playing
+      var base = open && !lib.ended ? (lib.playing
         ? '<span class="wlib-row-eq" aria-hidden="true"><i></i><i></i><i></i></span>' : "❚❚") : String(i + 1);
       return '<tr data-work-id="' + esc(w.id) + '" data-playable="' + String(playable) + '"' +
         (playable ? ' tabindex="0" role="button" aria-label="' +
-          esc((open && lib.playing ? "Pause " : "Play ") + w.title + ", " + w.catName) + '"' : "") +
+          esc((open && lib.playing && !lib.ended ? "Pause " : "Play ") + w.title + ", " + w.catName) + '"' : "") +
         (open ? ' aria-current="true"' : "") +
         ' class="' + (open ? "active" : "") + (animate ? (mode === "enter" ? " row-enter" : " row-switch") : "") + '"' +
         (animate ? ' style="--d:' + stagger(i, mode === "enter" ? 42 : 30, mode === "enter" ? 336 : 150) + '"' : "") + ">" +
         '<td class="wlib-num"><span class="wlib-num-inner"><span class="wlib-num-base">' + base + "</span>" +
-        (playable ? '<span class="wlib-num-hover" aria-hidden="true">' + (open && lib.playing ? "❚❚" : "▶") + "</span>" : "") +
+        (playable ? '<span class="wlib-num-hover" aria-hidden="true">' + (open && lib.playing && !lib.ended ? "❚❚" : "▶") + "</span>" : "") +
         "</span></td>" +
         '<td><div class="wlib-title-cell">' +
-        '<span class="wlib-cover" style="background:' + tileBg(w.catName) + '" aria-hidden="true">' +
-        '<span class="wlib-cover-inner">♪</span>' +
-        (w.cover ? '<img src="' + esc(w.cover) + '" alt="" loading="lazy">' : "") + "</span>" +
-        '<span><span class="wlib-t-main">' + esc(w.title) + "</span>" +
+        '<span class="wlib-cover" style="background:' + coverBg(w) + '" aria-hidden="true">' +
+        '<span class="wlib-cover-art">♪' +
+        (w.cover ? '<img src="' + esc(w.cover) + '" alt="" loading="lazy">' : "") + "</span></span>" +
+        '<span class="wlib-t-text"><span class="wlib-t-main">' + esc(w.title) + "</span>" +
         (w.featured ? ' <span class="wlib-feat">FEATURED</span>' : "") +
-        '<span class="wlib-t-sub">' + esc(sub) + "</span>" +
-        (w.desc ? '<span class="wlib-t-sub">' + esc(w.desc) + "</span>" : "") +
-        "</span></div></td>" +
-        '<td class="wlib-cat-col">' + esc(w.catName) + "</td>" +
+        '<span class="wlib-t-sub">' + avatarHtml(firstProducerName(w)) + "<span>" + esc(sub) + "</span>" +
+        (playable ? "" : ' <span class="wlib-noaudio-chip">No audio yet</span>') + "</span>" +
+        (w.desc ? '<span class="wlib-t-sub"><span>' + esc(w.desc) + "</span></span>" : "") +
+        "</span>" + waveHtml(w, open, openRatio) + "</div></td>" +
+        '<td class="wlib-cat-col">' + esc(w.catName || "Works") + "</td>" +
         '<td class="wlib-prod-col">' + esc(names || "—") + "</td>" +
         '<td class="wlib-dur" data-dur-for="' + esc(w.id) + '">' + esc(durationLabel(w)) + "</td></tr>";
     }).join("");
@@ -443,6 +548,7 @@
       }
     }
     syncPlayer(list);
+    syncHeadPlay(list);
     restore();
     probeDurations(list);
   }
@@ -492,20 +598,43 @@
     probe.addEventListener("error", function () { finish(false); });
     probe.src = w.audio;
   }
+  /* play-category button: first playable work in the visible list;
+     pause/resume when that work is the open one, aria-disabled
+     (click is a no-op) when the view has no audio work at all */
+  function syncHeadPlay(list) {
+    var btn = $("#worksHeadPlay"); if (!btn) return;
+    var first = (list || visibleWorks()).filter(function (w) { return w.audio; })[0] || null;
+    var playingFirst = !!(first && String(first.id) === lib.openId && lib.playing && !lib.ended);
+    var cats = libCategories();
+    var activeCat = cats.filter(function (c) { return c.id === lib.cat; })[0] || cats[0];
+    var state = (first ? String(first.id) : "-") + "|" + playingFirst + "|" + activeCat.name;
+    if (state === lib.headPlayState) return;
+    lib.headPlayState = state;
+    btn.textContent = playingFirst ? "❚❚" : "▶";
+    btn.setAttribute("aria-disabled", String(!first));
+    btn.setAttribute("aria-label", first
+      ? (playingFirst ? "Pause " : "Play ") + activeCat.name + " — " + first.title
+      : "No audio preview in " + activeCat.name + " yet");
+    btn.title = first ? (playingFirst ? "Pause " : "Play first audio work: ") + first.title
+      : "No work with audio in this view yet";
+  }
   function syncPlayer(list) {
     var bar = $("#worksPlayerBar"); if (!bar) return;
     if (!lib.openId || !workById(lib.openId)) {
-      bar.dataset.mode = "closed"; bar.classList.remove("bar-enter"); return;
+      bar.dataset.mode = "closed"; bar.classList.remove("bar-enter");
+      var fill0 = $("#worksBarProgressFill"); if (fill0) fill0.style.width = "0%";
+      return;
     }
     var w = workById(lib.openId);
     var firstAppearance = bar.dataset.mode !== "bar";
     $("#worksBarTitle").textContent = w.title;
-    $("#worksBarSub").textContent = lib.error
+    $("#worksBarSub").innerHTML = avatarHtml(firstProducerName(w)) + "<span>" + esc(lib.error
       ? "Audio could not be loaded"
-      : [w.catName, producerNames(w)].filter(Boolean).join(" · ");
+      : ([producerNames(w), w.catName].filter(Boolean).join(" · ") || "Works")) + "</span>";
     var tile = $("#worksBarTile");
-    tile.style.background = tileBg(w.catName);
-    tile.innerHTML = "♪" + (w.cover ? '<img src="' + esc(w.cover) + '" alt="">' : "");
+    tile.style.background = coverBg(w);
+    var barArt = $("#worksBarArt");
+    if (barArt) barArt.innerHTML = "♪" + (w.cover ? '<img src="' + esc(w.cover) + '" alt="">' : "");
     var inList = (list || visibleWorks()).some(function (x) { return String(x.id) === lib.openId; });
     $("#worksBarShow").style.display = inList ? "none" : "";
     bar.dataset.mode = "bar";
@@ -525,41 +654,168 @@
     var w = workById(lib.openId);
     var dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration
       : (w && Number.isFinite(lib.durations[String(w.id)]) ? lib.durations[String(w.id)] : NaN);
+    var pos = lib.ended && Number.isFinite(dur) ? dur : (audio.currentTime || 0);
     var time = $("#worksBarTime");
-    if (time) time.textContent = fmtTime(audio.currentTime || 0) + " / " +
+    if (time) time.textContent = fmtTime(pos) + " / " +
       (Number.isFinite(dur) ? fmtTime(dur) : (w && w.duration ? w.duration : "—"));
+    var ratio = Number.isFinite(dur) && dur > 0 ? Math.min(1, pos / dur) : 0;
     var fill = $("#worksBarProgressFill");
-    if (fill) fill.style.width = (Number.isFinite(dur) && dur > 0
-      ? Math.min(100, (audio.currentTime || 0) / dur * 100) : 0) + "%";
+    if (fill) fill.style.width = (ratio * 100) + "%";
+    var slider = $("#worksBarProgress");
+    if (slider) {
+      slider.setAttribute("aria-valuemax", Number.isFinite(dur) ? String(Math.round(dur)) : "0");
+      slider.setAttribute("aria-valuenow", String(Math.round(pos)));
+      slider.setAttribute("aria-valuetext", fmtTime(pos) + " of " +
+        (Number.isFinite(dur) ? fmtTime(dur) : "—"));
+    }
+    /* paint the active row's waveform in place, no re-render, so
+       hover/focus never churn while playing */
+    $$("#worksRows tr.active .wlib-wave i").forEach(function (bar, bi) {
+      bar.classList.toggle("played", bi < ratio * WAVE_BARS);
+    });
+    syncHeadPlay(visibleWorks());
+  }
+  function seekToRatio(ratio) {
+    var audio = libAudio(); if (!audio || !lib.openId) return;
+    var r = Math.max(0, Math.min(1, ratio));
+    if (Number.isFinite(audio.duration) && audio.duration > 0) {
+      var wasEnded = lib.ended;
+      lib.ended = false;
+      try { audio.currentTime = r * audio.duration; } catch (e) { /* metadata race */ }
+      syncPlayUI();
+      if (wasEnded) renderList("none"); /* row glyph back to paused state */
+    } else {
+      lib.pendingSeek = r; /* applied on loadedmetadata */
+    }
+  }
+  /* bounded real-peaks decode (see the v4 header comment): only a
+     played work, one at a time, one probe per work+url per session
+     whatever happens, 10s abort, >15 MB never decoded. Any failure
+     (404, CORS, stall, decode error) leaves the labelled motif. */
+  function maybeDecodePeaks(work) {
+    if (!work || !work.audio || typeof fetch !== "function") return;
+    var id = String(work.id), src = work.audio;
+    if (lib.peaks[id] && lib.peaks[id].src === src) return;
+    if (lib.peaksTried[id] === src) return;
+    if (lib.peaksActive) { lib.peaksPending = work; return; }
+    lib.peaksTried[id] = src; /* marked before the probe: no retry loop */
+    lib.peaksActive = true;
+    var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 10000);
+    var done = function () {
+      clearTimeout(timer);
+      lib.peaksActive = false;
+      var next = lib.peaksPending; lib.peaksPending = null;
+      if (next && String(next.id) !== id) maybeDecodePeaks(next);
+    };
+    fetch(src, ctrl ? { signal: ctrl.signal, cache: "force-cache" } : { cache: "force-cache" })
+      .then(function (res) {
+        if (!res.ok) throw new Error("peaks http " + res.status);
+        var len = Number(res.headers.get("content-length") || 0);
+        if (len > 15 * 1024 * 1024) { if (ctrl) ctrl.abort(); throw new Error("peaks too large"); }
+        return res.arrayBuffer();
+      })
+      .then(function (buf) {
+        if (buf.byteLength > 15 * 1024 * 1024) throw new Error("peaks too large");
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) throw new Error("no webaudio");
+        if (!lib.audioCtx) lib.audioCtx = new AC();
+        if (lib.audioCtx.state === "suspended") lib.audioCtx.resume().catch(function () {});
+        return lib.audioCtx.decodeAudioData(buf);
+      })
+      .then(function (decoded) {
+        if (!decoded || !(decoded.duration > 0) || decoded.duration > 900) return;
+        var ch0 = decoded.getChannelData(0);
+        var ch1 = decoded.numberOfChannels > 1 ? decoded.getChannelData(1) : null;
+        var per = Math.floor(ch0.length / WAVE_BARS) || 1;
+        var heights = [], max = 0;
+        for (var b = 0; b < WAVE_BARS; b++) {
+          var peak = 0, start = b * per;
+          for (var i = start; i < Math.min(start + per, ch0.length); i += 16) {
+            var v = Math.abs(ch0[i]) + (ch1 ? Math.abs(ch1[i]) : 0);
+            if (v > peak) peak = v;
+          }
+          heights.push(peak); if (peak > max) max = peak;
+        }
+        heights = heights.map(function (v) {
+          return max > 0 ? Math.round(14 + 86 * (v / max)) : 14;
+        });
+        /* the work may have been deleted or its audio_url changed
+           while decoding: only keep/paint peaks that still match */
+        var current = workById(id);
+        if (!current || current.audio !== src) return;
+        lib.peaks[id] = { src: src, heights: heights };
+        $$("#worksRows tr[data-work-id]").forEach(function (tr) {
+          if (tr.getAttribute("data-work-id") !== id) return;
+          var wave = tr.querySelector(".wlib-wave"); if (!wave) return;
+          var audio = libAudio();
+          var ratio = String(id) === lib.openId && audio &&
+            Number.isFinite(audio.duration) && audio.duration > 0
+            ? Math.min(1, (audio.currentTime || 0) / audio.duration) : 0;
+          wave.setAttribute("data-wave-src", "peaks");
+          wave.setAttribute("title", "Waveform — click to seek");
+          wave.innerHTML = heights.map(function (h, bi) {
+            return '<i style="height:' + h + '%"' +
+              (String(id) === lib.openId && bi < ratio * WAVE_BARS ? ' class="played"' : "") + "></i>";
+          }).join("");
+        });
+      })
+      .catch(function () { /* motif stays, tried marker prevents retries */ })
+      .then(done, done);
   }
   function setPlaying(on) {
     lib.playing = on;
+    if (on) lib.ended = false;
     syncPlayUI();
     renderList("none"); /* row eq/glyph/aria follow; bar node untouched */
   }
-  function toggleWork(id) {
+  function toggleWork(id, seekRatio) {
     var w = workById(id);
     if (!w || !w.audio) return; /* no audio_url: honest no-op, no dead control */
     var audio = libAudio(); if (!audio) return;
     if (lib.openId === String(id)) {
-      if (lib.playing) audio.pause();
-      else audio.play().catch(function () { lib.error = true; syncPlayer(); });
+      if (seekRatio != null) {
+        var wasEnded = lib.ended;
+        seekToRatio(seekRatio);
+        if (wasEnded) { /* scrubbing an ended track plays from there */
+          var dock3 = $("#pvAudioElement");
+          if (dock3 && !dock3.paused) dock3.pause();
+          audio.play().catch(function () {
+            lib.error = true; lib.playing = false; syncPlayer(); renderList("none");
+          });
+        }
+        return;
+      }
+      if (lib.playing && !lib.ended) audio.pause();
+      else {
+        if (lib.ended) { try { audio.currentTime = 0; } catch (e) {} lib.ended = false; }
+        var dock2 = $("#pvAudioElement");
+        if (dock2 && !dock2.paused) dock2.pause();
+        audio.play().catch(function () {
+          lib.error = true; lib.playing = false; syncPlayer(); renderList("none");
+        });
+        maybeDecodePeaks(w);
+      }
       return;
     }
     /* one audio site-wide: the shell dock yields to Works */
     var dock = $("#pvAudioElement");
     if (dock && !dock.paused) dock.pause();
-    lib.openId = String(id); lib.error = false;
+    lib.openId = String(id); lib.error = false; lib.ended = false;
+    lib.openSrc = w.audio;
+    lib.pendingSeek = seekRatio != null ? seekRatio : null;
     audio.src = w.audio;
-    audio.currentTime = 0;
+    try { audio.currentTime = 0; } catch (e) { /* fresh src */ }
     renderList("none");
     audio.play().catch(function () { lib.error = true; lib.playing = false; syncPlayer(); renderList("none"); });
+    maybeDecodePeaks(w);
   }
   function closePlayer(refocus) {
     var bar = $("#worksPlayerBar"), audio = libAudio();
     var focusWasInBar = bar && bar.contains(document.activeElement);
     var id = lib.openId;
     lib.openId = ""; lib.playing = false; lib.error = false;
+    lib.ended = false; lib.openSrc = ""; lib.pendingSeek = null;
     if (audio) { audio.pause(); try { audio.currentTime = 0; } catch (e) {} }
     renderList("none");
     if (refocus !== false && focusWasInBar) {
@@ -590,6 +846,23 @@
         lib.producer = chip.dataset.producer;
         renderProducers(false); applyFilters(); return;
       }
+      if (closest("#worksHeadPlay")) {
+        var first = visibleWorks().filter(function (w) { return w.audio; })[0];
+        if (first) toggleWork(first.id); /* none playable: honest no-op */
+        return;
+      }
+      /* waveform click = seek; checked before the row toggle so it
+         never pauses by accident. Another work starts from there. */
+      var wave = closest("#worksRows .wlib-wave");
+      if (wave) {
+        var wrow = closest("#worksRows tr[data-playable=\"true\"]");
+        if (wrow) {
+          var rect = wave.getBoundingClientRect();
+          var ratio = rect.width > 0 ? (e.clientX - rect.left) / rect.width : 0;
+          toggleWork(wrow.dataset.workId, Math.max(0, Math.min(1, ratio)));
+        }
+        return;
+      }
       var row = closest("#worksRows tr[data-playable=\"true\"]");
       if (row) toggleWork(row.dataset.workId);
     });
@@ -618,9 +891,40 @@
       lib.cat = String(w.catId || ""); lib.producer = "";
       renderCats(false); renderProducers(false); applyFilters();
     });
+    /* player progress: click to seek + keyboard slider (arrows
+       +-5s, Shift +-15s, Home/End), same persistent bar node */
+    var progress = $("#worksBarProgress");
+    if (progress) {
+      progress.addEventListener("click", function (e) {
+        if (!lib.openId) return;
+        var rect = progress.getBoundingClientRect();
+        if (rect.width > 0) seekToRatio((e.clientX - rect.left) / rect.width);
+      });
+      progress.addEventListener("keydown", function (e) {
+        if (!lib.openId || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+        var step = e.shiftKey ? 15 : 5, pos = audio.currentTime || 0;
+        if (e.key === "ArrowRight") { e.preventDefault(); seekToRatio((pos + step) / audio.duration); }
+        else if (e.key === "ArrowLeft") { e.preventDefault(); seekToRatio((pos - step) / audio.duration); }
+        else if (e.key === "Home") { e.preventDefault(); seekToRatio(0); }
+        else if (e.key === "End") { e.preventDefault(); seekToRatio(1); }
+      });
+    }
     audio.addEventListener("play", function () { lib.error = false; setPlaying(true); });
-    audio.addEventListener("pause", function () { if (lib.openId) setPlaying(false); });
-    audio.addEventListener("ended", function () { lib.playing = false; syncPlayUI(); renderList("none"); });
+    audio.addEventListener("pause", function () {
+      if (!lib.openId) return;
+      if (lib.ended || audio.ended) { lib.playing = false; lib.ended = true; syncPlayUI(); return; }
+      setPlaying(false);
+    });
+    /* ended: clean state, bar stays open paused at the end with
+       progress full, eq off, row glyph back to play; pressing play
+       restarts from zero (toggleWork) */
+    audio.addEventListener("ended", function () {
+      lib.playing = false; lib.ended = true; syncPlayUI(); renderList("none");
+    });
+    audio.addEventListener("seeked", function () {
+      if (lib.ended && Number.isFinite(audio.duration) &&
+          audio.currentTime < audio.duration - 0.05) { lib.ended = false; syncPlayUI(); }
+    });
     audio.addEventListener("timeupdate", syncPlayUI);
     audio.addEventListener("loadedmetadata", function () {
       if (lib.openId && Number.isFinite(audio.duration) && audio.duration > 0) {
@@ -630,11 +934,16 @@
           if (cell.getAttribute("data-dur-for") === lib.openId) cell.textContent = fmtTime(audio.duration);
         });
       }
+      if (lib.pendingSeek != null && Number.isFinite(audio.duration) && audio.duration > 0) {
+        var ratio = lib.pendingSeek; lib.pendingSeek = null;
+        try { audio.currentTime = ratio * audio.duration; } catch (e) { /* seek race */ }
+      }
       syncPlayUI();
     });
     audio.addEventListener("error", function () {
       if (!lib.openId) return;
-      lib.error = true; lib.playing = false; syncPlayer(); renderList("none");
+      lib.error = true; lib.playing = false; lib.ended = false;
+      syncPlayer(); renderList("none");
     });
     /* the shell dock (Selected/Freebies/ambience) starting pauses
        Works — exactly one audio plays; the bar stays, paused */
@@ -662,9 +971,33 @@
     root.classList.add("wlib-enter");
     renderCats(true); renderProducers(true); renderList("enter");
   }
+  /* a CMS refresh can delete or change the playing work: never
+     crash, never leave the bar describing a different file than
+     the one sounding. Deleted / audio removed -> player closes
+     cleanly; audio_url changed -> switch to the new file keeping
+     the playing state; title/producer/cover changes flow through
+     syncPlayer on the render below. */
+  function reconcileOpenWork() {
+    if (!lib.openId) return;
+    var w = workById(lib.openId);
+    if (!w || !w.audio) { closePlayer(true); return; }
+    if (w.audio === lib.openSrc) return;
+    var audio = libAudio(); if (!audio) return;
+    var wasPlaying = lib.playing && !lib.ended;
+    lib.openSrc = w.audio; lib.error = false; lib.ended = false; lib.pendingSeek = null;
+    audio.src = w.audio;
+    try { audio.currentTime = 0; } catch (e) { /* fresh src */ }
+    if (wasPlaying) {
+      audio.play().catch(function () {
+        lib.error = true; lib.playing = false; syncPlayer(); renderList("none");
+      });
+    }
+    maybeDecodePeaks(w);
+  }
   function renderCatalog(works) {
     bindLibrary();
     lib.works = works || [];
+    reconcileOpenWork();
     normalizeLib();
     renderCats(false);
     renderProducers(false);

@@ -33,10 +33,12 @@
      tick swells, other rows fade graded (premotio, calm version).
    - Commission button tug (ONE signature button): arrow pulls
      5px, pill follows 2px, spring snap-back on release/leave.
-   - Works library (owner 2026-12-21): kategori kiri + tracklist
-     kanan audio-only, entrance stagger, transisi kategori
-     fade-slide, hover glyph play tanpa layout shift, pill kategori
-     meluncur, player bar slide-up; reduced-motion mematikan semua.
+   - Works library v4 (owner 2026-12-21): kategori kiri + header
+     kategori/tracklist kanan audio-only, glow wash per kategori,
+     waveform per baris, entrance stagger, transisi kategori
+     fade-slide, hover glyph play + cover zoom di dalam tile tanpa
+     layout shift, pill kategori meluncur, player bar slide-up;
+     reduced-motion mematikan semua.
    - Services sticky settle + CTA ribbon signatures retained.
    - prefers-reduced-motion: reveals/wipe/lift all off, content
      visible immediately. No GSAP/WebGL deps added. */
@@ -307,8 +309,14 @@ html[data-theme="light"] .hero{background:#6e3acc}
 .works-mark i:nth-of-type(3){height:72px}.works-mark i:nth-of-type(4){height:43px}
 .works-mark i:nth-of-type(5){height:29px}
 .works-mark small{position:absolute;bottom:24px;white-space:nowrap;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--dim)}
+/* v4 per-category glow colour is a registered custom property so the
+   wash cross-fades when the category changes; browsers without
+   @property just switch instantly, still correct. */
+@property --wlib-glow{syntax:"<color>";inherits:true;initial-value:transparent}
 .wlib{--wlib-ease:cubic-bezier(.22,1,.36,1);--wlib-soft:cubic-bezier(.4,0,.2,1);
+ --wlib-wave:#8a63a8;--wlib-wave-off:#5d4275;--wlib-wave-hover:#c4b5fd;
  display:grid;grid-template-columns:264px 1fr;gap:16px;align-items:start;margin-top:18px}
+html[data-theme="light"] .wlib{--wlib-wave:#b794cc;--wlib-wave-off:#c9a8dd;--wlib-wave-hover:#9d6bc2}
 .wlib>*{min-width:0}
 @keyframes wlibFadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .wlib.wlib-enter .wlib-cats-wrap{animation:wlibFadeUp .5s var(--wlib-ease) .05s both}
@@ -329,7 +337,7 @@ html[data-theme="light"] #worksCatIndicator{background:rgba(194,24,91,.10)}
  transition:background .18s var(--wlib-soft)}
 .wlib-cat:hover{background:var(--panel2)}
 .wlib-cat[aria-pressed="true"]{background:transparent}
-.wlib-cat:focus-visible,.wlib-pchip:focus-visible,.wlib-bar-play:focus-visible,.wlib-bar-btn:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.wlib-cat:focus-visible,.wlib-pchip:focus-visible,.wlib-bar-play:focus-visible,.wlib-bar-btn:focus-visible,.wlib-head-play:focus-visible,.wlib-bar-progress:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
 .wlib-cat-tile{width:40px;height:40px;flex:none;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;transition:transform .25s var(--wlib-ease)}
 .wlib-cat:hover .wlib-cat-tile{transform:scale(1.07) rotate(-2deg)}
 .wlib-cat-enter{animation:wlibCatIn .42s var(--wlib-ease) both;animation-delay:var(--d,0ms)}
@@ -339,20 +347,44 @@ html[data-theme="light"] #worksCatIndicator{background:rgba(194,24,91,.10)}
 .wlib-cat[aria-pressed="true"] .wlib-cat-name{color:var(--pink)}
 .wlib-cat-sub{display:block;font-size:12px;color:var(--dim)}
 .wlib-cat-count{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--dim);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
-/* right: playlist header + tracklist only (overflow:clip keeps the
-   sticky now-playing bar sticking) */
-.wlib-main{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.28);overflow:clip}
-html[data-theme="light"] .wlib-main{box-shadow:0 14px 34px rgba(90,20,110,.14)}
-.wlib-head{display:flex;align-items:center;gap:14px;padding:16px 18px 6px}
-.wlib-head-tile{width:52px;height:52px;flex:none;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:20px}
+/* right: category header + tracklist only (overflow:clip keeps the
+   sticky now-playing bar sticking). v4 glow: a flat linear wash in
+   the category colour fading down into the panel, NOT an aurora
+   blob; --wlib-glow is set per category in JS. */
+.wlib-main{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.28);overflow:clip;
+ --wlib-glow:#86198f;--wlib-glow-alpha:64%;transition:--wlib-glow .65s var(--wlib-soft)}
+html[data-theme="light"] .wlib-main{box-shadow:0 14px 34px rgba(90,20,110,.14);--wlib-glow-alpha:42%}
+.wlib-main::before{content:"";position:absolute;inset:0 0 auto;height:290px;pointer-events:none;
+ background:linear-gradient(180deg,rgba(134,25,143,.35),transparent 88%);
+ background:linear-gradient(180deg,color-mix(in srgb,var(--wlib-glow) var(--wlib-glow-alpha),transparent),transparent 88%)}
+.wlib-main>*{position:relative}
+/* v4 category header: featured cover + big title + count + play
+   category, normal-web density (~166px desktop), not a hero */
+.wlib-head{display:flex;align-items:flex-end;gap:16px;padding:18px 18px 12px}
+.wlib-head-cover{width:116px;height:116px;flex:none;border-radius:12px;position:relative;overflow:hidden;box-shadow:0 12px 28px rgba(40,5,55,.4)}
+.wlib-head-art{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.92);font-size:44px;font-weight:800;transition:transform .45s var(--wlib-ease)}
+.wlib-head-art::before,.wlib-head-art::after{content:"";position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.38),transparent 68%)}
+.wlib-head-art::before{width:120px;height:120px;top:-46px;right:-34px}
+.wlib-head-art::after{width:84px;height:84px;bottom:-38px;left:-24px}
+.wlib-head-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.wlib-head:hover .wlib-head-art{transform:scale(1.06)}
+.wlib-head-meta{min-width:0;flex:1;padding-bottom:2px}
 .wlib-head.head-in{animation:wlibHeadIn .34s var(--wlib-ease) both}
-.wlib-head.head-in .wlib-head-tile{animation:wlibTilePop .38s var(--wlib-ease) both}
+.wlib-head.head-in .wlib-head-cover{animation:wlibTilePop .38s var(--wlib-ease) both}
 @keyframes wlibHeadIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@keyframes wlibTilePop{from{transform:scale(.82) rotate(-4deg)}to{transform:none}}
+@keyframes wlibTilePop{from{transform:scale(.9) rotate(-2deg)}to{transform:none}}
 .wlib-kicker{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
-.wlib-head h3{font-size:22px;letter-spacing:-.01em;line-height:1.15}
+.wlib-head h3{font-size:32px;letter-spacing:-.02em;line-height:1.08;margin:2px 0 4px;overflow-wrap:break-word}
 .wlib-count{color:var(--dim);font-size:13px;font-weight:600}
-.wlib-producer-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 18px 10px}
+.wlib-head-row{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
+.wlib-head-play{width:46px;height:46px;flex:none;border-radius:50%;background:var(--hot);color:#fff;border:0;font-size:16px;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 20px rgba(190,24,93,.42);transition:transform .18s var(--wlib-ease),opacity .18s var(--wlib-soft)}
+.wlib-head-play:hover{transform:scale(1.08)}
+.wlib-head-play:active{transform:scale(.93)}
+.wlib-head-play[aria-disabled="true"]{opacity:.38;cursor:default;box-shadow:none}
+.wlib-head-play[aria-disabled="true"]:hover{transform:none}
+.wlib-head-feat{font-size:12.5px;color:var(--dim);min-width:0;overflow-wrap:break-word}
+.wlib-head-feat strong{color:var(--ink);font-weight:650}
+.wlib-producer-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 18px 10px}
 .wlib-producer-row[hidden]{display:none}
 #worksProducers{display:contents}
 .wlib-producer-lbl{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-right:2px}
@@ -365,9 +397,9 @@ html[data-theme="light"] .wlib-main{box-shadow:0 14px 34px rgba(90,20,110,.14)}
 .wlib-table{width:100%;border-collapse:collapse;table-layout:fixed}
 .wlib-table thead th{text-align:left;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-weight:650;padding:8px 12px;border-bottom:1px solid var(--line)}
 .wlib-table thead th:first-child{padding-left:18px;width:44px}
-.wlib-table thead th.wlib-cat-col,.wlib-table thead th.wlib-prod-col{width:15%}
+.wlib-table thead th.wlib-cat-col,.wlib-table thead th.wlib-prod-col{width:12%}
 .wlib-table thead th.wlib-dur-col{text-align:right;padding-right:18px;width:64px}
-.wlib-table tbody td{padding:6px 12px;height:56px;vertical-align:middle;border-bottom:1px solid var(--line);transition:background .18s var(--wlib-soft)}
+.wlib-table tbody td{padding:7px 12px;height:64px;vertical-align:middle;border-bottom:1px solid var(--line);transition:background .18s var(--wlib-soft)}
 #worksRows{transition:opacity .115s var(--wlib-soft),transform .115s var(--wlib-soft)}
 #worksRows.rows-leaving{opacity:0;transform:translateY(-5px)}
 .wlib-table tr.row-enter{animation:wlibRowIn .44s var(--wlib-ease) both;animation-delay:var(--d,0ms)}
@@ -376,7 +408,7 @@ html[data-theme="light"] .wlib-main{box-shadow:0 14px 34px rgba(90,20,110,.14)}
 .wlib-table tbody tr:last-child td{border-bottom:0}
 .wlib-table tr[data-work-id][data-playable="true"]{cursor:pointer}
 .wlib-table tr[data-playable="true"]:focus-visible{outline:2px solid var(--pink);outline-offset:-2px}
-.wlib-table tr[data-playable="true"]:focus-visible td,.wlib-table tr[data-playable="true"]:hover td{background:var(--panel2)}
+.wlib-table tr[data-playable="true"]:focus-visible td,.wlib-table tr[data-playable="true"]:hover td,.wlib-table tr[data-playable="false"]:hover td{background:var(--panel2)}
 .wlib-table tr.active td{background:rgba(255,80,147,.13)}
 html[data-theme="light"] .wlib-table tr.active td{background:rgba(194,24,91,.09)}
 .wlib-table tr.active td:first-child{box-shadow:inset 3px 0 0 var(--hot)}
@@ -394,43 +426,69 @@ tr[data-playable="true"]:hover .wlib-num-hover,tr[data-playable="true"]:focus-vi
 .wlib-row-eq i{width:3.5px;background:var(--hot);border-radius:2px;transform-origin:bottom;animation:wlibEq .62s ease-in-out infinite alternate}
 .wlib-row-eq i:nth-child(1){height:7px}.wlib-row-eq i:nth-child(2){height:14px;animation-duration:.48s;animation-delay:.12s}.wlib-row-eq i:nth-child(3){height:10px;animation-duration:.78s;animation-delay:.24s}
 .wlib-title-cell{display:flex;align-items:center;gap:12px;min-width:0}
-.wlib-cover{width:40px;height:40px;flex:none;border-radius:7px;display:grid;place-items:center;color:#fff;font-size:16px;font-weight:800;position:relative;overflow:hidden;
+/* v4 cover tile: the ART layer (gradient circles / cover image)
+   zooms inside the overflow-hidden tile on hover, transform only,
+   zero layout shift; no-audio rows zoom too so they do not look dead */
+.wlib-cover{width:48px;height:48px;flex:none;border-radius:8px;position:relative;overflow:hidden;
  transition:transform .25s var(--wlib-ease),box-shadow .25s var(--wlib-soft)}
-.wlib-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.wlib-cover-inner{display:block;transition:transform .3s var(--wlib-ease)}
+.wlib-cover-art{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.92);font-size:18px;font-weight:800;transition:transform .35s var(--wlib-ease)}
+.wlib-cover-art::before{content:"";position:absolute;width:52px;height:52px;border-radius:50%;top:-20px;right:-14px;background:radial-gradient(circle,rgba(255,255,255,.4),transparent 68%)}
+.wlib-cover-art::after{content:"";position:absolute;width:36px;height:36px;border-radius:50%;bottom:-16px;left:-10px;background:radial-gradient(circle,rgba(255,255,255,.3),transparent 68%)}
+.wlib-cover-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .wlib-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);
- transform:translateX(-120%);transition:transform .45s var(--wlib-ease)}
-tr[data-playable="true"]:hover .wlib-cover{transform:translateY(-1px);box-shadow:0 6px 14px rgba(60,10,70,.35)}
-tr[data-playable="true"]:hover .wlib-cover-inner{transform:scale(1.22) rotate(-5deg)}
-tr[data-playable="true"]:hover .wlib-cover::after{transform:translateX(120%)}
-.wlib-title-cell>span{min-width:0}
+ transform:translateX(-120%);transition:transform .45s var(--wlib-ease);pointer-events:none}
+.wlib-table tr[data-work-id]:hover .wlib-cover{transform:translateY(-1px);box-shadow:0 6px 14px rgba(60,10,70,.35)}
+.wlib-table tr[data-work-id]:hover .wlib-cover-art{transform:scale(1.18)}
+.wlib-table tr[data-work-id]:hover .wlib-cover::after{transform:translateX(120%)}
+.wlib-t-text{min-width:0;flex:1}
 .wlib-t-main{font-weight:650;white-space:normal;overflow-wrap:break-word;line-height:1.3;transition:color .2s var(--wlib-soft)}
 .wlib-table tr.active .wlib-t-main{color:var(--pink)}
-.wlib-t-sub{display:block;font-size:12.5px;color:var(--dim);white-space:normal;overflow-wrap:break-word;line-height:1.3}
+.wlib-t-sub{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;font-size:12.5px;color:var(--dim);line-height:1.3;margin-top:2px}
+.wlib-t-sub>span{min-width:0;overflow-wrap:break-word}
+.wlib-avatar{width:18px;height:18px;flex:none;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-size:9.5px;font-weight:800}
+.wlib-noaudio-chip{display:inline-block;flex:none;align-self:flex-start;margin-top:1px;white-space:nowrap;font-size:10px;font-weight:700;letter-spacing:.05em;color:var(--dim);border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:1px 7px}
+/* v4 waveform per row: real peaks once decoded from the played
+   audio, otherwise an honest seeded motif (see title tooltip).
+   Active row bars already passed turn pink with progress, painted
+   in place without re-rendering. Click = seek; no-audio muted. */
+.wlib-wave{display:flex;align-items:center;gap:2px;width:128px;height:28px;flex:none;margin-left:6px;padding:4px 2px;border-radius:6px}
+tr[data-playable="true"] .wlib-wave{cursor:pointer}
+.wlib-wave i{flex:1;min-width:0;border-radius:2px;background:var(--wlib-wave);transition:background .15s var(--wlib-soft)}
+tr[data-playable="false"] .wlib-wave i{background:var(--wlib-wave-off)}
+tr.active .wlib-wave i{background:var(--wlib-wave-off)}
+tr.active .wlib-wave i.played{background:var(--hot)}
+tr[data-playable="true"] .wlib-wave:hover i{background:var(--wlib-wave-hover)}
+tr.active .wlib-wave:hover i.played{background:var(--hot)}
+@media(max-width:1150px){.wlib-wave{width:88px}}
 .wlib-feat{display:inline-block;white-space:nowrap;font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--pink);border:1px solid var(--pink);border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:2px}
 .wlib-table td.wlib-cat-col,.wlib-table td.wlib-prod-col{color:var(--dim);font-size:13.5px;white-space:normal;overflow-wrap:break-word;line-height:1.3}
 .wlib-table td.wlib-dur{text-align:right;padding-right:18px;color:var(--dim);font-variant-numeric:tabular-nums;font-family:var(--mono);font-size:12.5px}
 /* one persistent player bar: shown/hidden only, never recreated */
 .wlib-bar{display:none;z-index:5}
-.wlib-bar[data-mode="bar"]{display:block;position:sticky;bottom:0;min-height:56px;background:var(--panel2);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.18)}
+.wlib-bar[data-mode="bar"]{display:block;position:sticky;bottom:0;min-height:60px;background:var(--panel2);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.18)}
 .wlib-bar.bar-enter{animation:wlibBarUp .38s var(--wlib-ease) both}
 @keyframes wlibBarUp{from{opacity:0;transform:translateY(110%)}to{opacity:1;transform:none}}
-.wlib-bar-inner{position:relative;display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px}
-.wlib-bar-progress{position:absolute;top:-1px;left:0;right:0;height:3px;background:var(--line)}
-.wlib-bar-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--hot),var(--pink));transition:width .25s linear}
+.wlib-bar-inner{position:relative;display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 14px 8px}
+/* seek track: 14px hit area, 4px visual line, click + keyboard slider */
+.wlib-bar-progress{position:absolute;top:-7px;left:0;right:0;height:14px;cursor:pointer}
+.wlib-bar-progress::before{content:"";position:absolute;top:5px;left:0;right:0;height:4px;background:var(--line)}
+.wlib-bar-progress i{position:absolute;top:5px;left:0;display:block;height:4px;width:0;border-radius:2px;background:linear-gradient(90deg,var(--hot),var(--pink));transition:width .25s linear}
+.wlib-bar-progress:hover i{filter:brightness(1.15)}
 .wlib-eq{display:none;gap:3px;align-items:flex-end;height:16px;flex:none}
 .wlib-eq.on{display:flex}
 .wlib-eq i{width:4px;background:var(--hot);border-radius:2px;transform-origin:bottom;animation:wlibEq .62s ease-in-out infinite alternate}
 .wlib-eq i:nth-child(1){height:8px}.wlib-eq i:nth-child(2){height:16px;animation-duration:.46s;animation-delay:.1s}.wlib-eq i:nth-child(3){height:11px;animation-duration:.8s;animation-delay:.22s}.wlib-eq i:nth-child(4){height:15px;animation-duration:.54s;animation-delay:.34s}
 @keyframes wlibEq{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
-.wlib-bar-tile{width:38px;height:38px;flex:none;border-radius:7px;display:grid;place-items:center;color:#fff;font-size:15px;font-weight:800;position:relative;overflow:hidden}
-.wlib-bar-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.wlib-bar-play{width:38px;height:38px;flex:none;border-radius:50%;background:var(--hot);color:#fff;border:0;font-size:14px;display:grid;place-items:center;cursor:pointer;transition:transform .18s var(--wlib-ease)}
+.wlib-bar-tile{width:42px;height:42px;flex:none;border-radius:8px;position:relative;overflow:hidden}
+.wlib-bar-art{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.92);font-size:16px;font-weight:800}
+.wlib-bar-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.wlib-bar-play{width:40px;height:40px;flex:none;border-radius:50%;background:var(--hot);color:#fff;border:0;font-size:14px;display:grid;place-items:center;cursor:pointer;transition:transform .18s var(--wlib-ease)}
 .wlib-bar-play:hover{transform:scale(1.08)}
 .wlib-bar-play:active{transform:scale(.93)}
 .wlib-bar-meta{min-width:0;flex:1}
 .wlib-bar-meta strong{display:block;font-size:13.5px;line-height:1.25;white-space:normal;overflow-wrap:break-word}
-.wlib-bar-meta span{font-size:12px;color:var(--dim)}
+.wlib-bar-meta>span{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);flex-wrap:nowrap}
+.wlib-bar-meta>span>span{min-width:0;overflow-wrap:break-word}
 .wlib-bar-time{font-variant-numeric:tabular-nums;font-family:var(--mono);font-size:12.5px;font-weight:700;color:var(--dim);white-space:nowrap}
 .wlib-bar-btn{flex:none;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font:650 12.5px var(--body);min-height:34px;cursor:pointer}
 .wlib-bar-btn:hover{background:var(--panel2)}
@@ -449,20 +507,31 @@ tr[data-playable="true"]:hover .wlib-cover::after{transform:translateX(120%)}
  .wlib-cat[aria-pressed="true"] .wlib-cat-name{color:#fff}
  .wlib-cat-count{background:transparent;border:0;padding:0;color:inherit;opacity:.85}
  .wlib-cat[aria-pressed="true"] .wlib-cat-count{color:#fff;opacity:1}
- .wlib-head{padding:14px 14px 4px;flex-wrap:wrap}
- .wlib-head-tile{width:44px;height:44px}
- .wlib-head h3{font-size:20px}
- .wlib-producer-row{padding:8px 14px 10px}
+ .wlib-head{gap:12px;padding:14px 14px 10px;align-items:flex-start}
+ .wlib-head-cover{width:76px;height:76px;border-radius:10px}
+ .wlib-head-art{font-size:30px}
+ .wlib-head h3{font-size:22px}
+ .wlib-count{font-size:12px}
+ .wlib-head-feat{font-size:11.5px;line-height:1.3}
+ .wlib-head-play{width:38px;height:38px;font-size:14px}
+ .wlib-head-row{margin-top:7px;gap:9px;flex-wrap:nowrap}
+ .wlib-producer-row{padding:2px 14px 10px}
  .wlib-table th.wlib-cat-col,.wlib-table th.wlib-prod-col,.wlib-table td.wlib-cat-col,.wlib-table td.wlib-prod-col{display:none}
  .wlib-table thead th:first-child{width:36px;padding-left:14px}
  .wlib-table thead th.wlib-dur-col{width:46px;padding-right:14px}
  .wlib-table tbody td{height:auto;padding:10px 8px}
  .wlib-table td.wlib-num{padding-left:14px}
  .wlib-table td.wlib-dur{padding-right:14px}
- .wlib-title-cell{gap:10px}
+ .wlib-title-cell{gap:10px;flex-wrap:wrap}
+ .wlib-cover{width:44px;height:44px}
+ .wlib-t-text{flex:1 1 140px}
+ /* waveform drops under the title text on mobile, still tappable */
+ .wlib-wave{order:3;flex-basis:150px;width:150px;margin-left:54px;height:24px}
+ .wlib-t-sub{flex-wrap:wrap}
  .wlib-feat{margin:3px 0 0}
- .wlib-bar-inner{padding:8px 10px;gap:8px}
- .wlib-bar-inner .wlib-eq,.wlib-bar-time,.wlib-bar-tile{display:none!important}
+ .wlib-bar-inner{padding:10px 10px 8px;gap:8px}
+ .wlib-bar-inner .wlib-eq,.wlib-bar-time{display:none!important}
+ .wlib-bar-tile{width:38px;height:38px}
  .wlib-bar-btn{padding:6px 9px;font-size:12px}
 }
 @media(max-width:700px){

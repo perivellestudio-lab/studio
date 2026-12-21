@@ -138,7 +138,7 @@
 
 </div>
 
-<!-- ============ WORKS VIEW (library v3 motion, owner 2026-12-21) ============ -->
+<!-- ============ WORKS VIEW (library v4, owner 2026-12-21) ============ -->
 <div class="page-view view-pad" data-page="portfolio" hidden>
 <section class="sec rv" id="works">
   <div class="works-intro panel">
@@ -148,27 +148,35 @@
     </div>
     <div class="works-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><small>LISTEN · FEEL · IMAGINE</small></div>
   </div>
-  <!-- Works library (owner 2026-12-21): Spotify-like, audio-only.
+  <!-- Works library v4 (owner 2026-12-21): Spotify-like, audio-only.
        Left = categories that have published works (empty ones stay
-       hidden and appear automatically); right = that category's
-       tracklist only, no stage panel. MP3 previews play from the
-       work's audio_url (MP3 preview in Supabase Storage via the
-       admin upload; any HTTPS link still plays). A published work without audio_url still shows, just
-       without an active play control. The player bar node and its
-       <audio> are persistent: category/producer switches re-render
-       only the list, never the bar, so playback cannot reset. -->
+       hidden and appear automatically); right = category header
+       (featured cover, title, count, play category) over that
+       category's tracklist only, no stage panel, with a flat
+       per-category glow wash (not aurora) and a waveform per row.
+       MP3 previews play from the work's audio_url (MP3 preview in
+       Supabase Storage via the admin upload, max 15 MB; any HTTPS
+       link still plays). A published work without audio_url still
+       shows, with a "No audio yet" chip and no active play control.
+       The player bar node and its <audio> are persistent:
+       category/producer switches re-render only the list, never
+       the bar, so playback cannot reset. -->
   <div class="wlib" id="worksLibrary">
     <nav class="wlib-cats-wrap" aria-label="Work categories">
       <h3>Categories</h3>
       <div class="wlib-cats" id="worksCats"></div>
     </nav>
-    <section class="wlib-main" aria-label="Works tracklist">
+    <section class="wlib-main" id="worksMain" aria-label="Works tracklist">
       <div class="wlib-head">
-        <span class="wlib-head-tile" id="worksHeadTile" aria-hidden="true">♪</span>
-        <div>
+        <span class="wlib-head-cover" id="worksHeadTile" aria-hidden="true"><span class="wlib-head-art" id="worksHeadArt">♪</span></span>
+        <div class="wlib-head-meta">
           <div class="wlib-kicker">Category playlist</div>
           <h3 id="worksListTitle">All Works</h3>
           <span class="wlib-count" id="worksListCount" aria-live="polite">Loading the catalogue…</span>
+          <div class="wlib-head-row">
+            <button class="wlib-head-play" id="worksHeadPlay" type="button" aria-label="Play category" aria-disabled="true">▶</button>
+            <span class="wlib-head-feat" id="worksHeadFeat"></span>
+          </div>
         </div>
       </div>
       <div class="wlib-producer-row" id="worksProducerRow" role="group" aria-label="Filter by producer" hidden>
@@ -190,8 +198,9 @@
       </div>
       <div class="wlib-bar" id="worksPlayerBar" data-mode="closed" role="region" aria-label="Now playing">
         <div class="wlib-bar-inner">
-          <div class="wlib-bar-progress" aria-hidden="true"><i id="worksBarProgressFill"></i></div>
-          <span class="wlib-bar-tile" id="worksBarTile" aria-hidden="true">♪</span>
+          <div class="wlib-bar-progress" id="worksBarProgress" role="slider" tabindex="0"
+               aria-label="Seek" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00"><i id="worksBarProgressFill"></i></div>
+          <span class="wlib-bar-tile" id="worksBarTile" aria-hidden="true"><span class="wlib-bar-art" id="worksBarArt">♪</span></span>
           <button class="wlib-bar-play" id="worksBarPlay" type="button" aria-label="Pause" aria-pressed="true">❚❚</button>
           <div class="wlib-bar-meta"><strong id="worksBarTitle">—</strong><span id="worksBarSub">—</span></div>
           <div class="wlib-eq" id="worksBarEq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
