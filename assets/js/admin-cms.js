@@ -520,7 +520,7 @@
       return `<div class="cms-field cms-upload-field${wide}"><label for="${id}">${escapeHtml(field.label)}</label>
         <input id="${id}" type="url" data-cms-field="${field.key}" value="${escapeHtml(val)}" placeholder="https://…">
         <label class="cms-upload-trigger">Upload MP3 <input type="file" accept=".mp3,audio/mpeg" data-cms-upload="${field.key}" data-upload-kind="audio"></label>
-        <small class="cms-field-hint" data-upload-status="${field.key}">MP3 only · max 50 MB</small>${hint}</div>`;
+        <small class="cms-field-hint" data-upload-status="${field.key}">Works preview MP3 · Supabase Storage · max 15 MB</small>${hint}</div>`;
     }
     const inputType = field.type === "number" ? "number" : field.type === "url" ? "url" : field.type === "date" ? "date" : "text";
     const extras = field.type === "number" ? `step="${field.integer ? "1" : "0.01"}" min="0"` : "";
@@ -1526,7 +1526,7 @@
         let url;
         if (isAudio) {
           if (typeof window.uploadAdminAudio !== "function") throw new Error("Audio upload is unavailable. Reload the admin dashboard.");
-          url = await window.uploadAdminAudio(file);
+          url = await window.uploadAdminAudio(file, "works-preview");
         } else {
           if (typeof window.uploadAdminImage !== "function") throw new Error("Image upload is unavailable. Reload the admin dashboard.");
           url = await window.uploadAdminImage(file, input.dataset.uploadCategory);
