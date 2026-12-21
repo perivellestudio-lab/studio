@@ -1851,9 +1851,49 @@
     }
   })();
 
+  /* ---------- bottom player: every uploaded BGM, shuffled ----------
+     Owner 2026-12-21: the bottom player plays only BGM and
+     Freebies audio, in random order ("hanya memutar audio bgm dan
+     freebies"). Pool = published Works in a BGM category with an
+     audio_url (other Works categories never enter) + every
+     published Freebie with audio, any category (preview_url, else
+     download_url). The
+     shell dedupes by URL/title and shuffles (Fisher-Yates); the old
+     studio_settings audio_player track list is no longer the
+     source, only its enabled flag is honoured. Titles/producers are
+     passed as plain strings and written with textContent in the
+     shell, covers/srcs pass safeHttps here and again there. */
+  function isBgmWork(work) {
+    return /bgm|background/i.test(work.catName || "") || /bgm/i.test(String(work.catId || ""));
+  }
+  function bgmPlaylistTracks(works) {
+    var out = [];
+    (works || []).forEach(function (w) {
+      if (!w.audio || !isBgmWork(w)) return;
+      out.push({ title: w.title, artist: producerNames(w) || "Perivelle Studio", src: w.audio, cover: w.cover });
+    });
+    arr(settings && settings.freebies).forEach(function (item) {
+      if (!item || item.published !== true) return; /* all Freebies categories */
+      var src = safeHttps(item.preview_url) || safeHttps(item.download_url);
+      if (!src) return;
+      out.push({ title: clean(item.title) || "Untitled", artist: clean(item.artist) || "Perivelle Studio",
+        src: src, cover: safeHttps(item.cover_url) });
+    });
+    return out;
+  }
+  function publishBgmPlaylist(works) {
+    if (!window.perivelleSetBgmPlaylist) return;
+    var playerSetting = settings && settings.audio_player;
+    window.perivelleSetBgmPlaylist({
+      enabled: !(playerSetting && playerSetting.enabled === false),
+      tracks: bgmPlaylistTracks(works)
+    });
+  }
+
   /* ---------- render orchestration ---------- */
   function renderAll() {
     var works = unifiedWorks();
+    publishBgmPlaylist(works);
     renderSelected(works);
     applyHashFilters();
     renderCatalog(works);
