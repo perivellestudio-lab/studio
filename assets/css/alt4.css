@@ -247,20 +247,20 @@ h2{font-size:clamp(32px,4.6vw,58px)}
 html[data-theme="light"] .hero{background:#6e3acc}
 .hero-banner{line-height:0;overflow:hidden;position:relative;height:100svh;background:#6e3acc}
 .hero-banner img{width:100%;height:100%;display:block;object-fit:cover;object-position:50% 30%}
-.hero-overlay{position:absolute;bottom:70px;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 32px));line-height:1.4;text-align:center;padding:8px 18px 7px;background:rgba(24,12,40,.66);border:1px solid rgba(255,255,255,.18);border-radius:16px} /* scrim .66 load-bearing for overlay contrast over the purple art */
+.hero-overlay{position:absolute;bottom:90px;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 32px));line-height:1.4;text-align:center;padding:8px 18px 7px;background:rgba(24,12,40,.66);border:1px solid rgba(255,255,255,.18);border-radius:16px} /* scrim .66 load-bearing for overlay contrast over the purple art */
 .hero-banner .hero-overlay .status{margin:0;font-family:inherit;font-size:15px;font-weight:600;letter-spacing:.01em;color:#f7f0ff}
 .hero-banner .hero-overlay .status-label{display:block;font-family:var(--mono);font-size:10px;font-weight:400;letter-spacing:.22em;color:#ffb9d4;margin-bottom:3px}
 .hero-banner .hero-overlay .status .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#8a7a9e;vertical-align:1px}
 @media(min-width:1760px){
-  .hero-overlay{bottom:70px;width:min(600px,calc(100% - 96px));padding:9px 20px 8px}
+  .hero-overlay{bottom:90px;width:min(600px,calc(100% - 96px));padding:9px 20px 8px}
   .hero-banner .hero-overlay .status{font-size:16px}
 }
 @media(min-width:1101px) and (max-height:900px){
   /* Short desktop (owner 1920x847): status panel centred,
-     lower (68px, just above the 64px player dock),
+     lower (88px, just above the floating player bar),
      compact height so it clears the unchanged paws as much
      as a centred panel can. */
-  .hero-overlay{bottom:68px;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 32px));text-align:center;padding:6px 16px 5px}
+  .hero-overlay{bottom:88px;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 32px));text-align:center;padding:6px 16px 5px}
 }
 @media(min-width:641px) and (max-width:1100px){
   .hero-banner{height:auto;aspect-ratio:16/9}
@@ -315,8 +315,11 @@ html[data-theme="light"] .hero{background:#6e3acc}
 @property --wlib-glow{syntax:"<color>";inherits:true;initial-value:transparent}
 .wlib{--wlib-ease:cubic-bezier(.22,1,.36,1);--wlib-soft:cubic-bezier(.4,0,.2,1);
  --wlib-wave:#8a63a8;--wlib-wave-off:#5d4275;--wlib-wave-hover:#c4b5fd;
+ /* placeholder C (owner 2026-12-21): deep plum + mauve fox ink;
+    light flips to pale lavender below, exactly as prototype C */
+ --wlib-ph-bg:#251a35;--wlib-ph-ink:#c9a9c4;
  display:grid;grid-template-columns:264px 1fr;gap:16px;align-items:start;margin-top:18px}
-html[data-theme="light"] .wlib{--wlib-wave:#b794cc;--wlib-wave-off:#c9a8dd;--wlib-wave-hover:#9d6bc2}
+html[data-theme="light"] .wlib{--wlib-wave:#b794cc;--wlib-wave-off:#c9a8dd;--wlib-wave-hover:#9d6bc2;--wlib-ph-bg:#f0e7f7;--wlib-ph-ink:#7c4f6e}
 .wlib>*{min-width:0}
 @keyframes wlibFadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .wlib.wlib-enter .wlib-cats-wrap{animation:wlibFadeUp .5s var(--wlib-ease) .05s both}
@@ -361,8 +364,13 @@ html[data-theme="light"] .wlib-main{box-shadow:0 14px 34px rgba(90,20,110,.14);-
 /* v4 category header: featured cover + big title + count + play
    category, normal-web density (~166px desktop), not a hero */
 .wlib-head{display:flex;align-items:flex-end;gap:16px;padding:18px 18px 12px}
-.wlib-head-cover{width:116px;height:116px;flex:none;border-radius:12px;position:relative;overflow:hidden;box-shadow:0 12px 28px rgba(40,5,55,.4)}
-.wlib-head-art{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.92);font-size:44px;font-weight:800;transition:transform .45s var(--wlib-ease)}
+.wlib-head-cover{width:116px;height:116px;flex:none;border-radius:12px;position:relative;overflow:hidden;background:var(--wlib-ph-bg);box-shadow:0 12px 28px rgba(40,5,55,.4)}
+.wlib-head-art{position:absolute;inset:0;display:grid;place-items:center;color:var(--wlib-ph-ink);transition:transform .45s var(--wlib-ease)}
+.wlib-head-art .wlib-fox{width:66%;height:66%;display:block}
+/* placeholder C is flat plum + fox/stardust only: the old white
+   radial blobs belonged to the magenta gradient tile and stay
+   only behind/over a real cover, unchanged */
+.wlib-head-art.is-placeholder::before,.wlib-head-art.is-placeholder::after,.wlib-cover-art.is-placeholder::before,.wlib-cover-art.is-placeholder::after{display:none}
 .wlib-head-art::before,.wlib-head-art::after{content:"";position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.38),transparent 68%)}
 .wlib-head-art::before{width:120px;height:120px;top:-46px;right:-34px}
 .wlib-head-art::after{width:84px;height:84px;bottom:-38px;left:-24px}
@@ -429,9 +437,10 @@ tr[data-playable="true"]:hover .wlib-num-hover,tr[data-playable="true"]:focus-vi
 /* v4 cover tile: the ART layer (gradient circles / cover image)
    zooms inside the overflow-hidden tile on hover, transform only,
    zero layout shift; no-audio rows zoom too so they do not look dead */
-.wlib-cover{width:48px;height:48px;flex:none;border-radius:8px;position:relative;overflow:hidden;
+.wlib-cover{width:48px;height:48px;flex:none;border-radius:8px;position:relative;overflow:hidden;background:var(--wlib-ph-bg);
  transition:transform .25s var(--wlib-ease),box-shadow .25s var(--wlib-soft)}
-.wlib-cover-art{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.92);font-size:18px;font-weight:800;transition:transform .35s var(--wlib-ease)}
+.wlib-cover-art{position:absolute;inset:0;display:grid;place-items:center;color:var(--wlib-ph-ink);transition:transform .35s var(--wlib-ease)}
+.wlib-cover-art .wlib-fox,.wlib-bar-art .wlib-fox{width:72%;height:72%;display:block}
 .wlib-cover-art::before{content:"";position:absolute;width:52px;height:52px;border-radius:50%;top:-20px;right:-14px;background:radial-gradient(circle,rgba(255,255,255,.4),transparent 68%)}
 .wlib-cover-art::after{content:"";position:absolute;width:36px;height:36px;border-radius:50%;bottom:-16px;left:-10px;background:radial-gradient(circle,rgba(255,255,255,.3),transparent 68%)}
 .wlib-cover-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -479,8 +488,8 @@ tr.active .wlib-wave:hover i.played{background:var(--hot)}
 .wlib-eq i{width:4px;background:var(--hot);border-radius:2px;transform-origin:bottom;animation:wlibEq .62s ease-in-out infinite alternate}
 .wlib-eq i:nth-child(1){height:8px}.wlib-eq i:nth-child(2){height:16px;animation-duration:.46s;animation-delay:.1s}.wlib-eq i:nth-child(3){height:11px;animation-duration:.8s;animation-delay:.22s}.wlib-eq i:nth-child(4){height:15px;animation-duration:.54s;animation-delay:.34s}
 @keyframes wlibEq{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
-.wlib-bar-tile{width:42px;height:42px;flex:none;border-radius:8px;position:relative;overflow:hidden}
-.wlib-bar-art{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.92);font-size:16px;font-weight:800}
+.wlib-bar-tile{width:42px;height:42px;flex:none;border-radius:8px;position:relative;overflow:hidden;background:var(--wlib-ph-bg)}
+.wlib-bar-art{position:absolute;inset:0;display:grid;place-items:center;color:var(--wlib-ph-ink)}
 .wlib-bar-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .wlib-bar-play{width:40px;height:40px;flex:none;border-radius:50%;background:var(--hot);color:#fff;border:0;font-size:14px;display:grid;place-items:center;cursor:pointer;transition:transform .18s var(--wlib-ease)}
 .wlib-bar-play:hover{transform:scale(1.08)}
@@ -509,7 +518,6 @@ tr.active .wlib-wave:hover i.played{background:var(--hot)}
  .wlib-cat[aria-pressed="true"] .wlib-cat-count{color:#fff;opacity:1}
  .wlib-head{gap:12px;padding:14px 14px 10px;align-items:flex-start}
  .wlib-head-cover{width:76px;height:76px;border-radius:10px}
- .wlib-head-art{font-size:30px}
  .wlib-head h3{font-size:22px}
  .wlib-count{font-size:12px}
  .wlib-head-feat{font-size:11.5px;line-height:1.3}
@@ -836,12 +844,26 @@ footer{border-top:1px solid var(--line);padding:18px clamp(18px,4vw,56px) 14px;t
 footer .word{font-family:var(--serif);font-weight:600;font-size:clamp(19px,1.6vw,22px);line-height:1.1;letter-spacing:.02em}
 footer .word em{color:var(--hot);font-style:italic}
 footer .fine{color:var(--dim);font-size:11.5px;line-height:1.5;margin:4px auto 0;max-width:1040px}
-/* --- player: persistent bottom bar (Alt 2's footer-bar concept, restyled).
-   ONE player for the whole site; every play button drives it. --- */
-.player{position:fixed;left:0;right:0;bottom:0;height:64px;z-index:80;background:var(--bg2);border-top:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 clamp(14px,2.5vw,28px)}
-.player .play{width:44px;height:44px;border-radius:50%;background:var(--hot);color:#fff;border:0;font-size:15px;cursor:pointer;flex:none}
-.player .tt{font-family:var(--serif);font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.player .tt small{display:block;font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.16em}
+/* --- player: ONE persistent floating bar for the whole site;
+   every play button drives it. Owner 2026-12-21 14:39 WIB chose
+   the prototype floating bar: margin from every edge, rounded,
+   shadow, cover/fox-placeholder-C tile, producer avatar +
+   category, purple play circle, long pink progress, time,
+   volume. Auto-hide (site-enhancements .is-hidden) preserved. --- */
+.player{position:fixed;left:14px;right:14px;bottom:14px;margin-inline:auto;max-width:1120px;min-height:64px;z-index:80;
+ background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+ border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.35);
+ display:flex;align-items:center;gap:12px;padding:10px 16px 10px 10px;
+ --ph-bg:#251a35;--ph-ink:#c9a9c4;--play-bg:#38254a}
+html[data-theme="light"] .player{--ph-bg:#f0e7f7;--ph-ink:#7c4f6e;--play-bg:#3a2750;box-shadow:0 18px 44px rgba(72,45,96,.18)}
+.player .play{width:40px;height:40px;border-radius:50%;background:var(--play-bg);color:#f3edf7;border:0;font-size:14px;cursor:pointer;flex:none;display:grid;place-items:center;transition:transform .18s var(--ease-out)}
+.player .play:hover:not(:disabled){transform:scale(1.08)}
+.player .play:active:not(:disabled){transform:scale(.93)}
+.player .tt{flex:0 1 230px;min-width:0}
+.player .tt>span:first-child{display:block;font-size:13.5px;font-weight:650;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player .p-sub{display:flex;align-items:center;gap:6px;margin-top:2px;min-width:0}
+.player .p-avatar{width:17px;height:17px;flex:none;border-radius:50%;display:inline-grid;place-items:center;background:var(--panel2);border:1px solid var(--line);font-size:9px;font-weight:800;color:var(--pink)}
+.player .tt small{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .player .seek{flex:1;height:6px;background:var(--panel2);border-radius:99px;position:relative;overflow:hidden;min-width:60px}
 .player .seek i{position:absolute;left:0;top:0;bottom:0;width:0%;background:linear-gradient(90deg,var(--vio),var(--pink))}
 .player .tm{font-family:var(--mono);font-size:11px;color:var(--dim);white-space:nowrap}
@@ -861,8 +883,7 @@ footer .fine{color:var(--dim);font-size:11.5px;line-height:1.5;margin:4px auto 0
  .frame{flex-basis:300px}
  .frame .film{height:160px}
  .com-form .row{grid-template-columns:1fr}
- .player .vu,.player .tm{display:none}
- .player .tt small{display:none}
+ .player .vu{display:none}
 }
 @media(prefers-reduced-motion:reduce){.vu.live i{animation:none}.rv,.hero .rvh{opacity:1;transform:none;transition:none}}
 /* ============================================================
@@ -872,7 +893,7 @@ footer .fine{color:var(--dim);font-size:11.5px;line-height:1.5;margin:4px auto 0
    Works / Team / Track / Freebies / FAQ / License
    are separate views. Live feature hooks keep their live IDs.
    ============================================================ */
-main{padding:0 0 44px}
+main{padding:0 0 96px} /* clearance so the floating player never covers the last content */
 .hero{margin-top:0}
 .page-view[hidden]{display:none!important}
 .view-pad{padding-top:60px}
@@ -972,19 +993,37 @@ main{padding:0 0 44px}
 .producer-profile-actions a{color:var(--pink);font-weight:700}
 /* player bar live controls */
 .player{transition:transform .35s ease}
-.player.is-hidden{transform:translateY(110%)} /* live dock auto-hide, preserved */
-.player .p-cover{width:42px;height:42px;border-radius:8px;object-fit:cover;flex:none;background:var(--panel2)}
-.player .p-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;flex:none;font-size:14px}
+.player.is-hidden{transform:translateY(calc(100% + 28px))} /* live dock auto-hide, clears the floating margin */
+.player .p-cover-wrap{width:44px;height:44px;flex:none;border-radius:9px;position:relative;overflow:hidden;background:var(--ph-bg);color:var(--ph-ink);display:grid;place-items:center}
+.player .p-fox{display:grid;place-items:center;width:100%;height:100%}
+.player .p-fox-svg{width:72%;height:72%;display:block}
+.player .p-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.player .p-cover[hidden]{display:none}
+.player .p-btn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;flex:none;font-size:15px;display:grid;place-items:center}
+.player .p-btn:hover:not(:disabled){background:var(--panel2)}
 .player .p-btn:disabled,.player .play:disabled{opacity:.4;cursor:default}
 .player input[type=range]{accent-color:var(--hot)}
-.player .seek-input{flex:1;min-width:60px}
+.player .seek-input{flex:1;min-width:80px;height:28px;cursor:pointer}
 .player .vol{display:flex;align-items:center;gap:6px;flex:none}
 .player .vol input{width:72px}
 .player .vol-val{font-family:var(--mono);font-size:10px;color:var(--dim);width:34px}
 .player .p-empty{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--dim);white-space:nowrap}
 .player canvas.vu-canvas{width:64px;height:22px;flex:none}
-@media(max-width:900px){.player .vol,.player canvas.vu-canvas{display:none}}
-@media(max-width:640px){.player .p-cover,.player .p-empty{display:none}.player{gap:9px}}
+@media(max-width:1100px){.player canvas.vu-canvas,.player .p-empty{display:none}}
+@media(max-width:900px){.player .vol input{width:52px}.player .vol-val{display:none}}
+@media(max-width:640px){
+ /* two rows, nothing essential hidden: cover+meta+prev/play/next,
+    then seek + time + volume. Auto-hide still clears it on scroll. */
+ .player{left:10px;right:10px;bottom:10px;border-radius:14px;flex-wrap:wrap;gap:6px 8px;padding:8px 12px 8px 8px}
+ .player .p-cover-wrap{width:38px;height:38px}
+ .player .tt{flex:1 1 110px}
+ .player .p-btn{width:32px;height:32px}
+ .player .play{width:38px;height:38px}
+ .player .seek-input{order:10;flex:1 1 130px;min-width:90px}
+ .player .tm{order:11;font-size:10.5px}
+ .player .vol{order:12}
+ .player .vol input{width:48px}
+}
 /* success dialog */
 .success-dialog{text-align:center}
 .success-mark{font-size:34px;color:var(--hot)}
@@ -1042,7 +1081,7 @@ main{padding:0 0 44px}
 /* reveal (site-enhancements.js) */
 .js-reveal [data-reveal]{opacity:0;transform:translateY(10px);transition:opacity .5s ease,transform .5s ease}
 .js-reveal [data-reveal].is-visible{opacity:1;transform:none}
-@media(prefers-reduced-motion:reduce){.player,.gate,.drawer,.backdrop{transition:none}html{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){.player,.player .play,.gate,.drawer,.backdrop{transition:none}.player .play:hover:not(:disabled),.player .play:active:not(:disabled){transform:none}html{scroll-behavior:auto}}
 
 /* ============================================================
    SECTIONS ADDITIONS (Task B implementation)
