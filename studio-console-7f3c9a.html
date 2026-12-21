@@ -227,6 +227,34 @@ input::placeholder,textarea::placeholder{color:#9b90aa}
 .audio-player-progress.is-visible{display:block}
 .audio-player-progress span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#9875cf,#e58bbd);transition:width .12s}
 .audio-player-preview{display:block;width:min(100%,460px);height:36px;margin-top:9px}
+/* Bottom Player shuffle pool + legacy track list + freebie pool badge/cover */
+.pool-panel{margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface2)}
+.pool-panel h3{margin:14px 0 6px;font-size:.95rem}.pool-panel h3:first-child{margin-top:0}
+.pool-summary{color:var(--muted);font-size:.82rem;margin:0}
+.pool-rows{display:grid;gap:8px;margin:12px 0}
+.pool-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.pool-row-main{flex:1;min-width:0;display:grid;gap:3px}
+.pool-row-main strong{overflow-wrap:anywhere;font-size:.88rem}
+.pool-chips{display:flex;gap:6px;flex-wrap:wrap}
+.pool-chip{display:inline-flex;padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--surface2);color:var(--muted);font-size:.66rem;font-weight:750;letter-spacing:.03em}
+.pool-chip.is-scheduled{color:var(--pink);border-color:var(--pink)}
+.pool-audio-status{color:var(--muted);font-size:.75rem}
+.pool-audio-status.is-ok{color:#57c98a}
+html[data-theme=light] .pool-audio-status.is-ok{color:#166534}
+.pool-audio-status.is-warn{color:var(--pink);font-weight:700}
+.pool-reason{color:var(--muted);font-size:.78rem;line-height:1.45}
+.pool-row .btn{min-height:40px;flex:0 0 auto}
+.legacy-tracks{margin:18px 0;border:1px dashed var(--line);border-radius:14px;padding:4px 16px 16px}
+.legacy-tracks>summary{min-height:44px;display:flex;align-items:center;font-weight:750;cursor:pointer;color:var(--muted)}
+.pool-badge{display:inline-flex;align-items:center;justify-self:start;padding:3px 9px;border-radius:999px;border:1px solid var(--accent);color:var(--accent);font-size:.66rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.pool-badge[hidden]{display:none}
+.freebie-cover-field{display:grid;gap:7px;min-width:0;align-content:start}
+.freebie-cover-field>label{display:grid;gap:7px;font-size:.82rem;font-weight:650}
+.freebie-cover-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.freebie-cover-upload{position:relative;cursor:pointer}
+.freebie-cover-upload input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.freebie-cover-status{color:var(--muted);font-size:.72rem;font-weight:500}
+@media(max-width:620px){.pool-row{flex-wrap:wrap}.pool-row .btn{margin-left:auto}}
 
 @media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.edit-grid,.settings-grid,.order-fields,.brief-group{grid-template-columns:1fr}.wide{grid-column:auto}.filters{grid-template-columns:1fr}.welcome{display:block}.top-actions{justify-content:flex-start}.audio-track-row .settings-grid{grid-template-columns:1fr}.audio-track-row .settings-grid .wide{grid-column:auto}}
 @media(max-width:620px){.freebie-admin-grid{grid-template-columns:1fr}.freebie-admin-wide{grid-column:auto}.freebie-admin-actions .btn{flex:1}.freebie-upload-box{align-items:flex-start;gap:10px;padding:13px}.freebie-upload-icon{width:38px;height:38px;flex-basis:38px}.freebie-upload-action{align-self:center;padding:8px 10px;font-size:.66rem}.freebie-upload-copy span{font-size:.69rem}}
@@ -894,7 +922,7 @@ html[data-theme=light] .comm-meta .is-overdue{color:#b4233c}
 </div><div class="side-group">CONTENT</div><div class="side-nav">
 <button class="side-item" data-tab="cms" aria-selected="false"><span class="side-ico">▤</span>Works &amp; Services</button>
 <button class="side-item" data-tab="freebies" aria-selected="false"><span class="side-ico">↓</span>Freebies</button>
-<button class="side-item" data-tab="audio" aria-selected="false"><span class="side-ico">▶</span>Audio Player</button>
+<button class="side-item" data-tab="audio" aria-selected="false"><span class="side-ico">▶</span>Bottom Player</button>
 <button class="side-item" data-tab="media" aria-selected="false"><span class="side-ico">▦</span>Media Library</button>
 </div><div class="side-group">SITE</div><div class="side-nav">
 <button class="side-item" data-tab="identity" aria-selected="false"><span class="side-ico">✦</span>Site Identity</button>
@@ -968,13 +996,18 @@ html[data-theme=light] .comm-meta .is-overdue{color:#b4233c}
   <div class="freebie-admin-actions admin-action-bar sticky-save-bar" id="freebieSaveBar"><span class="dirty-state" id="freebieDirty" role="status">No unsaved changes</span><button class="btn alt" type="button" id="addFreebie">＋ Add freebie</button><button class="btn" type="button" id="saveFreebies">Save freebies</button></div>
  </section>
  <section id="audioPanel" class="panel hidden">
- <h2>Public mini audio player</h2>
- <p>Add tracks for the floating player. Drop an audio file into each track or browse your device; the file is uploaded to Perivelle Storage automatically.</p>
- <label class="audio-enabled"><input id="audioPlayerEnabled" type="checkbox" checked> Show the audio player on the public website</label>
- <div class="list-toolbar"><label class="lt-search" for="audioSearch">Search tracks<input type="search" id="audioSearch" aria-label="Search audio tracks by title or artist" placeholder="Title or artist…"></label><span class="list-count" id="audioResultCount" role="status"></span><span class="list-cap" id="audioCap"></span><button class="btn alt" type="button" id="audioExpandAll">Expand all</button><button class="btn alt" type="button" id="audioCollapseAll">Collapse all</button></div>
+ <h2>Bottom Player (automatic shuffle)</h2>
+ <p>The player at the bottom of the website plays published BGM works and published Freebies audio in random order. Add audio in Works (category BGM) or in Freebies — it joins the shuffle pool below automatically. The same file or title in both places plays once.</p>
+ <label class="audio-enabled"><input id="audioPlayerEnabled" type="checkbox" checked> Show the bottom player on the public website</label>
+ <div class="pool-panel" id="poolPanel"><h3>Shuffle pool</h3><p class="pool-summary" id="poolSummary" role="status">Loading…</p><div class="pool-rows" id="poolRows"></div><h3>Not in pool</h3><div class="pool-rows" id="poolNotRows"></div></div>
+ <details class="legacy-tracks" id="legacyTracks"><summary>Advanced / Legacy — old track list (deprecated)</summary>
+ <p class="hint">These old tracks no longer play in the bottom player. They are kept here so nothing is lost — you can still edit or remove them. New audio goes in Works (category BGM) or Freebies.</p>
+ <div class="list-toolbar"><label class="lt-search" for="audioSearch">Search old tracks<input type="search" id="audioSearch" aria-label="Search old audio tracks by title or artist" placeholder="Title or artist…"></label><span class="list-count" id="audioResultCount" role="status"></span><span class="list-cap" id="audioCap"></span><button class="btn alt" type="button" id="audioExpandAll">Expand all</button><button class="btn alt" type="button" id="audioCollapseAll">Collapse all</button></div>
  <div id="audioTrackRows"></div>
- <div class="save-row audio-actions sticky-save-bar" id="audioSaveBar"><span class="dirty-state" id="audioDirty" role="status">No unsaved changes</span><button type="button" class="btn alt" id="addAudioTrack">+ Add track</button><button type="button" class="btn" id="saveAudioPlayer">Save audio player</button></div>
- <p class="hint">Up to 12 tracks. Supported formats: MP3, WAV, OGG, and M4A · Maximum 50 MB per file. On upload, each track is analysed and given its own playback gain to bring average loudness closer to a shared -18 dBFS RMS target, with a -1 dBFS peak ceiling. This is an RMS-based estimate, not certified LUFS mastering. Existing external audio URLs without analysis keep their original gain.</p>
+ <button type="button" class="btn alt" id="addAudioTrack">+ Add old track</button>
+ <p class="hint">Up to 12 old tracks. Supported formats: MP3, WAV, OGG, and M4A · Maximum 50 MB per file. On upload, each track is analysed and given its own playback gain to bring average loudness closer to a shared -18 dBFS RMS target, with a -1 dBFS peak ceiling. This is an RMS-based estimate, not certified LUFS mastering. Existing external audio URLs without analysis keep their original gain.</p>
+ </details>
+ <div class="save-row audio-actions sticky-save-bar" id="audioSaveBar"><span class="dirty-state" id="audioDirty" role="status">No unsaved changes</span><button type="button" class="btn" id="saveAudioPlayer">Save bottom player</button></div>
  </section>
 <section id="mediaPanel" class="panel hidden"><h2>Media Library</h2><p>Every cover, portrait, icon and audio file your content already points at — in one place. Pick a file into any cover or audio field, or upload a new one and pick it next.</p>
 <div class="media-toolbar"><input type="search" id="mediaSearch" placeholder="Search file name, bucket, or where it is used…" aria-label="Search media"><div class="media-chips" role="group" aria-label="Media type filter"><button type="button" class="media-chip" data-media-filter="all" aria-pressed="true">All</button><button type="button" class="media-chip" data-media-filter="image" aria-pressed="false">Images</button><button type="button" class="media-chip" data-media-filter="audio" aria-pressed="false">Audio</button></div><label class="media-upload" for="mediaUploadInput">Upload image or MP3</label><input class="hidden" type="file" id="mediaUploadInput" accept="image/jpeg,image/png,image/webp,image/avif,.mp3,audio/mpeg"></div>
@@ -997,7 +1030,7 @@ async function init(){setupPanelMinimize();try{const a=await api("/api/admin-aut
 $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();$("#loginButton").disabled=true;$("#loginMessage").textContent="Signing in…";try{await api("/api/admin-auth",{method:"POST",body:JSON.stringify({password:$("#password").value})});$("#password").value="";showAuth(false);await load()}catch(err){$("#loginMessage").textContent=err.message}finally{$("#loginButton").disabled=false}});
 async function signOut(){try{await api("/api/admin-auth?action=logout",{method:"POST",body:JSON.stringify({action:"logout"})})}finally{showAuth(true)}}$("#logoutTop").addEventListener("click",signOut);
 function setLoading(on){const dash=$("#dashboard");if(!dash)return;dash.setAttribute("aria-busy",String(on));let sk=$("#pvSkeleton");if(on&&!sk){sk=document.createElement("div");sk.id="pvSkeleton";sk.className="pv-skeleton";sk.setAttribute("role","status");sk.innerHTML="<p>Loading admin data\u2026</p><div class=\"pv-skel-row\"></div><div class=\"pv-skel-row\"></div><div class=\"pv-skel-row short\"></div>";const c=dash.querySelector(".content");if(c)c.prepend(sk)}if(!on&&sk)sk.remove()}
-async function load(){setLoading(true);try{const d=await api("/api/admin-data");if(!Array.isArray(d.orders))throw new Error("Dashboard data was incomplete. Press Refresh to try again.");orders=d.orders;orders.forEach(o=>{if(!knownOrderIds.has(o.request_id)){collapsedOrders.add(o.request_id);knownOrderIds.add(o.request_id)}});settings=d.settings||{};orderDrafts.clear();suppressDraftCapture=true;renderStats();renderOrders();renderFreebies();renderLinks();renderCommissionStatus();renderIdentity();renderAudioTracks();renderMedia();showPage(pageFromHash());document.dispatchEvent(new Event("admin-dashboard-loaded"))}catch(err){const m=$("#globalMessage");if(m)m.textContent="Could not load commissions: "+err.message+" Showing the last loaded data — press Refresh to retry.";if(!orders.length){const rc=$("#ordersResultCount");if(rc)rc.textContent="Commissions failed to load — press Refresh."}}finally{setLoading(false)}}
+async function load(){setLoading(true);try{const d=await api("/api/admin-data");if(!Array.isArray(d.orders))throw new Error("Dashboard data was incomplete. Press Refresh to try again.");orders=d.orders;orders.forEach(o=>{if(!knownOrderIds.has(o.request_id)){collapsedOrders.add(o.request_id);knownOrderIds.add(o.request_id)}});settings=d.settings||{};orderDrafts.clear();suppressDraftCapture=true;renderStats();renderOrders();renderFreebies();renderLinks();renderCommissionStatus();renderIdentity();renderAudioTracks();renderPoolPanel(false);renderMedia();showPage(pageFromHash());document.dispatchEvent(new Event("admin-dashboard-loaded"))}catch(err){const m=$("#globalMessage");if(m)m.textContent="Could not load commissions: "+err.message+" Showing the last loaded data — press Refresh to retry.";if(!orders.length){const rc=$("#ordersResultCount");if(rc)rc.textContent="Commissions failed to load — press Refresh."}}finally{setLoading(false)}}
 function renderStats(){const review=orders.filter(o=>o.status==="Awaiting Review"&&!o.is_archived).length,inProgress=orders.filter(o=>ACTIVE_STATUSES.includes(o.status)).length,done=orders.filter(o=>o.status==="Completed").length,cancelled=orders.filter(o=>o.status==="Cancelled").length,overdue=orders.filter(o=>isOverdue(o)).length;$("#statTotal").textContent=orders.length;$("#statTotalLabel").textContent=cancelled?("Total requests · includes "+cancelled+" cancelled"):"Total requests";$("#statReview").textContent=review;$("#statProduction").textContent=inProgress;$("#statDone").textContent=done;$("#statOverdue").textContent=overdue;$("#statReview").closest(".stat").classList.toggle("is-zero",review===0);$("#statProduction").closest(".stat").classList.toggle("is-zero",inProgress===0);$("#statDone").closest(".stat").classList.toggle("is-zero",done===0);$("#statOverdue").closest(".stat").classList.toggle("is-zero",overdue===0);const badge=$("#ordersBadge");if(badge){badge.textContent=review;badge.hidden=!review}const cap=$("#overviewCapNote");if(cap){cap.textContent=orders.length>=200?"Showing the 200 newest requests — older requests are not counted in these figures.":"Figures cover the "+orders.length+" loaded requests (the API returns the 200 newest at most).";cap.classList.toggle("is-capped",orders.length>=200)}const cs=settings.commission_status||{};$("#ovStatusValue").textContent="Commissions: "+(cs.status||"Open");$("#ovStatusDetail").textContent=[cs.batch,cs.slots].filter(Boolean).join(" · ")||"Shown on the public Home page.";$("#ovStatusDot").dataset.s=cs.status||"Open";renderAnalytics();renderToday()}
 function renderAnalytics(){const total=orders.length,completed=orders.filter(o=>o.status==="Completed").length,active=orders.filter(o=>!["Completed","Cancelled"].includes(o.status)).length,rate=total?Math.round(completed/total*100):0;const revenue=orders.reduce((sum,o)=>{if(payStatus(o)==="Paid"){const v=parseUsd(o.quoted_price);return v!=null?sum+v:sum}return sum},0),outstanding=orders.reduce((sum,o)=>{if(payStatus(o)==="Unpaid"){const v=parseUsd(o.quoted_price);return v!=null?sum+v:sum}return sum},0),unpaidCount=orders.filter(o=>["Unpaid","Partially paid"].includes(payStatus(o))).length,revenueCells='<div class="stat"><b>'+fmtMoney(revenue)+'</b><span>Total revenue</span><small class="stat-def">Quoted USD, Paid orders only.</small></div><div class="stat"><b>'+fmtMoney(outstanding)+'</b><span>Outstanding</span><small class="stat-def">Quoted USD, Unpaid orders only.</small></div><div class="stat"><b>'+unpaidCount+'</b><span>Unpaid orders</span><small class="stat-def">Unpaid + Partially paid count; partial amounts are not split.</small></div>',revenueNote=total?'':'<p class="hint">No orders yet — revenue will appear here.</p>';const serviceMap={};orders.forEach(o=>{const name=o.brief?.type||"Unspecified";serviceMap[name]=(serviceMap[name]||0)+1});const services=Object.entries(serviceMap).sort((a,b)=>b[1]-a[1]).slice(0,6);const now=new Date(),months=Array.from({length:6},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-5+i,1);return {label:d.toLocaleDateString("en",{month:"short"}),count:orders.filter(o=>{const x=new Date(o.created_at);return x.getFullYear()===d.getFullYear()&&x.getMonth()===d.getMonth()}).length}});const max=Math.max(1,...months.map(m=>m.count));$("#analyticsContent").innerHTML='<div class="ov-strip"><div class="stat"><b>'+active+'</b><span>Active requests</span><small class="stat-def">Not completed or cancelled; incl. awaiting review. Wider than In progress above.</small></div><div class="stat"><b>'+rate+'%</b><span>Completion rate</span><small class="stat-def">Done ÷ total loaded, incl. cancelled in the total.</small></div>'+revenueCells+'</div>'+revenueNote+'<div class="settings-grid"><div class="panel" style="box-shadow:none"><h3>Requests · last 6 months</h3>'+months.map(m=>'<div style="display:grid;grid-template-columns:42px 1fr 28px;gap:9px;align-items:center;margin:12px 0"><span class="hint">'+m.label+'</span><div style="height:10px;border-radius:99px;background:#40364f;overflow:hidden"><div style="height:100%;width:'+(m.count/max*100)+'%;background:linear-gradient(90deg,#9875cf,#8eb9e5);border-radius:99px"></div></div><strong>'+m.count+'</strong></div>').join("")+'</div><div class="panel" style="box-shadow:none"><h3>Popular services</h3>'+(services.length?services.map(([name,count])=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)"><span>'+esc(name)+'</span><strong>'+count+'</strong></div>').join(""):'<p class="hint">No commission data yet.</p>')+'</div></div>'}
 function isOverdue(o){if(!o||!o.brief?.deadline||o.status==="Completed"||o.status==="Cancelled")return false;const d=new Date(o.brief.deadline);if(isNaN(d))return false;const today=new Date();today.setHours(0,0,0,0);return new Date(d.getFullYear(),d.getMonth(),d.getDate())<today}
@@ -1231,6 +1264,140 @@ window.addEventListener("beforeunload",e=>{captureOrderDrafts();if(orderDrafts.s
 $("#exportCsv").addEventListener("click",()=>{const q=$("#searchOrders").value.toLowerCase(),status=$("#filterStatus").value,archive=$("#filterArchive").value;const rows=filteredOrders();const cols=["request_id","name","contact","service","license","status","quoted_price","created_at","deadline","budget","preview_url","delivery_url","status_note","quotation_note","admin_note","cms_answers","terms_version"];const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const csv=[cols.join(","),...rows.map(o=>[o.request_id,o.brief?.name,o.brief?.contact,o.brief?.type,o.brief?.license,o.status,o.quoted_price,o.created_at,o.brief?.deadline,o.brief?.budget,o.preview_url,o.delivery_url,o.status_note,o.quotation_note,o.admin_note,JSON.stringify(o.answers||{}),o.submission_snapshot?.terms?("v"+o.submission_snapshot.terms.version_number+" "+o.submission_snapshot.terms.title):""].map(cell).join(","))].join("\r\n");const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="perivelle-commissions.csv";a.click();URL.revokeObjectURL(url)});$("#refresh").addEventListener("click",()=>{captureOrderDrafts();if(orderDrafts.size&&!confirm("You have unsaved order changes. Refresh anyway and lose them?"))return;orderDrafts.clear();load()});$("#expandAllOrders").addEventListener("click",()=>{document.querySelectorAll("#orders tr.order-row").forEach(card=>collapsedOrders.delete(card.dataset.id));renderOrders()});$("#collapseAllOrders").addEventListener("click",()=>{document.querySelectorAll("#orders tr.order-row").forEach(card=>collapsedOrders.add(card.dataset.id));renderOrders()});
 async function uploadAdminImage(file,category,slot){if(!file)return "";if(!/^image\/(jpeg|png|webp|avif)$/i.test(file.type))throw new Error("Use JPG, PNG, WebP, or AVIF images.");if(file.size>10*1024*1024)throw new Error("Images must not exceed 10 MB.");const signed=await api("/api/admin-upload",{method:"POST",body:JSON.stringify({assetType:"image",category,slot:slot||undefined,fileName:file.name,fileSize:file.size,mimeType:file.type})}),upload=await fetch(signed.uploadUrl,{method:"PUT",headers:{"Content-Type":file.type},body:file});if(!upload.ok)throw new Error("Image upload failed.");return signed.publicUrl}
 async function uploadAdminAudio(file,purpose){if(!file)return "";const worksPreview=purpose==="works-preview",maxSize=worksPreview?15*1024*1024:50*1024*1024,mime=(file.type||"").toLowerCase();if(!/\.mp3$/i.test(file.name)||(mime&&mime!=="audio/mpeg"&&mime!=="audio/mp3"))throw new Error(worksPreview?"Works previews must be MP3 files (.mp3).":"Use an MP3 audio file.");if(!file.size||file.size>maxSize)throw new Error(worksPreview?"Works preview MP3s must be between 1 byte and 15 MB. Export a smaller preview MP3 instead of uploading a master file.":"MP3 files must be between 1 byte and 50 MB.");const signed=await api("/api/admin-upload",{method:"POST",body:JSON.stringify({assetType:"audio-player",purpose:worksPreview?"works-preview":undefined,fileName:file.name,fileSize:file.size,mimeType:mime||"audio/mpeg"})}),upload=await fetch(signed.uploadUrl,{method:"PUT",headers:{"Content-Type":mime||"audio/mpeg"},body:file});if(!upload.ok)throw new Error("MP3 upload to Supabase Storage failed (HTTP "+upload.status+").");return signed.publicUrl}
+/* Bottom Player shuffle pool — mirrors the public frontend exactly
+   (alt4-sections.js bgmPlaylistTracks + alt4-shell.js dedupe):
+   Works published, BGM category (name /bgm|background/i or id /bgm/i),
+   HTTPS audio_url, display_order order; then every Freebie published
+   with audio (preview_url, else download_url, HTTPS only), any
+   category — scheduled Freebies included before release, because the
+   frontend already plays their preview. Dedupe by audio URL and by
+   title (trimmed, lowercase, whitespace-collapsed); first one wins,
+   so Works beats Freebies. Non-BGM Works are not pool candidates and
+   are not listed. Nothing here writes data. */
+function pvSafeHttps(v){try{const u=new URL(String(v||""));return u.protocol==="https:"?u.href:""}catch(e){return""}}
+window.pvComputePool=function(works,categories,freebies){
+ const catName={};(categories||[]).forEach(c=>{if(c)catName[c.category_id]=String(c.name||"").trim()});
+ const pool=[],notInPool=[],seenSrc=new Map(),seenTitle=new Map();
+ const consider=entry=>{
+  if(seenSrc.has(entry.src)){notInPool.push({...entry,reason:'Duplicate of "'+seenSrc.get(entry.src)+'" — same audio file, so it plays once.'});return}
+  const k=entry.title.toLowerCase().replace(/\s+/g," ");
+  if(seenTitle.has(k)){notInPool.push({...entry,reason:'Duplicate of "'+seenTitle.get(k)+'" — same title, so it plays once.'});return}
+  seenSrc.set(entry.src,entry.title);seenTitle.set(k,entry.title);pool.push(entry);
+ };
+ (works||[]).map((w,i)=>({w,i})).sort((a,b)=>Number(a.w?.display_order||0)-Number(b.w?.display_order||0)).forEach(({w,i})=>{
+  if(!w)return;
+  const catId=w.category_id||"",name=catName[catId]||"Works";
+  if(!(/bgm|background/i.test(name)||/bgm/i.test(String(catId))))return;
+  const title=String(w.title||"").trim()||"Untitled work";
+  const base={source:"Works BGM",title,workId:w.work_id,workIndex:i,scheduled:false};
+  if(w.visibility!=="published"){notInPool.push({...base,src:"",reason:(w.visibility==="archived"?"Archived":"Draft")+" — only published BGM works enter the pool."});return}
+  const raw=String(w.audio_url||"").trim(),src=pvSafeHttps(raw);
+  if(!src){notInPool.push({...base,src:"",reason:raw?"Audio link is not HTTPS — the player only plays HTTPS audio.":"No audio yet — upload an MP3 preview to enter the pool."});return}
+  consider({...base,src});
+ });
+ const today=localAdminDate();
+ (freebies||[]).forEach((f,i)=>{
+  if(!f)return;
+  const title=String(f.title||"").trim()||"Untitled";
+  const scheduled=f.published===true&&!!f.release_date&&f.release_date>today;
+  const base={source:"Freebies",title,freebieId:f.id,freebieIndex:i,scheduled};
+  if(f.published!==true){notInPool.push({...base,src:"",reason:"Draft — only published Freebies enter the pool."});return}
+  const src=pvSafeHttps(f.preview_url)||pvSafeHttps(f.download_url);
+  if(!src){const raw=String(f.preview_url||f.download_url||"").trim();notInPool.push({...base,src:"",reason:raw?"Audio link is not HTTPS — the player only plays HTTPS audio.":"No audio yet — upload an MP3 to enter the pool."});return}
+  consider({...base,src});
+ });
+ return {pool,notInPool,
+  poolWorkIds:pool.filter(e=>e.workId!=null).map(e=>e.workId),
+  poolFreebieIds:pool.filter(e=>e.freebieId!=null).map(e=>e.freebieId)};
+};
+/* Audio metadata probe: once per URL per session, one at a time, only
+   when the Bottom Player panel is opened. Failure is a warning
+   ("may be broken"), never a verdict, and deletes nothing. */
+const pvProbeCache=new Map();window.pvProbeCache=pvProbeCache;
+let pvProbing=false;
+function pvProbeStatusText(url){
+ const r=pvProbeCache.get(url);
+ if(!r)return["Audio not checked yet — it is checked when this panel opens.",""];
+ if(r.state==="checking")return["Checking audio…",""];
+ if(r.state==="ok")return["Audio OK"+(r.duration?" · "+Math.floor(r.duration/60)+":"+String(Math.floor(r.duration%60)).padStart(2,"0"):""),"is-ok"];
+ return["Audio may be broken — check the file.","is-warn"];
+}
+function pvUpdatePoolStatus(url){
+ const[text,cls]=pvProbeStatusText(url);
+ document.querySelectorAll('.pool-row[data-pool-src="'+CSS.escape(url)+'"] [data-pool-status]').forEach(el=>{
+  if(el.textContent!==text)el.textContent=text;
+  el.className="pool-audio-status"+(cls?" "+cls:"");
+ });
+}
+function pvProbeOne(url){
+ return new Promise(resolve=>{
+  const audio=new Audio();let done=false;
+  const finish=result=>{if(done)return;done=true;clearTimeout(timer);
+   try{audio.removeAttribute("src");audio.load()}catch(e){}resolve(result)};
+  const timer=setTimeout(()=>finish({state:"warn"}),6000);
+  audio.preload="metadata";
+  audio.addEventListener("loadedmetadata",()=>{
+   const d=audio.duration;
+   finish(Number.isFinite(d)&&d>0?{state:"ok",duration:d}:{state:"warn"});
+  });
+  audio.addEventListener("error",()=>finish({state:"warn"}));
+  audio.src=url;
+ });
+}
+async function pvProbePool(pool){
+ if(pvProbing)return;pvProbing=true;
+ try{
+  for(const entry of pool){
+   if(pvProbeCache.has(entry.src))continue;
+   pvProbeCache.set(entry.src,{state:"checking"});pvUpdatePoolStatus(entry.src);
+   pvProbeCache.set(entry.src,await pvProbeOne(entry.src));pvUpdatePoolStatus(entry.src);
+  }
+ }finally{pvProbing=false}
+}
+function pvPoolRowHtml(entry,inPool){
+ const chips='<span class="pool-chip">'+esc(entry.source)+'</span>'
+  +(entry.scheduled?'<span class="pool-chip is-scheduled">Scheduled — already in pool</span>':"");
+ let status="";
+ if(inPool){const[text,cls]=pvProbeStatusText(entry.src);
+  status='<span class="pool-audio-status'+(cls?" "+cls:"")+'" data-pool-status>'+esc(text)+'</span>';}
+ else status='<span class="pool-reason">'+esc(entry.reason||"")+'</span>';
+ const edit=entry.workIndex!=null
+  ?'<button type="button" class="btn alt" data-pool-edit-work="'+entry.workIndex+'">Edit</button>'
+  :'<button type="button" class="btn alt" data-pool-edit-freebie="'+esc(entry.freebieId??"")+'">Edit</button>';
+ return '<article class="pool-row"'+(entry.src?' data-pool-src="'+esc(entry.src)+'"':"")
+  +'><div class="pool-row-main"><strong>'+esc(entry.title)+'</strong>'
+  +'<span class="pool-chips">'+chips+'</span>'+status+'</div>'+edit+'</article>';
+}
+function renderPoolPanel(probe){
+ const rows=$("#poolRows"),notRows=$("#poolNotRows"),summary=$("#poolSummary");
+ if(!rows||!notRows||!summary)return;
+ const cms=cmsSnapshot();
+ const info=window.pvComputePool(cms.works||[],cms.categories||[],
+  Array.isArray(settings.freebies)?settings.freebies:[]);
+ window.__pvPoolInfo=info;
+ const enabled=$("#audioPlayerEnabled")?.checked!==false;
+ summary.textContent=info.pool.length+" track"+(info.pool.length===1?"":"s")
+  +" in the shuffle pool, based on saved Works and Freebies. Unsaved edits appear after saving."
+  +(enabled?"":" Bottom player is switched off here — after saving, none of these play.");
+ rows.innerHTML=info.pool.length?info.pool.map(e=>pvPoolRowHtml(e,true)).join("")
+  :'<div class="empty">No tracks in the pool yet. Publish a BGM work with an MP3 preview, or a Freebie with audio.</div>';
+ notRows.innerHTML=info.notInPool.length?info.notInPool.map(e=>pvPoolRowHtml(e,false)).join("")
+  :'<div class="empty">Nothing is being left out.</div>';
+ if(probe)pvProbePool(info.pool);
+}
+function gotoFreebieById(id){
+ gotoPage("freebies");
+ setTimeout(()=>{
+  const box=$("#freebieSearch");
+  if(box&&box.value){box.value="";box.dispatchEvent(new Event("input",{bubbles:true}))}
+  const row=[...document.querySelectorAll(".freebie-entry")].find(r=>r.dataset.freebieId===String(id));
+  if(row){row.classList.remove("is-collapsed");
+   const t=row.querySelector("[data-toggle-freebie]");
+   if(t){t.classList.add("is-open");t.setAttribute("aria-expanded","true")}
+   row.scrollIntoView({block:"center"})}
+ },60);
+}
+
 const defaultFreebies=[];
 const freebieCategories=[{id:"bgm",name:"BGM"},{id:"sound-alerts",name:"Sound Alerts"},{id:"stinger",name:"Stinger"}];
 const freebieArtists=[{id:"Perivelle Studio",name:"Perivelle Studio"},{id:"bybi",name:"bybi"},{id:"rei",name:"rei"},{id:"yoz",name:"yoz"}];
@@ -1241,7 +1408,17 @@ function freebieState(data){if(!data||data.published!==true)return["draft","Draf
 function readFreebieRows(){return [...document.querySelectorAll(".freebie-entry")].map(row=>({id:row.dataset.freebieId,title:row.querySelector("[data-freebie-title]").value,category:row.querySelector("[data-freebie-category]").value,artist:row.querySelector("[data-freebie-artist]").value,release_date:row.querySelector("[data-freebie-date]").value,description:row.querySelector("[data-freebie-description]").value,download_url:row.querySelector("[data-freebie-download]").value,preview_url:row.querySelector("[data-freebie-preview]").value,cover_url:row.querySelector("[data-freebie-cover]").value,usage_note:row.querySelector("[data-freebie-usage]").value,published:row.querySelector("[data-freebie-published]").checked}))}
 function syncFreebieChrome(reset){
  const rows=[...document.querySelectorAll(".freebie-entry")];
- rows.forEach((row,i)=>{const st=freebieState({published:row.querySelector("[data-freebie-published]").checked,release_date:row.querySelector("[data-freebie-date]").value});const badge=row.querySelector("[data-freebie-state]");if(badge){badge.dataset.state=st[0];badge.textContent=st[1]}const meta=row.querySelector("[data-freebie-meta]");if(meta)meta.textContent=row.querySelector("[data-freebie-category]").selectedOptions[0]?.textContent+" · "+row.querySelector("[data-freebie-artist]").value+" · "+(row.querySelector("[data-freebie-date]").value||"no date");const idx=row.querySelector("[data-playlist-index]");if(idx)idx.textContent=i+1;setPlaylistThumb(row,row.querySelector("[data-freebie-cover]").value,row.querySelector("[data-freebie-title]").value);setPlaylistPlay(row,row.querySelector("[data-freebie-preview]").value.trim()||row.querySelector("[data-freebie-download]").value)});
+ const poolById=new Map();
+ if(rows.length&&window.pvComputePool){
+  const cms=cmsSnapshot();
+  window.pvComputePool(cms.works||[],cms.categories||[],readFreebieRows()).pool
+   .forEach(e=>{if(e.freebieId!=null)poolById.set(String(e.freebieId),e)});
+ }
+ rows.forEach((row,i)=>{
+  const poolBadge=row.querySelector("[data-freebie-pool]");
+  if(poolBadge){const entry=poolById.get(String(row.dataset.freebieId));
+   poolBadge.hidden=!entry;
+   poolBadge.textContent=entry?(entry.scheduled?"In bottom player pool · scheduled":"In bottom player pool"):""}const st=freebieState({published:row.querySelector("[data-freebie-published]").checked,release_date:row.querySelector("[data-freebie-date]").value});const badge=row.querySelector("[data-freebie-state]");if(badge){badge.dataset.state=st[0];badge.textContent=st[1]}const meta=row.querySelector("[data-freebie-meta]");if(meta)meta.textContent=row.querySelector("[data-freebie-category]").selectedOptions[0]?.textContent+" · "+row.querySelector("[data-freebie-artist]").value+" · "+(row.querySelector("[data-freebie-date]").value||"no date");const idx=row.querySelector("[data-playlist-index]");if(idx)idx.textContent=i+1;setPlaylistThumb(row,row.querySelector("[data-freebie-cover]").value,row.querySelector("[data-freebie-title]").value);setPlaylistPlay(row,row.querySelector("[data-freebie-preview]").value.trim()||row.querySelector("[data-freebie-download]").value)});
  const q=($("#freebieSearch")?.value||"").trim().toLowerCase();let shown=0;
  rows.forEach(row=>{const hay=[row.querySelector("[data-freebie-title]").value,row.querySelector("[data-freebie-category]").selectedOptions[0]?.textContent,row.querySelector("[data-freebie-artist]").value,row.querySelector("[data-freebie-state]")?.textContent,row.querySelector("[data-freebie-date]").value].join(" ").toLowerCase();const hit=!q||hay.includes(q);row.style.display=hit?"":"none";if(hit)shown++});
  let empty=$("#freebieSearchEmpty");if(q&&rows.length&&!shown){if(!empty){empty=document.createElement("div");empty.id="freebieSearchEmpty";empty.className="search-empty";empty.textContent="No releases match that search.";$("#freebieRows").appendChild(empty)}}else if(empty)empty.remove();
@@ -1280,7 +1457,7 @@ function freebieRow(item){
  const id=esc(data.id||("freebie_"+Date.now()+"_"+Math.random().toString(36).slice(2,7)));
  const st=freebieState(data);
  return '<article class="freebie-entry is-collapsed" data-freebie-id="'+id+'">'+
-  '<div class="freebie-entry-head"><span class="playlist-index" data-playlist-index></span><span class="playlist-thumb" data-playlist-thumb aria-hidden="true"></span><span class="entry-meta"><strong>'+esc(data.title||"New free audio")+'</strong><span class="state-badge" data-freebie-state data-state="'+st[0]+'">'+st[1]+'</span><small data-freebie-meta></small></span><div class="freebie-entry-controls"><button type="button" class="btn alt playlist-play" data-playlist-play aria-label="Play preview" title="Play preview">▶</button><button type="button" class="btn alt" data-remove-freebie aria-label="Remove freebie" title="Remove">×</button><button type="button" class="btn alt freebie-collapse" data-toggle-freebie aria-expanded="false" aria-label="Expand" title="Expand"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg></button></div></div>'+
+  '<div class="freebie-entry-head"><span class="playlist-index" data-playlist-index></span><span class="playlist-thumb" data-playlist-thumb aria-hidden="true"></span><span class="entry-meta"><strong>'+esc(data.title||"New free audio")+'</strong><span class="state-badge" data-freebie-state data-state="'+st[0]+'">'+st[1]+'</span><span class="pool-badge" data-freebie-pool hidden></span><small data-freebie-meta></small></span><div class="freebie-entry-controls"><button type="button" class="btn alt playlist-play" data-playlist-play aria-label="Play preview" title="Play preview">▶</button><button type="button" class="btn alt" data-remove-freebie aria-label="Remove freebie" title="Remove">×</button><button type="button" class="btn alt freebie-collapse" data-toggle-freebie aria-expanded="false" aria-label="Expand" title="Expand"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg></button></div></div>'+
   '<div class="freebie-admin-grid">'+
    '<label>Release title<input data-freebie-title maxlength="100" required value="'+esc(data.title||"")+'" placeholder="e.g. Starlit Café — Cozy BGM"></label>'+
    '<label>Audio type<select data-freebie-category required>'+categoryOptions+'</select></label>'+
@@ -1291,14 +1468,15 @@ function freebieRow(item){
   '<div class="freebie-upload-feedback freebie-admin-wide" aria-live="polite"><div class="freebie-upload-status" data-freebie-upload-status data-state="idle">Upload your audio to auto-fill the preview and download links.</div><div class="freebie-upload-progress" data-freebie-upload-progress><span data-freebie-upload-bar></span></div></div>'+
    '<label class="freebie-admin-wide">Direct download file URL *<input data-freebie-download type="url" required value="'+esc(data.download_url||"")+'" placeholder="https://your-storage.com/freebies/track.wav"></label>'+
    '<label>Preview MP3 URL (optional — falls back to download file)<input data-freebie-preview type="url" value="'+esc(data.preview_url||"")+'" placeholder="https://.../preview.mp3"></label>'+
-   '<label>Cover image URL (optional)<input data-freebie-cover type="url" value="'+esc(data.cover_url||"")+'" placeholder="https://.../cover.webp"></label>'+
+   '<div class="freebie-cover-field" data-advanced-wrap><label>Cover image URL (optional)<input data-freebie-cover type="url" value="'+esc(data.cover_url||"")+'" placeholder="https://.../cover.webp"></label><span class="freebie-cover-actions"><label class="btn alt freebie-cover-upload">Upload cover<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" data-freebie-cover-file></label><small class="freebie-cover-status" data-freebie-cover-status>JPG, PNG, WebP or AVIF · max 10 MB</small></span></div>'+
    '<label class="freebie-admin-wide">Usage notes (optional)<textarea data-freebie-usage rows="2" maxlength="700" placeholder="Set the usage terms you want clients to see before using this audio.">'+esc(data.usage_note||"")+'</textarea></label>'+
   '</div>'+
-  '<label class="freebie-publish"><input type="checkbox" data-freebie-published '+(data.published===true?"checked":"")+'> Publish this release on the public Freebies page<small>Future release date = scheduled: visitors see it as coming soon and the download stays locked until that date, but the preview can already play. Unchecked = draft, hidden from visitors.</small></label>'+
+  '<label class="freebie-publish"><input type="checkbox" data-freebie-published '+(data.published===true?"checked":"")+'> Publish this release on the public Freebies page<small>Future release date = scheduled: visitors see it as coming soon and the download stays locked until that date, but the preview can already play and it already enters the bottom player pool before the release date. Published Freebies with audio play in the bottom player pool. Unchecked = draft, hidden from visitors and not in the pool.</small></label>'+
  '</article>';
 }
 function renderFreebies(){
  const saved=Array.isArray(settings.freebies)?settings.freebies:defaultFreebies;
+ window.__pvFreebiesSaved=saved;
  $("#freebieRows").innerHTML=saved.length?saved.map(freebieRow).join(""):'<div class="empty">No free audio releases yet. Add your first weekly drop.</div>';
  syncFreebieChrome(true);
 }
@@ -1428,7 +1606,24 @@ $("#freebieSearch").addEventListener("input",()=>syncFreebieChrome(false));
 $("#freebieCollapseAll").addEventListener("click",()=>{document.querySelectorAll(".freebie-entry").forEach(e=>{e.classList.add("is-collapsed");const t=e.querySelector("[data-toggle-freebie]");if(t){t.classList.remove("is-open");t.setAttribute("aria-expanded","false")}})});
 $("#freebieExpandAll").addEventListener("click",()=>{document.querySelectorAll(".freebie-entry").forEach(e=>{e.classList.remove("is-collapsed");const t=e.querySelector("[data-toggle-freebie]");if(t){t.classList.add("is-open");t.setAttribute("aria-expanded","true")}})});
 
-$("#freebieRows").addEventListener("change",event=>{
+$("#freebieRows").addEventListener("change",async event=>{
+ const coverInput=event.target.closest("[data-freebie-cover-file]");
+ if(coverInput){
+  const row=coverInput.closest(".freebie-entry"),file=coverInput.files&&coverInput.files[0];
+  coverInput.value="";
+  if(!row||!file)return;
+  const status=row.querySelector("[data-freebie-cover-status]");
+  if(status)status.textContent="Uploading cover…";
+  try{
+   const url=await uploadAdminImage(file,"portfolio");
+   const cover=row.querySelector("[data-freebie-cover]");
+   if(cover){cover.value=url;cover.dispatchEvent(new Event("input",{bubbles:true}))}
+   if(status)status.textContent="Cover uploaded, not live yet — save all freebies.";
+   showToast("Cover uploaded. Save all freebies to publish it.");
+  }catch(error){if(status)status.textContent=error.message}
+  syncFreebieChrome(false);
+  return;
+ }
  const input=event.target.closest("[data-freebie-file]");
  if(!input)return;
  const row=input.closest(".freebie-entry"),file=input.files&&input.files[0];
@@ -1479,7 +1674,7 @@ $("#saveFreebies").addEventListener("click",async()=>{
   }
   items.push(data);
  }
- try{await saveSetting("freebies",items);renderFreebies()}
+ try{await saveSetting("freebies",items);renderFreebies();renderPoolPanel(false)}
  catch(error){$("#globalMessage").textContent=error.message}
 });
 function readAudioTracks(){
@@ -1495,7 +1690,7 @@ function readAudioTracks(){
 function renderAudioTracks(keepDirty){
  const saved=settings.audio_player||{};$("#audioPlayerEnabled").checked=saved.enabled!==false;
  const tracks=Array.isArray(saved.tracks)?saved.tracks:[];
- $("#audioTrackRows").innerHTML=tracks.length?tracks.map((track,index)=>'<article class="audio-track-row is-collapsed" data-audio-row><div class="audio-track-head"><span class="playlist-index" data-playlist-index>'+(index+1)+'</span><span class="playlist-thumb" data-playlist-thumb aria-hidden="true"></span><span class="entry-meta"><strong data-audio-head-title>'+esc(track.title||("Track "+(index+1)))+'</strong><span class="state-badge" data-audio-state></span><small class="gain-note" data-audio-gain-note></small></span><span class="audio-head-controls"><button type="button" class="btn alt playlist-play" data-playlist-play aria-label="Play preview" title="Play preview">▶</button><button class="btn alt audio-remove" type="button" data-remove-audio-track="'+index+'">Remove</button><button type="button" class="btn alt audio-collapse" data-toggle-audio aria-expanded="false" aria-label="Expand track" title="Expand"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg></button></span></div><div class="settings-grid"><div><label for="audio-title-'+index+'">Track title</label><input id="audio-title-'+index+'" data-audio-title value="'+esc(track.title||"")+'" maxlength="80" placeholder="e.g. Twilight Frequency"></div><div><label for="audio-artist-'+index+'">Artist / credit</label><input id="audio-artist-'+index+'" data-audio-artist value="'+esc(track.artist||"")+'" maxlength="80" placeholder="Perivelle Studio"></div><div class="wide"><label>Audio file *</label><label class="audio-player-dropzone" data-audio-dropzone><input data-audio-file type="file" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/x-m4a"><span class="audio-player-drop-icon">♫</span><span class="audio-player-drop-copy"><strong data-audio-file-name>'+(track.src?'Audio file already attached':'Drop an audio file here')+'</strong><small data-audio-upload-status>'+(track.src?'You can replace it by dropping another file or browsing.':'MP3, WAV, OGG, or M4A · Up to 50 MB')+'</small></span><span class="audio-player-browse">Browse files</span></label><input data-audio-src type="hidden" value="'+esc(track.src||"")+'"><input data-audio-gain type="hidden" value="'+esc(Number.isFinite(Number(track.normalizationGain))?track.normalizationGain:"")+'"><div class="audio-player-progress" data-audio-progress><span data-audio-progress-bar></span></div></div><div class="wide"><label for="audio-cover-'+index+'">Cover image URL (optional)</label><input id="audio-cover-'+index+'" data-audio-cover value="'+esc(track.cover||"")+'" type="url" placeholder="https://cdn.example.com/images/cover.webp"></div><div class="wide" data-audio-preview-wrap>'+(track.src?'<audio class="audio-player-preview" controls preload="none" src="'+esc(track.src)+'"></audio>':'')+'</div></div><label class="audio-loop"><input data-audio-loop type="checkbox" '+(track.loop!==false?"checked":"")+'> Loop this track<small>Only repeats when the player has exactly 1 track. With multiple tracks the player advances to the next track instead, whatever this box says.</small></label></article>').join(""):'<div class="empty audio-empty">No tracks added yet. Add your first audio track to populate the website player.</div>';
+ $("#audioTrackRows").innerHTML=tracks.length?tracks.map((track,index)=>'<article class="audio-track-row is-collapsed" data-audio-row><div class="audio-track-head"><span class="playlist-index" data-playlist-index>'+(index+1)+'</span><span class="playlist-thumb" data-playlist-thumb aria-hidden="true"></span><span class="entry-meta"><strong data-audio-head-title>'+esc(track.title||("Track "+(index+1)))+'</strong><span class="state-badge" data-audio-state></span><small class="gain-note" data-audio-gain-note></small></span><span class="audio-head-controls"><button type="button" class="btn alt playlist-play" data-playlist-play aria-label="Play preview" title="Play preview">▶</button><button class="btn alt audio-remove" type="button" data-remove-audio-track="'+index+'">Remove</button><button type="button" class="btn alt audio-collapse" data-toggle-audio aria-expanded="false" aria-label="Expand track" title="Expand"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg></button></span></div><div class="settings-grid"><div><label for="audio-title-'+index+'">Track title</label><input id="audio-title-'+index+'" data-audio-title value="'+esc(track.title||"")+'" maxlength="80" placeholder="e.g. Twilight Frequency"></div><div><label for="audio-artist-'+index+'">Artist / credit</label><input id="audio-artist-'+index+'" data-audio-artist value="'+esc(track.artist||"")+'" maxlength="80" placeholder="Perivelle Studio"></div><div class="wide"><label>Audio file *</label><label class="audio-player-dropzone" data-audio-dropzone><input data-audio-file type="file" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/x-m4a"><span class="audio-player-drop-icon">♫</span><span class="audio-player-drop-copy"><strong data-audio-file-name>'+(track.src?'Audio file already attached':'Drop an audio file here')+'</strong><small data-audio-upload-status>'+(track.src?'You can replace it by dropping another file or browsing.':'MP3, WAV, OGG, or M4A · Up to 50 MB')+'</small></span><span class="audio-player-browse">Browse files</span></label><input data-audio-src type="hidden" value="'+esc(track.src||"")+'"><input data-audio-gain type="hidden" value="'+esc(Number.isFinite(Number(track.normalizationGain))?track.normalizationGain:"")+'"><div class="audio-player-progress" data-audio-progress><span data-audio-progress-bar></span></div></div><div class="wide"><label for="audio-cover-'+index+'">Cover image URL (optional)</label><input id="audio-cover-'+index+'" data-audio-cover value="'+esc(track.cover||"")+'" type="url" placeholder="https://cdn.example.com/images/cover.webp"></div><div class="wide" data-audio-preview-wrap>'+(track.src?'<audio class="audio-player-preview" controls preload="none" src="'+esc(track.src)+'"></audio>':'')+'</div></div><label class="audio-loop"><input data-audio-loop type="checkbox" '+(track.loop!==false?"checked":"")+'> Loop this track<small>Only repeats when the player has exactly 1 track. With multiple tracks the player advances to the next track instead, whatever this box says.</small></label></article>').join(""):'<div class="empty audio-empty">No old tracks. The bottom player pool above comes from Works (BGM) and Freebies.</div>';
  syncAudioChrome(!keepDirty);
  if(tracks.length)analyseExistingAudioRows();
 }
@@ -1510,7 +1705,7 @@ async function analyseExistingAudioRows(){
    const response=await fetch(src,{mode:"cors",credentials:"omit"});
    if(!response.ok)throw new Error("Audio file could not be fetched");
    gainField.value=String(await estimateTrackGain(await response.blob()));
-   if(status)status.textContent="Loudness analysis ready · Save audio player to apply";
+   if(status)status.textContent="Loudness analysis ready · Save bottom player to apply";
    syncAudioChrome(false);
   }catch(error){if(status)status.textContent="Could not analyse this external file · Original playback level retained"}
  }
@@ -1548,10 +1743,10 @@ async function uploadAudioPlayerFile(row,file){
   status.textContent="Uploading "+file.name+" · 0%";
   await putAudioPlayerFile(signed.uploadUrl,file,percent=>{bar.style.width=percent+"%";status.textContent="Uploading "+file.name+" · "+percent+"%"});
   row.querySelector("[data-audio-src]").value=signed.publicUrl;row.querySelector("[data-audio-file-name]").textContent=file.name;
-  status.textContent="Upload complete · Click Save audio player to keep this track.";
+  status.textContent="Upload complete · Click Save bottom player to keep this old track.";
   const preview=row.querySelector("[data-audio-preview-wrap]");preview.innerHTML="";const audio=document.createElement("audio");audio.className="audio-player-preview";audio.controls=true;audio.preload="none";audio.src=signed.publicUrl;preview.appendChild(audio);
   const title=row.querySelector("[data-audio-title]");if(title&&!title.value.trim())title.value=file.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").trim();
-  showToast("Audio uploaded. Save the audio player to publish it.");syncAudioChrome(false);
+  showToast("Audio uploaded. Save the bottom player to keep this old track.");syncAudioChrome(false);
  }catch(error){status.textContent=error.message||"Upload failed. Please try again.";syncAudioChrome(false)}
  finally{delete row.dataset.uploading;drop.classList.remove("is-uploading")}
 }
@@ -1562,12 +1757,18 @@ $("#audioTrackRows").addEventListener("drop",event=>{const drop=event.target.clo
 $("#audioTrackRows").addEventListener("click",event=>{const play=event.target.closest("[data-playlist-play]");if(play){togglePlaylist(play);return}const toggle=event.target.closest("[data-toggle-audio]");if(toggle){const row=toggle.closest(".audio-track-row"),collapsed=row.classList.toggle("is-collapsed");toggle.classList.toggle("is-open",!collapsed);toggle.setAttribute("aria-expanded",String(!collapsed));toggle.setAttribute("aria-label",collapsed?"Expand track":"Minimize track");return}const button=event.target.closest("[data-remove-audio-track]");if(!button)return;const tracks=readAudioTracks();tracks.splice(Number(button.dataset.removeAudioTrack),1);settings.audio_player={enabled:$("#audioPlayerEnabled").checked,tracks};renderAudioTracks(true)});
 $("#audioTrackRows").addEventListener("input",()=>syncAudioChrome(false));
 $("#audioTrackRows").addEventListener("change",event=>{if(!event.target.closest("[data-audio-file]"))syncAudioChrome(false)});
-$("#audioPlayerEnabled").addEventListener("change",()=>syncAudioChrome(false));
+$("#audioPlayerEnabled").addEventListener("change",()=>{syncAudioChrome(false);renderPoolPanel(false)});
+$("#audioPanel").addEventListener("click",event=>{
+ const workBtn=event.target.closest("[data-pool-edit-work]");
+ if(workBtn){const i=Number(workBtn.dataset.poolEditWork);const w=(cmsSnapshot().works||[])[i];gotoCms("works",w?(w.title||w.work_id):"",i);return}
+ const freeBtn=event.target.closest("[data-pool-edit-freebie]");
+ if(freeBtn)gotoFreebieById(freeBtn.dataset.poolEditFreebie);
+});
 $("#audioSearch").addEventListener("input",()=>syncAudioChrome(false));
 $("#audioCollapseAll").addEventListener("click",()=>{document.querySelectorAll(".audio-track-row").forEach(e=>{e.classList.add("is-collapsed");const t=e.querySelector("[data-toggle-audio]");if(t){t.classList.remove("is-open");t.setAttribute("aria-expanded","false")}})});
 $("#audioExpandAll").addEventListener("click",()=>{document.querySelectorAll(".audio-track-row").forEach(e=>{e.classList.remove("is-collapsed");const t=e.querySelector("[data-toggle-audio]");if(t){t.classList.add("is-open");t.setAttribute("aria-expanded","true")}})});
 $("#addAudioTrack").addEventListener("click",()=>{const tracks=readAudioTracks();if(tracks.length>=12){$("#globalMessage").textContent="The player supports up to 12 tracks.";return}tracks.push({title:"",artist:"",src:"",cover:"",loop:true});settings.audio_player={enabled:$("#audioPlayerEnabled").checked,tracks};renderAudioTracks(true);const lastRow=$("#audioTrackRows .audio-track-row:last-child");if(lastRow){lastRow.classList.remove("is-collapsed");const t=lastRow.querySelector("[data-toggle-audio]");if(t){t.classList.add("is-open");t.setAttribute("aria-expanded","true");t.setAttribute("aria-label","Minimize track")}}const last=$("#audioTrackRows .audio-track-row:last-child [data-audio-title]");if(last)last.focus()});
-$("#saveAudioPlayer").addEventListener("click",async()=>{const rows=[...document.querySelectorAll(".audio-track-row")];if(rows.some(row=>row.dataset.uploading==="true")){$("#globalMessage").textContent="Please wait for the audio upload to finish.";return}const tracks=readAudioTracks();if(tracks.some(track=>!track.title||!track.src)){const bad=rows.find(r=>!r.querySelector("[data-audio-title]").value.trim()||!r.querySelector("[data-audio-src]").value.trim());if(bad){bad.classList.remove("is-collapsed");bad.scrollIntoView({block:"center"})}$("#globalMessage").textContent="Each track needs a title and an uploaded audio file. Remove any empty track.";return}try{await saveSetting("audio_player",{enabled:$("#audioPlayerEnabled").checked,tracks});syncAudioChrome(true)}catch(error){$("#globalMessage").textContent=error.message}});
+$("#saveAudioPlayer").addEventListener("click",async()=>{const rows=[...document.querySelectorAll(".audio-track-row")];if(rows.some(row=>row.dataset.uploading==="true")){$("#globalMessage").textContent="Please wait for the audio upload to finish.";return}const tracks=readAudioTracks();if(tracks.some(track=>!track.title||!track.src)){const bad=rows.find(r=>!r.querySelector("[data-audio-title]").value.trim()||!r.querySelector("[data-audio-src]").value.trim());if(bad){bad.classList.remove("is-collapsed");bad.scrollIntoView({block:"center"})}$("#globalMessage").textContent="Each track needs a title and an uploaded audio file. Remove any empty track.";return}try{await saveSetting("audio_player",{enabled:$("#audioPlayerEnabled").checked,tracks});syncAudioChrome(true);renderPoolPanel(false)}catch(error){$("#globalMessage").textContent=error.message}});
 let statusSnapshot="";
 function statusFormValue(){return{status:$("#commissionAvailability").value,batch:$("#commissionBatch").value.trim(),slots:$("#commissionSlots").value.trim()}}
 function syncStatusPreview(){const v=statusFormValue();$("#pvAvailability").textContent=v.status||"Status update soon";$("#pvBatch").textContent=v.batch||"Batch details will appear here";$("#pvSlots").textContent=v.slots||"Check back for available slots";$("#statusPreview").dataset.status=(v.status||"").toLowerCase();const dirty=JSON.stringify(v)!==statusSnapshot,d=$("#statusDirty");d.textContent=dirty?"Unsaved changes — preview only, not live yet":"No unsaved changes";d.classList.toggle("is-dirty",dirty)}
@@ -1774,7 +1975,7 @@ async function saveSetting(key,value){
 const PAGES={home:["homePanel","today"],orders:["ordersPanel","orders"],cms:["cmsPanel","cms"],freebies:["freebiesPanel","freebies"],audio:["audioPanel","audio"],media:["mediaPanel","media"],status:["commissionStatusPanel","status"],identity:["identityPanel","identity"],links:["linksPanel","links"]};
 const HASH_PAGES={overview:"home",home:"home",today:"home",orders:"orders",cms:"cms",freebies:"freebies",audio:"audio",media:"media",status:"status",identity:"identity",links:"links",settings:"status",legal:"cms"};
 function pageFromHash(){return HASH_PAGES[(location.hash||"").replace("#","").toLowerCase()]||"home"}
-let pvCurrentPage=null;function showPage(key){if(!PAGES[key])key="home";const pvChanged=pvCurrentPage!==null&&pvCurrentPage!==key;pvCurrentPage=key;if(pvChanged)window.scrollTo(0,0);document.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected",String(x.dataset.tab===key)));Object.entries(PAGES).forEach(([k,[panelId]])=>{const panel=document.getElementById(panelId);if(panel)panel.classList.toggle("hidden",k!==key)});if(key==="cms"&&typeof setCmsMode==="function")setCmsMode((location.hash||"").toLowerCase()==="#legal"?"legal":"content");else{const l=document.querySelector("[data-goto-cms]");if(l)l.setAttribute("aria-selected","false")}if(typeof setNav==="function")setNav(false);else document.body.classList.remove("nav-open")}
+let pvCurrentPage=null;function showPage(key){if(!PAGES[key])key="home";const pvChanged=pvCurrentPage!==null&&pvCurrentPage!==key;pvCurrentPage=key;if(pvChanged)window.scrollTo(0,0);document.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected",String(x.dataset.tab===key)));Object.entries(PAGES).forEach(([k,[panelId]])=>{const panel=document.getElementById(panelId);if(panel)panel.classList.toggle("hidden",k!==key)});if(key==="audio")setTimeout(()=>renderPoolPanel(true),0);if(key==="cms"&&typeof setCmsMode==="function")setCmsMode((location.hash||"").toLowerCase()==="#legal"?"legal":"content");else{const l=document.querySelector("[data-goto-cms]");if(l)l.setAttribute("aria-selected","false")}if(typeof setNav==="function")setNav(false);else document.body.classList.remove("nav-open")}
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{const hash=PAGES[b.dataset.tab][1];if(location.hash==="#"+hash)showPage(b.dataset.tab);else location.hash=hash}));
 window.addEventListener("hashchange",()=>showPage(pageFromHash()));
 function setNav(open,focus){document.body.classList.toggle("nav-open",open);const burger=$("#navBurger");burger.setAttribute("aria-expanded",String(open));burger.setAttribute("aria-label",open?"Close navigation":"Open navigation");if(focus==="in"){const first=$("#navClose")||document.querySelector("#sidebar .side-item");if(first)first.focus()}else if(focus==="out")burger.focus()}
@@ -1813,7 +2014,7 @@ function gotoPage(key){if(key==="cms")setCmsMode("content");const hash=PAGES[key
 function gotoOrder(id){commView="table";commBucket="all";syncCommChrome();overviewFilter=null;$("#searchOrders").value=id;$("#filterStatus").value="";$("#filterArchive").value="all";collapsedOrders.delete(id);renderOrders();gotoPage("orders");setTimeout(()=>{const row=document.querySelector('#orders tr.order-row[data-id="'+CSS.escape(id)+'"]');if(row){row.classList.add("is-flash");row.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>row.classList.remove("is-flash"),2200)}},60)}
 function gotoCms(resource,search,editIndex){const legal=LEGAL_RESOURCES.includes(resource);const hash=legal?"legal":PAGES.cms[1];if(location.hash==="#"+hash)showPage("cms");else location.hash=hash;setCmsMode(legal?"legal":"content");setTimeout(()=>{const nav=document.querySelector('[data-cms-resource="'+resource+'"]');if(nav&&!nav.classList.contains("is-active"))nav.click();const box=$("#cmsSearch");if(box){box.value=editIndex!=null?"":(search||"");box.dispatchEvent(new Event("input",{bubbles:true}))}if(editIndex!=null)setTimeout(()=>{const btn=document.querySelector('[data-cms-edit="'+editIndex+'"]');if(btn&&!btn.disabled){btn.click();btn.scrollIntoView({behavior:"smooth",block:"center"})}},80)},60)}
 function gotoFreebie(title){gotoPage("freebies");setTimeout(()=>{const box=$("#freebieSearch");if(box){box.value=title||"";box.dispatchEvent(new Event("input",{bubbles:true}))}const row=[...document.querySelectorAll(".freebie-entry")].find(r=>r.style.display!=="none");if(row){row.classList.remove("is-collapsed");const t=row.querySelector("[data-toggle-freebie]");if(t){t.classList.add("is-open");t.setAttribute("aria-expanded","true")}row.scrollIntoView({block:"center"})}},60)}
-function gotoAudio(title){gotoPage("audio");setTimeout(()=>{const box=$("#audioSearch");if(box){box.value=title||"";box.dispatchEvent(new Event("input",{bubbles:true}))}const row=[...document.querySelectorAll(".audio-track-row")].find(r=>r.style.display!=="none");if(row){row.classList.remove("is-collapsed");const t=row.querySelector("[data-toggle-audio]");if(t){t.classList.add("is-open");t.setAttribute("aria-expanded","true")}row.scrollIntoView({block:"center"})}},60)}
+function gotoAudio(title){gotoPage("audio");const legacy=$("#legacyTracks");if(legacy)legacy.open=true;setTimeout(()=>{const box=$("#audioSearch");if(box){box.value=title||"";box.dispatchEvent(new Event("input",{bubbles:true}))}const row=[...document.querySelectorAll(".audio-track-row")].find(r=>r.style.display!=="none");if(row){row.classList.remove("is-collapsed");const t=row.querySelector("[data-toggle-audio]");if(t){t.classList.add("is-open");t.setAttribute("aria-expanded","true")}row.scrollIntoView({block:"center"})}},60)}
 function gotoIdentity(key){gotoPage("identity");setTimeout(()=>{const f=document.querySelector('[data-identity-field="'+key+'"]');if(!f)return;const g=f.closest("details");if(g)g.open=true;f.scrollIntoView({behavior:"smooth",block:"center"});f.focus()},80)}
 function gotoLinks(fieldId){gotoPage("links");setTimeout(()=>{const f=document.getElementById(fieldId);if(f){f.scrollIntoView({behavior:"smooth",block:"center"});f.focus()}},80)}
 function renderToday(){
@@ -1824,7 +2025,8 @@ function renderToday(){
  (cms.works||[]).forEach((w,i)=>{if(w.visibility==="draft")items.push({tone:"draft",title:"Draft work: "+(w.title||w.work_id),sub:"Not public yet — publish or archive it in Works &amp; Services.",go:()=>gotoCms("works",w.title||w.work_id,i)})});
  (cms.tos_versions||[]).forEach((v,i)=>{if(v.status==="draft")items.push({tone:"draft",title:"Draft Terms of Service v"+(v.version_number??""),sub:"Unpublished legal version in Legal & Forms.",go:()=>gotoCms("tos_versions","",i)})});
  (cms.commission_form_versions||[]).forEach((v,i)=>{if(v.status==="draft")items.push({tone:"draft",title:"Draft commission form version",sub:"Unpublished form version in Legal & Forms.",go:()=>gotoCms("commission_form_versions","",i)})});
- (cms.works||[]).forEach((w,i)=>{if(w.visibility!=="archived"&&!String(w.cover_image_url||"").trim())items.push({tone:"gap",title:"No cover: "+(w.title||w.work_id),sub:"Works without a cover fall back to a video thumbnail on the public site.",go:()=>gotoCms("works",w.title||w.work_id,i)})});
+ (cms.works||[]).forEach((w,i)=>{if(w.visibility==="published"&&!pvSafeHttps(w.audio_url))items.push({tone:"gap",title:"No audio yet: "+(w.title||w.work_id),sub:String(w.audio_url||"").trim()?"Published work whose audio link is not HTTPS — visitors see No audio yet. Upload an MP3 preview.":"Published work without an MP3 preview — visitors see No audio yet.",go:()=>gotoCms("works",w.title||w.work_id,i)})});
+ (cms.works||[]).forEach((w,i)=>{if(w.visibility==="published"&&!String(w.cover_image_url||"").trim())items.push({tone:"gap",title:"No cover: "+(w.title||w.work_id),sub:"Published work without a cover image.",go:()=>gotoCms("works",w.title||w.work_id,i)})});
  (Array.isArray(settings.freebies)?settings.freebies:[]).forEach(f=>{if(f.published===true&&!String(f.cover_url||"").trim())items.push({tone:"gap",title:"No cover: "+(f.title||"Freebie"),sub:"Published freebie without cover art in the playlist.",go:()=>gotoFreebie(f.title||"")})});
  const links=settings.studio_links||{};
  [["discord","discordLink","Discord link is empty"],["vgen","vgenLink","VGen link is empty"],["email","emailLink","Contact email is empty"]].forEach(([key,field,label])=>{if(!String(links[key]||"").trim())items.push({tone:"gap",title:label,sub:"Visitors see no way in through the Contact menu for this channel.",go:()=>gotoLinks(field)})});
@@ -1834,7 +2036,7 @@ function renderToday(){
  const shown=items.slice(0,15);
  list.innerHTML=shown.length?shown.map((it,i)=>'<button type="button" class="today-item" data-today-item="'+i+'"><span class="today-dot" data-tone="'+it.tone+'"></span><span><b>'+esc(it.title)+'</b><small>'+esc(it.sub)+'</small></span><span class="today-go">Open →</span></button>').join("")+(items.length>shown.length?'<p class="today-scope">+ '+(items.length-shown.length)+' more — open Commissions or Works &amp; Services for the full list.</p>':""):'<div class="today-clear">Nothing needs you right now. New reviews, overdue work, drafts, and public-site gaps will land here.</div>';
 }
-document.addEventListener("admin-cms-loaded",()=>{renderToday();renderMedia()});
+document.addEventListener("admin-cms-loaded",()=>{renderToday();renderMedia();renderPoolPanel(false);if(document.querySelector(".freebie-entry"))syncFreebieChrome(false)});
 document.addEventListener("click",e=>{
  const item=e.target.closest("[data-today-item]");if(item&&todayItems[Number(item.dataset.todayItem)]){todayItems[Number(item.dataset.todayItem)].go();return}
  const go=e.target.closest("[data-today-go]");if(go){gotoPage(go.dataset.todayGo);return}
@@ -1844,14 +2046,14 @@ document.addEventListener("click",e=>{
 let cmdItems=[],cmdActive=0,cmdReturnFocus=null;
 function cmdIndex(){
  const cms=cmsSnapshot();const out=[];
- [["Today","home","Needs attention inbox"],["Commissions","orders","Commission queue, board and requests"],["Works & Services","cms","Works, categories, services, packages, add-ons"],["Freebies","freebies","Free releases playlist"],["Audio Player","audio","Public player tracks"],["Media Library","media","Covers, portraits, icons, audio files"],["Site Identity","identity","Brand, headings, icons"],["Commission Status","status","Availability on Home"],["Studio Links","links","Contact menu destinations"]].forEach(([t,k,sub])=>out.push({group:"Pages",title:t,sub,kind:"Page",go:()=>gotoPage(k)}));
+ [["Today","home","Needs attention inbox"],["Commissions","orders","Commission queue, board and requests"],["Works & Services","cms","Works, categories, services, packages, add-ons"],["Freebies","freebies","Free releases playlist"],["Bottom Player","audio","Shuffle pool: BGM works + Freebies"],["Media Library","media","Covers, portraits, icons, audio files"],["Site Identity","identity","Brand, headings, icons"],["Commission Status","status","Availability on Home"],["Studio Links","links","Contact menu destinations"]].forEach(([t,k,sub])=>out.push({group:"Pages",title:t,sub,kind:"Page",go:()=>gotoPage(k)}));
  out.push({group:"Pages",title:"Legal & Forms",sub:"Terms of Service and commission form versions",kind:"Page",go:()=>gotoCms("tos_versions","",null)});
  orders.forEach(o=>out.push({group:"Commissions",title:(o.brief?.name||"Client")+" — "+o.request_id,sub:[o.brief?.type,o.status].filter(Boolean).join(" · "),kind:"Commission",go:()=>gotoOrder(o.request_id)}));
  (cms.works||[]).forEach((w,i)=>out.push({group:"Works",title:w.title||w.work_id,sub:[w.work_id,w.visibility].filter(Boolean).join(" · "),kind:"Work",go:()=>gotoCms("works",w.title||w.work_id,i)}));
  (cms.producers||[]).forEach((r,i)=>out.push({group:"Content",title:r.display_name||r.producer_id,sub:"Producer · "+(r.role_title||""),kind:"Producer",go:()=>gotoCms("producers",r.display_name||r.producer_id,i)}));
  (cms.services||[]).forEach((r,i)=>out.push({group:"Content",title:r.name||r.service_id,sub:"Service",kind:"Service",go:()=>gotoCms("services",r.name||r.service_id,i)}));
  (Array.isArray(settings.freebies)?settings.freebies:[]).forEach(f=>out.push({group:"Content",title:f.title||"Freebie",sub:"Freebie · "+(f.category||""),kind:"Freebie",go:()=>gotoFreebie(f.title||"")}));
- ((settings.audio_player||{}).tracks||[]).forEach(t=>out.push({group:"Content",title:t.title||"Track",sub:"Audio player track",kind:"Track",go:()=>gotoAudio(t.title||"")}));
+ ((settings.audio_player||{}).tracks||[]).forEach(t=>out.push({group:"Content",title:t.title||"Track",sub:"Old track (legacy list)",kind:"Track",go:()=>gotoAudio(t.title||"")}));
  IDENTITY_TEXT.forEach(([group,fields])=>fields.forEach(([key,label])=>out.push({group:"Site Identity",title:label,sub:group,kind:"Setting",go:()=>gotoIdentity(key)})));
  IDENTITY_IMAGES.forEach(([key,label])=>out.push({group:"Site Identity",title:label,sub:"Image slot",kind:"Setting",go:()=>gotoIdentity(key)}));
  return out;
@@ -1986,6 +2188,8 @@ function injectMediaPickButtons(root){
   const input=slot.querySelector("[data-identity-field]");if(!input)return;
   add(input,"image",slot.querySelector(".idn-slot-actions")||input)});
  (root||document).querySelectorAll("[data-freebie-cover],[data-audio-cover]").forEach(input=>add(input,"image",input));
+ (root||document).querySelectorAll('#cmsEditorFields [data-cms-field="audio_url"]').forEach(input=>add(input,"audio",input));
+ (root||document).querySelectorAll('#cmsEditorFields [data-cms-field="cover_image_url"]').forEach(input=>add(input,"image",input));
 }
 let mediaPickScheduled=false;new MutationObserver(()=>{if(mediaPickScheduled)return;mediaPickScheduled=true;requestAnimationFrame(()=>{mediaPickScheduled=false;injectMediaPickButtons(document)})}).observe(document.body,{childList:true,subtree:true});
 injectMediaPickButtons(document);
@@ -2042,7 +2246,7 @@ showPage=function(key){pvShowPage(key);if(pvNavFocus){pvNavFocus=false;const pan
   const out=[];
   try{captureOrderDrafts()}catch(e){}
   if(typeof orderDrafts!=="undefined"&&orderDrafts.size)out.push({label:orderDrafts.size+" commission(s)",save:()=>q("[data-save-order]")});
-  [["freebieDirty","Freebies","#saveFreebies"],["audioDirty","Audio player","#saveAudioPlayer"],
+  [["freebieDirty","Freebies","#saveFreebies"],["audioDirty","Bottom player","#saveAudioPlayer"],
    ["identityDirty","Site identity","#saveIdentity"],["linksDirty","Studio links","#saveLinks"],
    ["statusDirty","Commission status","#saveCommissionStatus"]].forEach(([id,label,sel])=>{
     const e=document.getElementById(id);
@@ -2103,7 +2307,7 @@ showPage=function(key){pvShowPage(key);if(pvNavFocus){pvNavFocus=false;const pan
     p.textContent="Files referenced by loaded content, plus uploads from this session. Unreferenced Storage files are not listed; nothing is moved or deleted here.";}});
   const pickTitle=q("#mediaOverlay h3");if(pickTitle)pickTitle.textContent="Pick from Used media";
   // Save labels
-  const labels={"#saveFreebies":"Save all freebies","#saveAudioPlayer":"Save all tracks","#saveLinks":"Save links","#cmsSaveRecord":"Save record"};
+  const labels={"#saveFreebies":"Save all freebies","#saveAudioPlayer":"Save bottom player","#saveLinks":"Save links","#cmsSaveRecord":"Save record"};
   Object.entries(labels).forEach(([sel,t])=>{const b=q(sel);if(b&&!/saving/i.test(b.textContent))b.textContent=t});
   // One Cancel in CMS editor: keep bottom Cancel + Save, hide top duplicates
   ["#cmsCancelEdit"].forEach(sel=>{const b=q(sel);if(b)b.hidden=true});
@@ -2178,7 +2382,7 @@ showPage=function(key){pvShowPage(key);if(pvNavFocus){pvNavFocus=false;const pan
   const fw=q(".freebie-workflow-note span");
   if(fw)fw.textContent="Drop MP3 → check title / type / artist / date → publish → Save all freebies";
   const fp=q("#freebiesPanel > p, #freebiesPanel .panel-content > p");
-  if(fp)fp.textContent="Drop an MP3 into a release; title and file links fill in. Check the basics, publish, then Save all freebies.";
+  if(fp)fp.textContent="Drop an MP3 into a release; title and file links fill in. Published Freebies with audio also play in the bottom player pool — scheduled ones too, before release. Check the basics, publish, then Save all freebies.";
  }
  document.addEventListener("click",e=>{
   const legal=e.target.closest("[data-pv-legal]");
@@ -2271,7 +2475,7 @@ showPage=function(key){pvShowPage(key);if(pvNavFocus){pvNavFocus=false;const pan
   if(row.dataset.pvFiles)return;row.dataset.pvFiles="1";
   const nodes=[];
   selectors.forEach(sel=>qa(sel,row).forEach(n=>{
-   const wrap=n.closest("label")||(n.tagName==="DIV"?n:n.parentElement);
+   const wrap=n.closest("[data-advanced-wrap]")||n.closest("label")||(n.tagName==="DIV"?n:n.parentElement);
    if(wrap&&!nodes.includes(wrap))nodes.push(wrap);}));
   if(!nodes.length)return;
   const d=mk("details","pv-files-advanced");
@@ -2384,7 +2588,7 @@ showPage=function(key){pvShowPage(key);if(pvNavFocus){pvNavFocus=false;const pan
    const url=copy.dataset.mediaCopy;
    const wrap=mk("div","pv-media-use");
    const sel=document.createElement("select");sel.setAttribute("aria-label","Use this file in");
-   sel.innerHTML='<option value="">Use in…</option><option value="freebies">Freebies</option><option value="audio">Audio player</option><option value="cms">Works & Services</option><option value="identity">Site identity</option>';
+   sel.innerHTML='<option value="">Use in…</option><option value="freebies">Freebies</option><option value="audio">Bottom Player</option><option value="cms">Works & Services</option><option value="identity">Site identity</option>';
    const btn=mk("button","btn alt","Go");btn.type="button";
    btn.addEventListener("click",()=>{
     if(!sel.value){showToast("Choose where to use this file first.");return}
