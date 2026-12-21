@@ -523,14 +523,18 @@
   <div class="modal-actions" style="justify-content:center"><button class="btn" type="button" data-close="commissionSuccessDialog">Lovely, thank you ✧</button></div>
 </dialog>
 
-<!-- Player bar: one persistent player, live dock ids/hooks kept -->
+<!-- Player bar: one persistent player, live dock ids/hooks kept.
+     Owner 2026-12-21: plays every BGM uploaded in the admin
+     dashboard (Works BGM audio_url + all Freebies audio) in shuffled
+     order; static labels below are the honest no-BGM state until the
+     CMS pool arrives. -->
 <div class="player" id="pvAudioDock" data-empty="true" data-collapsed="false" aria-label="Perivelle audio player">
   <img class="p-cover" id="pvAudioCover" data-identity-img="brand_icon_url" src="pfp.webp" alt="" width="42" height="42">
   <button class="p-btn" type="button" id="pvAudioPrevious" aria-label="Previous track" disabled>‹</button>
   <button class="play" type="button" id="pvAudioPlay" aria-label="Play audio" aria-pressed="false" disabled>▶</button>
   <button class="p-btn" type="button" id="pvAudioNext" aria-label="Next track" disabled>›</button>
-  <div class="tt"><span id="pvAudioTitle">Your next audio release</span><small id="pvAudioArtist">PERIVELLE STUDIO · ORIGINAL AUDIO</small></div>
-  <span class="p-empty" id="pvAudioEmpty">AUDIO SLOT · No track playing yet</span>
+  <div class="tt"><span id="pvAudioTitle">No BGM yet</span><small id="pvAudioArtist">PERIVELLE STUDIO · ORIGINAL AUDIO</small></div>
+  <span class="p-empty" id="pvAudioEmpty">AUDIO SLOT · No BGM uploaded yet</span>
   <input class="seek-input" id="pvAudioSeek" type="range" min="0" max="100" value="0" step="0.1" aria-label="Audio progress" disabled>
   <span class="tm" id="pvAudioTime">0:00 / 0:00</span>
   <canvas class="vu-canvas" id="pvBeatWaveOverlay" width="128" height="44" aria-hidden="true"></canvas>

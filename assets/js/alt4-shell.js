@@ -373,7 +373,20 @@
   var pTitle = $("#pvAudioTitle"), pArtist = $("#pvAudioArtist"), pCover = $("#pvAudioCover");
   var pPlay = $("#pvAudioPlay"), pPrev = $("#pvAudioPrevious"), pNext = $("#pvAudioNext");
   var pSeek = $("#pvAudioSeek"), pTime = $("#pvAudioTime"), pEmpty = $("#pvAudioEmpty");
-  var tracks = [], current = 0, autoCloseTimer = 0;
+  /* Bottom player = shuffled playlist of every BGM uploaded in the
+     admin dashboard (owner 2026-12-21, BGM + Freebies only): Works
+     category BGM with an audio_url + every Freebie with audio,
+     collected by
+     alt4-sections.js and handed over via perivelleSetBgmPlaylist.
+     The old studio_settings audio_player track list is no longer the
+     source (only its enabled flag is still honoured). Queue is a
+     Fisher-Yates shuffle of the pool; next/prev walk the queue with
+     a play history, reshuffling at the end without repeating the
+     track that just played (pool > 1). Ad-hoc tracks clicked in
+     Selected Works / Freebies join the same player (pool:false) and
+     take over; ended then continues into the BGM queue. */
+  var tracks = [], current = -1, queue = [], qpos = -1;
+  var playHistory = [], hpos = -1, poolSignature = null, autoCloseTimer = 0;
   var volumeLevel = 0.72, isMuted = false;
   try {
     var savedVol = JSON.parse(localStorage.getItem("pv_audio_volume") || "null");
@@ -398,6 +411,11 @@
     }
     $$(".gate .vu").forEach(function (v) { v.classList.toggle("live", playing); });
     if (!t) { pPlay.disabled = true; pPrev.disabled = true; pNext.disabled = true; pSeek.disabled = true; }
+    else {
+      pPlay.disabled = false; pSeek.disabled = false;
+      pPrev.disabled = !(hpos > 0 || queue.length > 1);
+      pNext.disabled = !(hpos < playHistory.length - 1 || queue.length > 1);
+    }
   }
   function syncVolume() {
     var gain = currentTrack() && Number.isFinite(currentTrack().normalizationGain) ? currentTrack().normalizationGain : 1;
@@ -495,57 +513,160 @@
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) { stopLoop(); resetRibbon(); } else startLoop();
   });
+  function poolIndices() {
+    var out = [];
+    tracks.forEach(function (t, i) { if (t.pool) out.push(i); });
+    return out;
+  }
+  /* Fisher-Yates; when avoidFirst is set and the pool has more than
+     one track, the first draw is never that track (no immediate
+     repeat across a reshuffle). */
+  function shuffledQueue(indices, avoidFirst) {
+    var out = indices.slice();
+    for (var i = out.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = out[i]; out[i] = out[j]; out[j] = tmp;
+    }
+    if (out.length > 1 && avoidFirst != null && out[0] === avoidFirst) {
+      var k = 1 + Math.floor(Math.random() * (out.length - 1));
+      var t2 = out[0]; out[0] = out[k]; out[k] = t2;
+    }
+    return out;
+  }
   function loadTrack(index, autoplay) {
-    if (!tracks.length) return;
-    current = ((index % tracks.length) + tracks.length) % tracks.length;
+    if (!tracks[index]) return;
+    current = index;
     var t = currentTrack();
     pTitle.textContent = t.title;
-    pArtist.textContent = (t.artist || "Perivelle Studio") + " · ORIGINAL AUDIO";
+    pArtist.textContent = (t.artist || "Perivelle Studio") + " \u00b7 ORIGINAL AUDIO";
     pCover.src = t.cover || window.__pvBrandIcon || "pfp.webp";
-    audio.loop = t.loop !== false && tracks.length === 1;
+    /* a single BGM loops; with a real queue, ended advances instead */
+    audio.loop = t.pool === true && poolIndices().length === 1;
     if (audio.getAttribute("src") !== t.src) { audio.src = t.src; }
-    pPlay.disabled = false; pSeek.disabled = false;
-    pPrev.disabled = tracks.length < 2; pNext.disabled = tracks.length < 2;
     syncVolume(); syncPlayer();
     if (autoplay) audio.play().catch(function () { pArtist.textContent = "Tap play to start audio"; syncPlayer(); });
   }
-  window.perivelleSetAudioPlayer = function (config) {
+  function goTo(index, autoplay) {
+    if (playHistory[hpos] !== index) {
+      playHistory = playHistory.slice(0, hpos + 1);
+      playHistory.push(index);
+      hpos = playHistory.length - 1;
+    }
+    loadTrack(index, autoplay);
+  }
+  function nextTrack(autoplay) {
+    if (hpos < playHistory.length - 1) { /* forward through history first */
+      hpos++; loadTrack(playHistory[hpos], autoplay); return true;
+    }
+    var pool = poolIndices();
+    if (pool.length < 2) return false;
+    qpos++;
+    if (qpos >= queue.length) { queue = shuffledQueue(pool, current); qpos = 0; }
+    if (queue[qpos] === current) { /* ad-hoc click landed on the queued track */
+      qpos++;
+      if (qpos >= queue.length) { queue = shuffledQueue(pool, current); qpos = 0; }
+    }
+    goTo(queue[qpos], autoplay);
+    return true;
+  }
+  function prevTrack() {
+    if (hpos > 0) { hpos--; loadTrack(playHistory[hpos], true); return true; }
+    if (queue.length > 1) { /* start of history: step back in the queue */
+      qpos = (qpos - 1 + queue.length) % queue.length;
+      goTo(queue[qpos], true);
+      return true;
+    }
+    return false;
+  }
+  window.perivelleSetBgmPlaylist = function (config) {
     var source = config && Array.isArray(config.tracks) ? config.tracks : [];
-    tracks = (config && config.enabled === false ? [] : source).map(function (item) {
-      return {
-        title: String(item.title || "").trim(), artist: String(item.artist || "").trim(),
-        src: safeHttps(item.src), cover: safeHttps(item.cover), loop: item.loop !== false,
+    var enabled = !(config && config.enabled === false);
+    /* dedupe by audio URL and by title (case/space-insensitive):
+       the same BGM uploaded to both Works and Freebies plays once */
+    var seenSrc = {}, seenTitle = {}, pool = [];
+    (enabled ? source : []).forEach(function (item) {
+      if (!item) return;
+      var title = String(item.title || "").trim();
+      var src = safeHttps(item.src);
+      if (!title || !src) return;
+      var titleKey = title.toLowerCase().replace(/\s+/g, " ");
+      if (seenSrc[src] || seenTitle[titleKey]) return;
+      seenSrc[src] = true; seenTitle[titleKey] = true;
+      pool.push({
+        title: title, artist: String(item.artist || "").trim(),
+        src: src, cover: safeHttps(item.cover), pool: true,
         normalizationGain: Number.isFinite(Number(item.normalizationGain)) ? Math.max(0.25, Math.min(2.5, Number(item.normalizationGain))) : 1
-      };
-    }).filter(function (item) { return item.title && item.src; });
-    current = 0;
-    if (!tracks.length) {
+      });
+    });
+    var signature = (enabled ? "on|" : "off|") + pool.map(function (t) { return t.src; }).join("|");
+    if (signature === poolSignature) return; /* same pool re-published: never reset playback */
+    poolSignature = signature;
+    var prevSrc = currentTrack() ? currentTrack().src : "";
+    var wasPlaying = !audio.paused && !audio.ended;
+    var shouldAutoplay = window.perivelleAudioAutoplayPending === true;
+    window.perivelleAudioAutoplayPending = false;
+    if (!pool.length) {
+      /* honest empty state: no invented track, controls disabled */
+      tracks = []; current = -1; queue = []; qpos = -1; playHistory = []; hpos = -1;
       audio.pause(); audio.removeAttribute("src"); audio.load();
       dock.dataset.empty = "true";
-      pTitle.textContent = "Your next audio release";
-      pArtist.textContent = "PERIVELLE STUDIO · ORIGINAL AUDIO";
+      pTitle.textContent = "No BGM yet";
+      pArtist.textContent = "PERIVELLE STUDIO \u00b7 ORIGINAL AUDIO";
       pCover.src = window.__pvBrandIcon || "pfp.webp";
+      pEmpty.textContent = "AUDIO SLOT \u00b7 No BGM uploaded yet";
       pEmpty.hidden = false;
       syncPlayer();
       return;
     }
+    tracks = pool;
     dock.dataset.empty = "false";
     pEmpty.hidden = true;
-    var shouldAutoplay = window.perivelleAudioAutoplayPending === true;
-    window.perivelleAudioAutoplayPending = false;
-    loadTrack(0, shouldAutoplay);
+    var keepIdx = pool.findIndex(function (t) { return t.src === prevSrc; });
+    if (keepIdx >= 0) {
+      /* pool refreshed under a playing/paused track: keep that track
+         current (position untouched), shuffle the rest behind it */
+      var rest = poolIndices().filter(function (i) { return i !== keepIdx; });
+      queue = [keepIdx].concat(shuffledQueue(rest, null));
+      qpos = 0; playHistory = [keepIdx]; hpos = 0;
+      loadTrack(keepIdx, wasPlaying || shouldAutoplay);
+      return;
+    }
+    /* first play starts on a random BGM: the queue head is loaded
+       (title/cover/duration shown) and play begins there */
+    queue = shuffledQueue(poolIndices(), null);
+    qpos = 0; playHistory = [queue[0]]; hpos = 0;
+    loadTrack(queue[0], shouldAutoplay);
   };
-  /* Task B play buttons: drive this one player with a CMS work/freebie */
+  /* legacy name kept for any older caller; same shuffled playlist */
+  window.perivelleSetAudioPlayer = window.perivelleSetBgmPlaylist;
+  /* read-only state for QA/verification (public titles only) */
+  window.perivelleBgmPlaylistState = function () {
+    var title = function (i) { return tracks[i] ? tracks[i].title : null; };
+    return {
+      pool: poolIndices().map(title),
+      queue: queue.map(title),
+      history: playHistory.map(title),
+      current: title(current),
+      playing: !audio.paused && !audio.ended
+    };
+  };
+  /* Selected Works / Freebies play buttons drive this one player.
+     A clicked track that is in the BGM pool plays in place; any
+     other track is appended as ad-hoc and takes over, with next /
+     ended continuing into the shuffled BGM queue. Starting here
+     pauses the Works library bar (its dock-play listener), and
+     Works starting pauses this dock: one audio site-wide. */
   window.perivellePlayTrack = function (track) {
     if (!track || !safeHttps(track.src)) return false;
-    var idx = tracks.findIndex(function (t) { return t.src === track.src; });
+    var src = safeHttps(track.src);
+    var idx = tracks.findIndex(function (t) { return t.src === src; });
     if (idx < 0) {
-      tracks.push({ title: String(track.title || "Perivelle audio"), artist: String(track.artist || "Perivelle Studio"), src: safeHttps(track.src), cover: safeHttps(track.cover), loop: false, normalizationGain: 1 });
+      tracks.push({ title: String(track.title || "Perivelle audio"), artist: String(track.artist || "Perivelle Studio"), src: src, cover: safeHttps(track.cover), pool: false, normalizationGain: 1 });
       idx = tracks.length - 1;
-      dock.dataset.empty = "false"; pEmpty.hidden = true;
     }
+    dock.dataset.empty = "false"; pEmpty.hidden = true;
     if (idx === current && !audio.paused) { audio.pause(); return true; }
-    loadTrack(idx, true);
+    goTo(idx, true);
     return true;
   };
   window.perivelleOpenAudioPlayer = function () {
@@ -578,8 +699,8 @@
     if (audio.paused) audio.play().catch(function () { pArtist.textContent = "Audio could not be played. Check the file URL."; });
     else audio.pause();
   });
-  pPrev.addEventListener("click", function () { loadTrack(current - 1, true); });
-  pNext.addEventListener("click", function () { loadTrack(current + 1, true); });
+  pPrev.addEventListener("click", function () { prevTrack(); });
+  pNext.addEventListener("click", function () { nextTrack(true); });
   pSeek.addEventListener("input", function () {
     if (Number.isFinite(audio.duration) && audio.duration > 0) audio.currentTime = audio.duration * (Number(pSeek.value) / 100);
   });
@@ -604,7 +725,7 @@
   audio.addEventListener("loadedmetadata", syncPlayer);
   audio.addEventListener("ended", function () {
     stopLoop(); resetRibbon();
-    if (tracks.length > 1 && !audio.loop) loadTrack(current + 1, true);
+    if (!audio.loop && nextTrack(true)) { /* ended: next in the shuffled queue */ }
     else drawBars();
     syncPlayer();
   });
@@ -988,7 +1109,11 @@
       window.perivelleSiteSettings = settings;
       window.perivelleFreebiesData = Array.isArray(settings.freebies) ? settings.freebies : [];
       window.perivelleRenderFreebies(window.perivelleFreebiesData);
-      window.perivelleSetAudioPlayer(settings.audio_player || {});
+      /* Bottom player pool is NOT settings.audio_player.tracks any
+         more (owner 2026-12-21): alt4-sections.js collects every
+         BGM from Works + Freebies and calls perivelleSetBgmPlaylist
+         on perivelle:settings-ready below. Only the audio_player
+         enabled flag is still honoured there. */
       if (Array.isArray(settings.cms_services) && window.perivelleRenderCmsServices) {
         window.perivelleRenderCmsServices(settings.cms_services, settings.cms_service_packages || [], settings.cms_service_addons || []);
       }
