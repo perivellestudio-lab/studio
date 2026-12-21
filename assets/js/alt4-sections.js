@@ -212,7 +212,7 @@
   var lib = { works: [], cat: "", producer: "", openId: "", playing: false,
     error: false, ended: false, openSrc: "", pendingSeek: null,
     entered: false, bound: false, switchTimer: 0, headPlayState: "",
-    durations: {}, probeFailed: {}, probeActive: false, indicatorPlaced: false, brokenCovers: {},
+    durations: {}, probeFailed: {}, probeActive: false, brokenCovers: {},
     peaks: {}, peaksTried: {}, peaksActive: false, peaksPending: null, audioCtx: null };
   function reducedMotion() {
     return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -243,16 +243,20 @@
     for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     return h;
   }
-  /* Category tile icon (owner 2026-12-21 15:08/15:09 WIB: the
-     sidebar tiles A/B/S/S/O/L/P on a bright pink-magenta gradient
-     "ini juga diganti" + "jangan abjad"). No letter at all: a
-     small line icon per category on the calm placeholder-C plum /
-     dusty-rose tile (CSS vars), category name text stays beside
-     it. The icon is picked from the NORMALIZED category name and
-     every path below is a static literal — no CMS text is ever
-     interpolated into the SVG, so escaping is unaffected.
-     Unknown categories (incl. Cover / Bundle) get the generic
-     sparkle. */
+  /* Category sidebar A2 compact (owner chose the compact sleeve
+     prototype 2026-12-21): 56px category cards in a 256px sidebar,
+     a 36px stacked-sleeve tile (two tilted back layers that fan
+     open on hover/active, transform only) with a muted per-
+     category accent spine, a line SVG icon (never a letter), the
+     category name, a useful one-line descriptor, and a serif
+     count. Icon, accent kind and descriptor are all picked from
+     the NORMALIZED category name and every value below is a static
+     literal — no CMS text is ever interpolated into the SVG, the
+     data-cat-kind attribute or the descriptor, so escaping is
+     unaffected. Unknown categories (incl. Cover / Bundle) fall
+     back to the generic sparkle, a calm plum accent and the
+     "Custom audio" descriptor. Descriptors are English to match
+     the site (the prototype mixed Indonesian/English). */
   var CAT_ICON_PATHS = {
     grid: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
     waveform: '<path d="M4 10v4M8 7v10M12 5v14M16 8v8M20 10v4"/>',
@@ -263,24 +267,35 @@
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.6 11a6.4 6.4 0 0 0 12.8 0"/><path d="M12 17.4V21M8.6 21h6.8"/>',
     sparkle: '<path d="M11 3.6 12.7 9 18 10.7 12.7 12.4 11 17.8 9.3 12.4 4 10.7 9.3 9z"/><path d="M18.4 15.6v3.2M16.8 17.2h3.2"/>'
   };
-  function catIconKey(name, isAll) {
+  var CAT_META = {
+    all: { icon: "grid", sub: "All studio works" },
+    bgm: { icon: "waveform", sub: "Loops for streams" },
+    alerts: { icon: "bell", sub: "Follow · sub · raid" },
+    stinger: { icon: "bolt", sub: "Short transitions" },
+    og: { icon: "disc", sub: "Original songs" },
+    lore: { icon: "moon", sub: "Story music" },
+    podcast: { icon: "mic", sub: "Intro & bed" },
+    other: { icon: "sparkle", sub: "Custom audio" }
+  };
+  function catKind(name, isAll) {
     var n = clean(name).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-    if (isAll || n === "all works" || n === "all") return "grid";
-    if (/alert/.test(n)) return "bell";
-    if (/stinger/.test(n)) return "bolt";
-    if (/podcast/.test(n)) return "mic";
-    if (/lore/.test(n)) return "moon";
-    if (/cover|bundle/.test(n)) return "sparkle";
-    if (/(^| )og( |$)|original|song/.test(n)) return "disc";
-    if (/(^| )bgm( |$)|background/.test(n)) return "waveform";
-    return "sparkle";
+    if (isAll || n === "all works" || n === "all") return "all";
+    if (/alert/.test(n)) return "alerts";
+    if (/stinger/.test(n)) return "stinger";
+    if (/podcast/.test(n)) return "podcast";
+    if (/lore/.test(n)) return "lore";
+    if (/cover|bundle/.test(n)) return "other";
+    if (/(^| )og( |$)|original|song/.test(n)) return "og";
+    if (/(^| )bgm( |$)|background/.test(n)) return "bgm";
+    return "other";
   }
   function catTileHtml(c) {
-    var key = catIconKey(c.name, c.id === "");
+    var key = CAT_META[catKind(c.name, c.id === "")].icon;
     return '<span class="wlib-cat-tile" data-cat-icon="' + key + '" aria-hidden="true">' +
+      '<span class="wlib-cat-face">' +
       '<svg class="wlib-cat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" ' +
       'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
-      CAT_ICON_PATHS[key] + "</svg></span>";
+      CAT_ICON_PATHS[key] + "</svg></span></span>";
   }
   /* cover placeholder direction C (owner 2026-12-21 14:38 WIB,
      prototype works-cover-placeholder-prototype-20261221): thin
@@ -500,29 +515,6 @@
       return (b.featured ? 1 : 0) - (a.featured ? 1 : 0); /* featured first, stable otherwise */
     });
   }
-  /* one persistent sliding pill behind the active category; the same
-     node is re-inserted after each render, transform/width/height
-     carry it to the new active button (desktop list + mobile strip) */
-  var catIndicator = document.createElement("span");
-  catIndicator.id = "worksCatIndicator";
-  catIndicator.setAttribute("aria-hidden", "true");
-  function positionIndicator() {
-    var active = $('.wlib-cat[aria-pressed="true"]');
-    if (!active || !active.offsetWidth) return; /* view hidden: repositioned on show */
-    if (!lib.indicatorPlaced) catIndicator.classList.add("no-trans", "ind-enter");
-    catIndicator.style.width = active.offsetWidth + "px";
-    catIndicator.style.height = active.offsetHeight + "px";
-    catIndicator.style.transform = "translate(" + active.offsetLeft + "px," + active.offsetTop + "px)";
-    if (!lib.indicatorPlaced) {
-      lib.indicatorPlaced = true;
-      requestAnimationFrame(function () {
-        requestAnimationFrame(function () {
-          catIndicator.classList.remove("no-trans");
-          setTimeout(function () { catIndicator.classList.remove("ind-enter"); }, 900);
-        });
-      });
-    }
-  }
   /* mobile chip strip: scroll only the strip (never the page) so a
      far active chip is visible; instant on first render/reduced */
   function scrollActiveChipIntoStrip(instant) {
@@ -543,18 +535,17 @@
     box.innerHTML = libCategories().map(function (c, i) {
       var n = c.id === "" ? lib.works.length
         : lib.works.filter(function (w) { return String(w.catId) === c.id; }).length;
+      var kind = catKind(c.name, c.id === "");
       return '<button class="wlib-cat' + (enter ? " wlib-cat-enter" : "") + '" type="button" data-cat="' + esc(c.id) +
-        '" aria-pressed="' + String(lib.cat === c.id) + '" aria-label="' +
+        '" data-cat-kind="' + kind + '" aria-pressed="' + String(lib.cat === c.id) + '" aria-label="' +
         esc(c.name + ", " + n + (n === 1 ? " work" : " works")) + '"' +
         (enter ? ' style="--d:' + stagger(i, 45, 270) + '"' : "") + ">" +
         catTileHtml(c) +
         '<span class="wlib-cat-meta"><span class="wlib-cat-name">' + esc(c.name) + "</span>" +
-        '<span class="wlib-cat-sub">' + (c.id === "" ? "Every category" : "Category") + "</span></span>" +
+        '<span class="wlib-cat-sub">' + esc(CAT_META[kind].sub) + "</span></span>" +
         '<span class="wlib-cat-count">' + n + "</span></button>";
     }).join("");
-    box.prepend(catIndicator);
     box.scrollLeft = prevScroll;
-    positionIndicator();
     scrollActiveChipIntoStrip(first);
     restore();
   }
@@ -1095,11 +1086,11 @@
       if (lib.playing) audio.pause();
     });
     addEventListener("resize", function () {
-      positionIndicator(); scrollActiveChipIntoStrip(true);
+      scrollActiveChipIntoStrip(true);
     });
     addEventListener("hashchange", function () {
       requestAnimationFrame(function () {
-        positionIndicator(); scrollActiveChipIntoStrip(true); maybeEnter();
+        scrollActiveChipIntoStrip(true); maybeEnter();
       });
     });
   }
