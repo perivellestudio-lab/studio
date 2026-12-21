@@ -37,7 +37,8 @@
      kategori/tracklist kanan audio-only, glow wash per kategori,
      waveform per baris, entrance stagger, transisi kategori
      fade-slide, hover glyph play + cover zoom di dalam tile tanpa
-     layout shift, pill kategori meluncur, player bar slide-up;
+     layout shift, sidebar kategori A2 compact (sleeve bertumpuk
+     mekar hover/aktif, spine aksen redam), player bar slide-up;
      reduced-motion mematikan semua.
    - Services sticky settle + CTA ribbon signatures retained.
    - prefers-reduced-motion: reveals/wipe/lift all off, content
@@ -318,48 +319,81 @@ html[data-theme="light"] .hero{background:#6e3acc}
  /* placeholder C (owner 2026-12-21): deep plum + mauve fox ink;
     light flips to pale lavender below, exactly as prototype C */
  --wlib-ph-bg:#251a35;--wlib-ph-ink:#c9a9c4;
- display:grid;grid-template-columns:264px 1fr;gap:16px;align-items:start;margin-top:18px}
-html[data-theme="light"] .wlib{--wlib-wave:#b794cc;--wlib-wave-off:#c9a8dd;--wlib-wave-hover:#9d6bc2;--wlib-ph-bg:#f0e7f7;--wlib-ph-ink:#7c4f6e}
+ /* A2 sidebar text: muted/faint darkened past the prototype values
+    (light inactive descriptor/count measured 4.22:1 there) so the
+    10.5px descriptor and serif count stay >=4.5:1 in both themes */
+ --wlib-cat-muted:#cdbcd9;--wlib-cat-faint:#bda9cf;
+ display:grid;grid-template-columns:256px 1fr;gap:16px;align-items:start;margin-top:18px}
+html[data-theme="light"] .wlib{--wlib-wave:#b794cc;--wlib-wave-off:#c9a8dd;--wlib-wave-hover:#9d6bc2;--wlib-ph-bg:#f0e7f7;--wlib-ph-ink:#7c4f6e;--wlib-cat-muted:#4f3d63;--wlib-cat-faint:#5a4770}
 .wlib>*{min-width:0}
 @keyframes wlibFadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .wlib.wlib-enter .wlib-cats-wrap{animation:wlibFadeUp .5s var(--wlib-ease) .05s both}
 .wlib.wlib-enter .wlib-main{animation:wlibFadeUp .5s var(--wlib-ease) .12s both}
-/* left: categories with published works only */
-.wlib-cats-wrap{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 18px 40px rgba(0,0,0,.28)}
+/* left: A2 compact category sidebar (owner chose the compact
+   sleeve prototype 2026-12-21). 256px sidebar, 56px category
+   cards, 6px gap. Each card: a 36px stacked-sleeve tile (two
+   tilted back layers fanning open on hover/active, transform
+   only, so hover never shifts layout), muted per-category accent
+   spine, line SVG icon (never a letter), name + one-line
+   descriptor + serif count. Only categories with published works
+   are rendered (empty ones stay hidden, appear automatically).
+   The old sliding pill is gone: the active card carries its own
+   accent spine/border/shadow. Accent palette is the prototype's
+   muted set; --acc-ink stays pale in both themes because the
+   sleeve face is deep plum in both. */
+.wlib-cats-wrap{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 10px 10px;box-shadow:0 18px 40px rgba(0,0,0,.28)}
 html[data-theme="light"] .wlib-cats-wrap{box-shadow:0 14px 34px rgba(90,20,110,.14)}
-.wlib-cats-wrap h3{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);padding:2px 8px 10px}
-.wlib-cats{position:relative}
-/* one persistent sliding pill behind the active category */
-#worksCatIndicator{position:absolute;left:0;top:0;z-index:0;border-radius:10px;background:rgba(255,80,147,.14);box-shadow:inset 3px 0 0 var(--hot);
- transition:transform .34s var(--wlib-ease),width .34s var(--wlib-ease),height .34s var(--wlib-ease);pointer-events:none}
-html[data-theme="light"] #worksCatIndicator{background:rgba(194,24,91,.10)}
-#worksCatIndicator.no-trans{transition:none}
-#worksCatIndicator.ind-enter{animation:wlibIndIn .5s var(--wlib-ease) .18s both}
-@keyframes wlibIndIn{from{opacity:0}to{opacity:1}}
-.wlib-cat{position:relative;z-index:1;display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:9px 8px;border:0;border-radius:10px;min-height:56px;background:none;color:var(--ink);cursor:pointer;
- transition:background .18s var(--wlib-soft)}
-.wlib-cat:hover{background:var(--panel2)}
-.wlib-cat[aria-pressed="true"]{background:transparent}
+.wlib-cats-wrap h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--wlib-cat-faint);padding:2px 6px 10px}
+.wlib-cats{position:relative;display:flex;flex-direction:column;gap:6px}
+.wlib-cat{--acc:#a98bb5;--acc2:#c4a9d1;--acc-ink:#d8c2e2;position:relative;display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:9px 11px;min-height:56px;border:1px solid var(--line);border-radius:13px;color:var(--wlib-cat-muted);cursor:pointer;
+ background:linear-gradient(100deg,color-mix(in srgb,var(--acc) 7%,transparent),transparent 58%),var(--panel2);
+ transition:background .22s var(--wlib-soft),border-color .22s var(--wlib-soft),box-shadow .22s var(--wlib-soft),color .22s var(--wlib-soft)}
+.wlib-cat[data-cat-kind="all"]{--acc:#c98a9a;--acc2:#e3b3bf;--acc-ink:#eec9d2}
+.wlib-cat[data-cat-kind="bgm"]{--acc:#a793cf;--acc2:#c4b5e2;--acc-ink:#d5c9ec}
+.wlib-cat[data-cat-kind="alerts"]{--acc:#c9a36a;--acc2:#e0c48f;--acc-ink:#ecd3a4}
+.wlib-cat[data-cat-kind="stinger"]{--acc:#7fb3a8;--acc2:#a3cdc4;--acc-ink:#bcdcd4}
+.wlib-cat[data-cat-kind="og"]{--acc:#8aa3c9;--acc2:#b0c2de;--acc-ink:#c3d2e8}
+.wlib-cat[data-cat-kind="lore"]{--acc:#9a7fc9;--acc2:#bda6e0;--acc-ink:#cfbce8}
+.wlib-cat[data-cat-kind="podcast"]{--acc:#b58a7a;--acc2:#d3ab9c;--acc-ink:#e2c0b1}
+html[data-theme="light"] .wlib-cat{--acc:#715a86;--acc2:#5a4470}
+html[data-theme="light"] .wlib-cat[data-cat-kind="all"]{--acc:#a95f74;--acc2:#8a4358}
+html[data-theme="light"] .wlib-cat[data-cat-kind="bgm"]{--acc:#6f5aa3;--acc2:#584586}
+html[data-theme="light"] .wlib-cat[data-cat-kind="alerts"]{--acc:#96702f;--acc2:#7a5a22}
+html[data-theme="light"] .wlib-cat[data-cat-kind="stinger"]{--acc:#3f7a6e;--acc2:#2f5f55}
+html[data-theme="light"] .wlib-cat[data-cat-kind="og"]{--acc:#4f6d9e;--acc2:#3d5680}
+html[data-theme="light"] .wlib-cat[data-cat-kind="lore"]{--acc:#6d4fa3;--acc2:#573d85}
+html[data-theme="light"] .wlib-cat[data-cat-kind="podcast"]{--acc:#96604c;--acc2:#7a4b3a}
+.wlib-cat:hover{background:linear-gradient(100deg,color-mix(in srgb,var(--acc) 12%,transparent),transparent 60%),var(--panel2)}
+.wlib-cat[aria-pressed="true"]{color:var(--ink);border-color:color-mix(in srgb,var(--acc) 48%,transparent);
+ background:linear-gradient(100deg,color-mix(in srgb,var(--acc) 18%,transparent),transparent 64%),var(--panel2);
+ box-shadow:0 10px 24px rgba(0,0,0,.26),inset 3px 0 0 var(--acc)}
+html[data-theme="light"] .wlib-cat[aria-pressed="true"]{box-shadow:0 10px 24px rgba(72,45,96,.18),inset 3px 0 0 var(--acc)}
 .wlib-cat:focus-visible,.wlib-pchip:focus-visible,.wlib-bar-play:focus-visible,.wlib-bar-btn:focus-visible,.wlib-head-play:focus-visible,.wlib-bar-progress:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
-/* category tile (owner 2026-12-21 15:08/15:09 WIB): NO letter,
-   small line icon on the calm placeholder-C plum / dusty-rose
-   tile (dark: deep plum + mauve ink; light: pale lavender +
-   mauve ink, same vars as the fox placeholder). The old bright
-   pink-magenta gradient is gone; active tile is a step deeper
-   with a dusty-rose ring so the selected category reads at a
-   glance beside the sliding pill + pink name. */
-.wlib-cat-tile{width:40px;height:40px;flex:none;border-radius:8px;display:grid;place-items:center;background:var(--wlib-ph-bg);color:var(--wlib-ph-ink);border:1px solid var(--line);transition:transform .25s var(--wlib-ease),background .2s var(--wlib-soft),color .2s var(--wlib-soft),box-shadow .2s var(--wlib-soft)}
-.wlib-cat-icon{width:20px;height:20px;display:block}
-.wlib-cat:hover .wlib-cat-tile{transform:scale(1.06)}
-.wlib-cat[aria-pressed="true"] .wlib-cat-tile{background:#3a2749;color:#eccfe0;box-shadow:inset 0 0 0 1px rgba(201,169,196,.55)}
-html[data-theme="light"] .wlib-cat[aria-pressed="true"] .wlib-cat-tile{background:#e8d5f3;color:#6d3f5e;box-shadow:inset 0 0 0 1px rgba(124,79,110,.4)}
+/* stacked sleeve: face + two tilted back layers (::before/::after)
+   peeking out; hover/active fans them wider. Transform only. */
+.wlib-cat-tile{position:relative;flex:none;width:36px;height:36px;margin-left:5.5px;color:var(--acc-ink)}
+.wlib-cat-face{position:absolute;inset:0;z-index:1;display:grid;place-items:center;border-radius:9px;
+ background:radial-gradient(1.5px 1.5px at 78% 20%,rgba(243,237,247,.85) 50%,transparent 51%),
+  linear-gradient(155deg,color-mix(in srgb,var(--acc) 52%,#2b1c36),color-mix(in srgb,var(--acc) 20%,#1d1226) 78%);
+ box-shadow:inset 3px 0 0 color-mix(in srgb,var(--acc) 78%,transparent),inset 0 -10px 14px rgba(0,0,0,.28),0 4px 10px rgba(0,0,0,.28);
+ transition:box-shadow .25s var(--wlib-soft)}
+.wlib-cat-tile::before,.wlib-cat-tile::after{content:"";position:absolute;inset:0;border-radius:9px;z-index:0;transition:transform .3s var(--wlib-ease)}
+.wlib-cat-tile::before{background:color-mix(in srgb,var(--acc) 34%,#241733);transform:rotate(-8deg) translate(-4.5px,2px)}
+.wlib-cat-tile::after{background:color-mix(in srgb,var(--acc) 20%,#1d1226);transform:rotate(7deg) translate(4.5px,2.5px)}
+.wlib-cat:hover .wlib-cat-tile::before{transform:rotate(-12deg) translate(-6.75px,2px)}
+.wlib-cat:hover .wlib-cat-tile::after{transform:rotate(11deg) translate(6.75px,2.5px)}
+.wlib-cat[aria-pressed="true"] .wlib-cat-tile::before{transform:rotate(-11deg) translate(-6.1px,2px)}
+.wlib-cat[aria-pressed="true"] .wlib-cat-tile::after{transform:rotate(10deg) translate(6.1px,2.5px)}
+.wlib-cat[aria-pressed="true"] .wlib-cat-face{box-shadow:inset 3px 0 0 var(--acc-ink),inset 0 -10px 14px rgba(0,0,0,.28),0 7px 18px color-mix(in srgb,var(--acc) 42%,transparent)}
+.wlib-cat-icon{width:17px;height:17px;display:block;position:relative;z-index:2;filter:drop-shadow(0 1px 3px rgba(0,0,0,.45))}
 .wlib-cat-enter{animation:wlibCatIn .42s var(--wlib-ease) both;animation-delay:var(--d,0ms)}
 @keyframes wlibCatIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
-.wlib-cat-meta{min-width:0;flex:1}
-.wlib-cat-name{display:block;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s var(--wlib-soft)}
-.wlib-cat[aria-pressed="true"] .wlib-cat-name{color:var(--pink)}
-.wlib-cat-sub{display:block;font-size:12px;color:var(--dim)}
-.wlib-cat-count{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--dim);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+.wlib-cat-meta{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+.wlib-cat-name{display:block;font-size:13px;font-weight:650;line-height:1.25;color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wlib-cat-sub{display:block;font-size:10.5px;line-height:1.3;color:var(--wlib-cat-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wlib-cat[aria-pressed="true"] .wlib-cat-sub{color:var(--wlib-cat-muted)}
+.wlib-cat-count{font-family:var(--serif);font-size:15px;min-width:20px;text-align:right;color:var(--wlib-cat-faint)}
+.wlib-cat[aria-pressed="true"] .wlib-cat-count{color:var(--acc2);font-weight:700}
 /* right: category header + tracklist only (overflow:clip keeps the
    sticky now-playing bar sticking). v4 glow: a flat linear wash in
    the category colour fading down into the panel, NOT an aurora
@@ -524,23 +558,19 @@ tr.active .wlib-wave:hover i.played{background:var(--hot)}
 .wlib-empty strong{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}
 @media(max-width:760px){
  .wlib{grid-template-columns:1fr}
- .wlib-cats-wrap{padding:10px}
+ .wlib-cats-wrap{padding:12px 10px 10px}
  .wlib-cats-wrap h3{display:none}
- .wlib-cats{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+ /* mobile: compact A2 chips in a horizontal strip — 48px chip,
+    32px sleeve, descriptor hidden, active chip keeps the accent
+    wash with a bottom spine instead of the old hot-pink fill */
+ .wlib-cats{flex-direction:row;gap:8px;overflow-x:auto;overflow-y:hidden;padding:6px 2px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
  .wlib-cats::-webkit-scrollbar{display:none}
- .wlib-cat{width:auto;flex:none;gap:7px;min-height:44px;padding:7px 13px 7px 9px;border:1px solid var(--line);border-radius:999px;background:var(--panel2)}
+ .wlib-cat{width:auto;flex:none;gap:9px;min-height:48px;padding:7px 13px 7px 8px;border-radius:999px}
  .wlib-cat-sub{display:none}
- /* mobile chip keeps the line icon (no letter): small plum tile
-    beside the category name; on the active hot-pink chip it
-    flips to a translucent white tile + white icon */
- .wlib-cat-tile{width:24px;height:24px;border-radius:7px}
- .wlib-cat-icon{width:15px;height:15px}
- .wlib-cat[aria-pressed="true"] .wlib-cat-tile,html[data-theme="light"] .wlib-cat[aria-pressed="true"] .wlib-cat-tile{background:rgba(255,255,255,.2);color:#fff;border-color:transparent;box-shadow:none}
- #worksCatIndicator,html[data-theme="light"] #worksCatIndicator{background:var(--hot);border-radius:999px;box-shadow:none}
- .wlib-cat[aria-pressed="true"]{background:transparent;color:#fff;border-color:transparent}
- .wlib-cat[aria-pressed="true"] .wlib-cat-name{color:#fff}
- .wlib-cat-count{background:transparent;border:0;padding:0;color:inherit;opacity:.85}
- .wlib-cat[aria-pressed="true"] .wlib-cat-count{color:#fff;opacity:1}
+ .wlib-cat-tile{width:32px;height:32px;margin-left:4px}
+ .wlib-cat-icon{width:16px;height:16px}
+ .wlib-cat-count{font-size:14px;min-width:0}
+ .wlib-cat[aria-pressed="true"],html[data-theme="light"] .wlib-cat[aria-pressed="true"]{box-shadow:inset 0 -3px 0 var(--acc),0 6px 18px color-mix(in srgb,var(--acc) 20%,transparent)}
  .wlib-head{gap:12px;padding:14px 14px 10px;align-items:flex-start}
  .wlib-head-cover{width:76px;height:76px;border-radius:10px}
  .wlib-head h3{font-size:22px}
@@ -574,6 +604,9 @@ tr.active .wlib-wave:hover i.played{background:var(--hot)}
 }
 @media(prefers-reduced-motion:reduce){
  .wlib *,.wlib *::before,.wlib *::after{transition:none!important;animation:none!important}
+ /* sleeve layers keep their resting tilt: no fan-open on hover */
+ .wlib-cat:hover .wlib-cat-tile::before{transform:rotate(-8deg) translate(-4.5px,2px)}
+ .wlib-cat:hover .wlib-cat-tile::after{transform:rotate(7deg) translate(4.5px,2.5px)}
 }
 /* --- selected works (Rev 7): Alt 3 Scene 02 storyboard grafted into
    Alt 4's language — horizontal film frames with sprocket holes, but
