@@ -109,30 +109,50 @@ html[data-theme="light"] .topbar.scrolled{background:rgba(250,244,255,.94);borde
 .tb-btn.hot:active,.m-btn.hot:active{transform:translateX(0);transition-duration:120ms}
 .tb-btn.hot:active .tug-arrow,.m-btn.hot:active .tug-arrow{transform:translateX(1px);transition-duration:120ms}
 @media(prefers-reduced-motion:reduce){.tb-btn.hot,.m-btn.hot,.tug-arrow{transition:none}.tb-btn.hot:hover,.tb-btn.hot:focus-visible,.m-btn.hot:hover,.m-btn.hot:focus-visible{transform:none}.tb-btn.hot:hover .tug-arrow,.tb-btn.hot:focus-visible .tug-arrow,.m-btn.hot:hover .tug-arrow,.m-btn.hot:focus-visible .tug-arrow{transform:none}}
-/* Theme toggle (owner 2026-12-14: simpler, more modern): fixed 40px
-   circular icon button, sun/moon SVG crossfade+rotate. Icon shows the
-   mode you switch TO (dark -> sun, light -> moon), as before. Fixed
-   size at every width = no navbar shift on toggle or resize. */
-.topbar .theme-toggle{flex:none;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:background .25s ease,border-color .25s ease,transform .25s ease}
+/* Theme toggle — B fox eclipse (owner chose B 2026-12-22, prototype
+   evidence/theme-motion-prototype-20261222). Fixed 44px circular
+   button = no navbar shift. One morphing SVG icon shows the CURRENT
+   mode: light = sun disc + rays, fox ears down; dark = mask bite
+   slides over the disc into a crescent moon, rays fade/rotate away,
+   fox ears rise. aria-label still names the mode you switch TO. */
+.topbar .theme-toggle{position:relative;flex:none;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:background .25s ease,border-color .25s ease,transform .25s ease}
 .topbar .theme-toggle:hover{border-color:var(--lav);background:var(--panel)}
 .topbar .theme-toggle:active{transform:scale(.94)}
-.theme-toggle-icon{position:relative;width:19px;height:19px;display:block}
-.theme-toggle-icon svg{position:absolute;inset:0;width:100%;height:100%;transition:opacity .35s ease,transform .45s cubic-bezier(.2,.8,.2,1)}
-.theme-toggle-icon .tt-sun{opacity:1;transform:rotate(0deg) scale(1)}
-.theme-toggle-icon .tt-moon{opacity:0;transform:rotate(-70deg) scale(.6)}
-html[data-theme="light"] .theme-toggle-icon .tt-sun{opacity:0;transform:rotate(70deg) scale(.6)}
-html[data-theme="light"] .theme-toggle-icon .tt-moon{opacity:1;transform:rotate(0deg) scale(1)}
-@media(prefers-reduced-motion:reduce){.theme-toggle-icon svg,.topbar .theme-toggle{transition:none}}
-/* Theme switch (owner 2026-12-15): circular reveal from the toggle via
-   View Transitions. Old snapshot static underneath, new theme opaque
-   inside a growing clip circle (JS WAAPI on ::view-transition-new).
-   Default cross-fade/blend killed so the circle is the only motion.
-   Fallback browsers get a brief colour fade (.theme-fading). */
-::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
-::view-transition-old(root){z-index:0}
-::view-transition-new(root){z-index:1}
-html.theme-fading,html.theme-fading *,html.theme-fading *::before,html.theme-fading *::after{transition:background-color .35s ease,color .35s ease,border-color .35s ease,fill .35s ease,stroke .35s ease!important}
-@media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none!important}html.theme-fading,html.theme-fading *,html.theme-fading *::before,html.theme-fading *::after{transition:none!important}}
+.theme-toggle-icon{position:relative;width:24px;height:24px;display:block}
+.theme-toggle-icon .tt-fox{width:100%;height:100%;display:block;overflow:visible}
+.theme-toggle-icon .tt-disc{fill:var(--pink);transition:transform .55s cubic-bezier(.65,0,.25,1);transform-origin:center}
+.theme-toggle-icon .tt-bite{transition:transform .55s cubic-bezier(.65,0,.25,1)}
+.theme-toggle-icon .tt-rays{fill:none;stroke:var(--pink);stroke-width:2;stroke-linecap:round;transition:opacity .4s ease,transform .55s cubic-bezier(.65,0,.25,1);transform-origin:center}
+.theme-toggle-icon .tt-ears{fill:var(--pink);opacity:0;transform:translateY(3px) scaleY(.4);transform-origin:50% 38%;transition:opacity .35s ease,transform .5s cubic-bezier(.65,0,.25,1)}
+html[data-theme="dark"] .theme-toggle-icon .tt-bite{transform:translateX(-7.5px)}
+html[data-theme="dark"] .theme-toggle-icon .tt-disc{transform:scale(1.18)}
+html[data-theme="dark"] .theme-toggle-icon .tt-rays{opacity:0;transform:rotate(-40deg) scale(.7)}
+html[data-theme="dark"] .theme-toggle-icon .tt-ears{opacity:1;transform:translateY(0) scaleY(1)}
+/* small pulse ring on the button itself (WAAPI in alt4-shell.js) */
+.tt-pulse{position:absolute;inset:-1px;border-radius:50%;border:2px solid var(--pink);opacity:0;pointer-events:none}
+/* Theme switch B: soft 680ms crossfade IN PLACE — html.theme-eclipse
+   transitions colours on the live DOM (no clone, so the floating
+   player/drawer/canvas/scroll state is never duplicated; no View
+   Transition snapshot, which would bury the eclipse rings and freeze
+   the icon morph). Two thin plum eclipse rings expand from the toggle
+   in a pointer-events:none overlay (.theme-eclipse-fx, JS WAAPI,
+   SVG circle non-scaling-stroke). Same mechanism in every browser =
+   the no-View-Transition fallback is the main path, no flash.
+   Icon morph parts keep their own transform/opacity transitions. */
+html.theme-eclipse,html.theme-eclipse *,html.theme-eclipse *::before,html.theme-eclipse *::after{transition:background-color .68s ease-in-out,color .68s ease-in-out,border-color .68s ease-in-out,fill .68s ease-in-out,stroke .68s ease-in-out,box-shadow .68s ease-in-out!important}
+html.theme-eclipse .theme-toggle-icon .tt-disc{transition:transform .55s cubic-bezier(.65,0,.25,1)!important}
+html.theme-eclipse .theme-toggle-icon .tt-bite{transition:transform .55s cubic-bezier(.65,0,.25,1)!important}
+html.theme-eclipse .theme-toggle-icon .tt-rays{transition:opacity .4s ease,transform .55s cubic-bezier(.65,0,.25,1)!important}
+html.theme-eclipse .theme-toggle-icon .tt-ears{transition:opacity .35s ease,transform .5s cubic-bezier(.65,0,.25,1)!important}
+.theme-eclipse-fx{position:fixed;inset:0;z-index:96;pointer-events:none;overflow:hidden}
+.theme-eclipse-fx svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+/* Commission/primary contrast in dark (2026-12-22): white on the old
+   --hot #d81b60 measured 4.95:1 (already AA; the prototype's 3.72:1
+   was its own plum #b76ba3, never live). Deepened scoped to primary
+   text buttons only -> #c2185b, white 5.87:1, margin for 11px labels.
+   Other --hot accents (headings, icons, borders) untouched. */
+html[data-theme="dark"] .topbar .tb-btn.hot,html[data-theme="dark"] .mmenu .m-btn.hot,html[data-theme="dark"] .btn:not(.o),html[data-theme="dark"] .scard-cta{background:#c2185b;border-color:#c2185b}
+@media(prefers-reduced-motion:reduce){.theme-toggle-icon .tt-disc,.theme-toggle-icon .tt-bite,.theme-toggle-icon .tt-rays,.theme-toggle-icon .tt-ears,.topbar .theme-toggle{transition:none}html.theme-eclipse,html.theme-eclipse *,html.theme-eclipse *::before,html.theme-eclipse *::after{transition:none!important}.theme-eclipse-fx,.tt-pulse{display:none}}
 /* Light navbar redesign (owner screenshot 2026-12-16: dark plum bar
    + grey Studio chip in light mode was ugly). Root cause: the old
    light-unscrolled plum scrim rgba(26,16,36,.78) with a white-16%
@@ -356,6 +376,8 @@ html[data-theme="light"] .wlib-cats-wrap{box-shadow:0 14px 34px rgba(90,20,110,.
 .wlib-cat[data-cat-kind="og"]{--acc:#8aa3c9;--acc2:#b0c2de;--acc-ink:#c3d2e8}
 .wlib-cat[data-cat-kind="lore"]{--acc:#9a7fc9;--acc2:#bda6e0;--acc-ink:#cfbce8}
 .wlib-cat[data-cat-kind="podcast"]{--acc:#b58a7a;--acc2:#d3ab9c;--acc-ink:#e2c0b1}
+.wlib-cat[data-cat-kind="cover"]{--acc:#c98aa8;--acc2:#e3b3c9;--acc-ink:#eec9da}
+.wlib-cat[data-cat-kind="bundle"]{--acc:#a98bb5;--acc2:#c4a9d1;--acc-ink:#d8c2e2}
 html[data-theme="light"] .wlib-cat{--acc:#715a86;--acc2:#5a4470}
 html[data-theme="light"] .wlib-cat[data-cat-kind="all"]{--acc:#a95f74;--acc2:#8a4358}
 html[data-theme="light"] .wlib-cat[data-cat-kind="bgm"]{--acc:#6f5aa3;--acc2:#584586}
@@ -364,6 +386,8 @@ html[data-theme="light"] .wlib-cat[data-cat-kind="stinger"]{--acc:#3f7a6e;--acc2
 html[data-theme="light"] .wlib-cat[data-cat-kind="og"]{--acc:#4f6d9e;--acc2:#3d5680}
 html[data-theme="light"] .wlib-cat[data-cat-kind="lore"]{--acc:#6d4fa3;--acc2:#573d85}
 html[data-theme="light"] .wlib-cat[data-cat-kind="podcast"]{--acc:#96604c;--acc2:#7a4b3a}
+html[data-theme="light"] .wlib-cat[data-cat-kind="cover"]{--acc:#a95f85;--acc2:#8a4368}
+html[data-theme="light"] .wlib-cat[data-cat-kind="bundle"]{--acc:#715a86;--acc2:#5a4470}
 .wlib-cat:hover{background:linear-gradient(100deg,color-mix(in srgb,var(--acc) 12%,transparent),transparent 60%),var(--panel2)}
 .wlib-cat[aria-pressed="true"]{color:var(--ink);border-color:color-mix(in srgb,var(--acc) 48%,transparent);
  background:linear-gradient(100deg,color-mix(in srgb,var(--acc) 18%,transparent),transparent 64%),var(--panel2);
@@ -436,7 +460,40 @@ html[data-theme="light"] .wlib-main{box-shadow:0 14px 34px rgba(90,20,110,.14);-
 .wlib-head.head-in .wlib-head-cover{animation:wlibTilePop .38s var(--wlib-ease) both}
 @keyframes wlibHeadIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes wlibTilePop{from{transform:scale(.9) rotate(-2deg)}to{transform:none}}
-.wlib-kicker{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+/* header category icon (owner 2026-12-22: plain purple music note
+   in the BGM header was ugly): small soft-plum tile beside the
+   kicker with the same line icon as the sidebar category, a
+   stardust dot, per-category muted accent. 30px tile / 17px icon
+   sits under the 116px cover + 32px title without dominating;
+   light flips to a pale tile with the deeper accent as ink; the
+   light base accent (same as sidebar .wlib-cat) covers the unknown
+   "other" fallback, named kinds override it below. */
+.wlib-kicker{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.wlib-head-icon{--acc:#a98bb5;--acc2:#c4a9d1;--acc-ink:#e6d3ef;flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:9px;color:var(--acc-ink);
+ border:1px solid color-mix(in srgb,var(--acc) 42%,transparent);
+ background:radial-gradient(1.5px 1.5px at 78% 20%,rgba(243,237,247,.85) 50%,transparent 51%),
+  linear-gradient(155deg,color-mix(in srgb,var(--acc) 40%,var(--panel2)),color-mix(in srgb,var(--acc) 16%,var(--panel)) 78%);
+ box-shadow:inset 0 -8px 12px rgba(0,0,0,.18),0 4px 10px rgba(0,0,0,.18)}
+.wlib-head-icon-svg{width:17px;height:17px;display:block}
+.wlib-head-icon[data-cat-kind="all"]{--acc:#c98a9a;--acc2:#e3b3bf;--acc-ink:#f2d7dd}
+.wlib-head-icon[data-cat-kind="bgm"]{--acc:#a793cf;--acc2:#c4b5e2;--acc-ink:#e2d8f5}
+.wlib-head-icon[data-cat-kind="alerts"]{--acc:#c9a36a;--acc2:#e0c48f;--acc-ink:#f2e2c2}
+.wlib-head-icon[data-cat-kind="stinger"]{--acc:#7fb3a8;--acc2:#a3cdc4;--acc-ink:#d2ebe5}
+.wlib-head-icon[data-cat-kind="og"]{--acc:#8aa3c9;--acc2:#b0c2de;--acc-ink:#d5e2f2}
+.wlib-head-icon[data-cat-kind="lore"]{--acc:#9a7fc9;--acc2:#bda6e0;--acc-ink:#e0d2f5}
+.wlib-head-icon[data-cat-kind="podcast"]{--acc:#b58a7a;--acc2:#d3ab9c;--acc-ink:#f0d8cc}
+.wlib-head-icon[data-cat-kind="cover"]{--acc:#c98aa8;--acc2:#e3b3c9;--acc-ink:#f2d7e4}
+.wlib-head-icon[data-cat-kind="bundle"]{--acc:#a98bb5;--acc2:#c4a9d1;--acc-ink:#e6d3ef}
+html[data-theme="light"] .wlib-head-icon{--acc:#715a86;--acc2:#5a4470;color:var(--acc2);box-shadow:inset 0 -8px 12px rgba(90,20,110,.07),0 4px 10px rgba(90,20,110,.12)}
+html[data-theme="light"] .wlib-head-icon[data-cat-kind="all"]{--acc:#a95f74;--acc2:#7c3a4e}
+html[data-theme="light"] .wlib-head-icon[data-cat-kind="bgm"]{--acc:#6f5aa3;--acc2:#4c3a78}
+html[data-theme="light"] .wlib-head-icon[data-cat-kind="alerts"]{--acc:#96702f;--acc2:#6e4f1c}
+html[data-theme="light"] .wlib-head-icon[data-cat-kind="stinger"]{--acc:#3f7a6e;--acc2:#2a574e}
+html[data-theme="light"] .wlib-head-icon[data-cat-kind="og"]{--acc:#4f6d9e;--acc2:#35507a}
+html[data-theme="light"] .wlib-head-icon[data-cat-kind="lore"]{--acc:#6d4fa3;--acc2:#4c3378}
+html[data-theme="light"] .wlib-head-icon[data-cat-kind="podcast"]{--acc:#96604c;--acc2:#6b4230}
+html[data-theme="light"] .wlib-head-icon[data-cat-kind="cover"]{--acc:#a95f85;--acc2:#7c3a5c}
+html[data-theme="light"] .wlib-head-icon[data-cat-kind="bundle"]{--acc:#715a86;--acc2:#4a3860}
 .wlib-head h3{font-size:32px;letter-spacing:-.02em;line-height:1.08;margin:2px 0 4px;overflow-wrap:break-word}
 .wlib-count{color:var(--dim);font-size:13px;font-weight:600}
 .wlib-head-row{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
@@ -554,6 +611,8 @@ tr.active .wlib-wave:hover i.played{background:var(--hot)}
  .wlib-cat[aria-pressed="true"],html[data-theme="light"] .wlib-cat[aria-pressed="true"]{box-shadow:inset 0 -3px 0 var(--acc),0 6px 18px color-mix(in srgb,var(--acc) 20%,transparent)}
  .wlib-head{gap:12px;padding:14px 14px 10px;align-items:flex-start}
  .wlib-head-cover{width:76px;height:76px;border-radius:10px}
+ .wlib-head-icon{width:26px;height:26px;border-radius:8px}
+ .wlib-head-icon-svg{width:15px;height:15px}
  .wlib-head h3{font-size:22px}
  .wlib-count{font-size:12px}
  .wlib-head-feat{font-size:11.5px;line-height:1.3}
@@ -1039,6 +1098,19 @@ main{padding:0 0 96px} /* clearance so the floating player never covers the last
 .player .p-btn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;flex:none;font-size:15px;display:grid;place-items:center}
 .player .p-btn:hover:not(:disabled){background:var(--panel2)}
 .player .p-btn:disabled,.player .play:disabled{opacity:.4;cursor:default}
+/* owner 2026-12-22: dock control icons = inline line SVG in
+   currentColor (prev/play/pause/next/volume/mute), replacing
+   text glyphs that rendered broken. State icons toggle by the
+   .is-playing/.is-muted classes alt4-shell.js sets; exactly one
+   of each pair is visible. */
+.player .p-icon{width:18px;height:18px;display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.player .play .p-icon{width:19px;height:19px}
+.player .p-icon-pause{stroke-width:2.4}
+.player .p-icon-pause,.player .p-icon-muted{display:none}
+.player .play.is-playing .p-icon-play{display:none}
+.player .play.is-playing .p-icon-pause{display:block}
+.player .p-btn.is-muted .p-icon-volume{display:none}
+.player .p-btn.is-muted .p-icon-muted{display:block}
 .player input[type=range]{accent-color:var(--hot)}
 .player .seek-input{flex:1;min-width:80px;height:28px;cursor:pointer}
 .player .vol{display:flex;align-items:center;gap:6px;flex:none}
@@ -1056,6 +1128,8 @@ main{padding:0 0 96px} /* clearance so the floating player never covers the last
  .player .tt{flex:1 1 110px}
  .player .p-btn{width:32px;height:32px}
  .player .play{width:38px;height:38px}
+ .player .p-icon{width:16px;height:16px}
+ .player .play .p-icon{width:17px;height:17px}
  .player .seek-input{order:10;flex:1 1 130px;min-width:90px}
  .player .tm{order:11;font-size:10.5px}
  .player .vol{order:12}
