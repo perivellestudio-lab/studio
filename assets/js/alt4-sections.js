@@ -121,12 +121,19 @@
       }
     }
   });
+  /* play/pause are inline line SVG everywhere on the public site
+     (owner 2026-12-22: no plain music/play glyphs in UI chrome) —
+     same stroke language as the floating-player dock icons, which
+     replaced text glyphs that rendered broken on the owner device.
+     Static literals only; aria-labels on the buttons carry meaning. */
+  var PLAY_SVG = '<svg class="pv-play-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l11-6.5z"/></svg>';
+  var PAUSE_SVG = '<svg class="pv-play-svg pv-pause-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5v14M15 5v14"/></svg>';
   function playBtn(work, cls) {
     if (!work.audio) return "";
     return '<button class="' + (cls || "pbtn") + '" type="button" data-play-btn data-src="' + esc(work.audio) +
       '" data-title="' + esc(work.title) + '" data-cover="' + esc(work.cover) +
       '" data-category="' + esc(work.catName || "") + '" data-artist="' + esc(producerNames(work) || "Perivelle Studio") +
-      '" aria-label="Play ' + esc(work.title) + '">▶</button>';
+      '" aria-label="Play ' + esc(work.title) + '">' + PLAY_SVG + '</button>';
   }
   function creditLine(work) {
     var parts = work.credits.filter(function (c) { return c.name; })
@@ -446,19 +453,35 @@
     if (/bgm|background/.test(n)) return "#7c3aed";
     return "#86198f";
   }
-  /* producer initial avatar; empty producer name falls back to a
-     plain note mark, never an invented credit */
   function firstProducerName(work) {
     var c = work.credits.filter(function (x) { return clean(x.name); })[0];
     return c ? clean(c.name) : "";
   }
-  function avatarHtml(name) {
-    var n = clean(name);
-    var bare = n.replace(/\s*\([^)]*\)\s*$/, "");
-    var initial = bare ? (bare.split(/\s+/).pop() || "?")[0].toUpperCase() : "♪";
-    var h = 270 + (hashStr(n || "perivelle") % 80);
-    return '<span class="wlib-avatar" style="background:linear-gradient(135deg,hsl(' + h +
-      ',62%,50%),hsl(' + (h + 36) + ',68%,34%))" aria-hidden="true">' + esc(initial) + "</span>";
+  /* Works row chip (owner 2026-12-22 10:53 WIB: the small pink/
+     purple circle with a white music note beside "BGM"/"Sound
+     Alerts" was ugly; 10:54 "coba ganti yang keren"): that circle
+     was the empty-producer avatar fallback, read as a category
+     chip. It is now a mini stacked sleeve in the sidebar/header
+     language — two tilted back layers, plum face with stardust
+     dots, the category line icon (waveform BGM, bell alerts, ...)
+     so sidebar, header and row always agree, producer or not.
+     A credited producer keeps a tiny initial disc fused to the
+     sleeve corner; no producer = no disc, never an invented
+     credit. Category/producer text stays in the sub line, so the
+     chip is aria-hidden decoration. Only the static icon key and
+     the escaped initial are interpolated. */
+  function rowChipHtml(work) {
+    var kind = catKind(work.catName, false);
+    var key = (CAT_META[kind] || CAT_META.other).icon;
+    var name = clean(firstProducerName(work)).replace(/\s*\([^)]*\)\s*$/, "");
+    var initial = name ? (name.split(/\s+/).pop() || "")[0].toUpperCase() : "";
+    return '<span class="wlib-row-chip" data-cat-kind="' + kind + '" data-cat-icon="' + key +
+      '" aria-hidden="true"><span class="wlib-row-chip-face">' +
+      '<svg class="wlib-row-chip-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" ' +
+      'fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+      CAT_ICON_PATHS[key] + "</svg>" +
+      (initial ? '<span class="wlib-row-chip-initial">' + esc(initial) + "</span>" : "") +
+      "</span></span>";
   }
   /* waveform bars: real decoded peaks when this session has them
      for this exact audio_url, otherwise a deterministic seeded
@@ -668,11 +691,11 @@
       var playable = !!w.audio;
       var names = producerNames(w);
       var sub = [w.catName, names].filter(Boolean).join(" · ");
-      /* open row glyph = what a click does: eq while playing, ▶ to
-         resume/retry while paused or in error (not ❚❚, which read
-         as already-paused state); ended returns to the index */
+      /* open row icon = what a click does: eq while playing, play
+         SVG to resume/retry while paused or in error (not pause,
+         which read as already-paused state); ended returns to index */
       var base = open && !lib.ended ? (lib.playing
-        ? '<span class="wlib-row-eq" aria-hidden="true"><i></i><i></i><i></i></span>' : "▶") : String(i + 1);
+        ? '<span class="wlib-row-eq" aria-hidden="true"><i></i><i></i><i></i></span>' : PLAY_SVG) : String(i + 1);
       return '<tr data-work-id="' + esc(w.id) + '" data-playable="' + String(playable) + '"' +
         (playable ? ' tabindex="0" role="button" aria-label="' +
           esc((open && lib.error ? "Retry play " : (open && lib.playing && !lib.ended ? "Pause " : "Play ")) +
@@ -681,7 +704,7 @@
         ' class="' + (open ? "active" : "") + (animate ? (mode === "enter" ? " row-enter" : " row-switch") : "") + '"' +
         (animate ? ' style="--d:' + stagger(i, mode === "enter" ? 42 : 30, mode === "enter" ? 336 : 150) + '"' : "") + ">" +
         '<td class="wlib-num"><span class="wlib-num-inner"><span class="wlib-num-base">' + base + "</span>" +
-        (playable ? '<span class="wlib-num-hover" aria-hidden="true">' + (open && lib.playing && !lib.ended ? "❚❚" : "▶") + "</span>" : "") +
+        (playable ? '<span class="wlib-num-hover" aria-hidden="true">' + (open && lib.playing && !lib.ended ? PAUSE_SVG : PLAY_SVG) + "</span>" : "") +
         "</span></td>" +
         '<td><div class="wlib-title-cell">' +
         '<span class="wlib-cover" aria-hidden="true">' +
@@ -689,7 +712,7 @@
         coverArtHtml(w, true) + "</span></span>" +
         '<span class="wlib-t-text"><span class="wlib-t-main">' + esc(w.title) + "</span>" +
         (w.featured ? ' <span class="wlib-feat">FEATURED</span>' : "") +
-        '<span class="wlib-t-sub">' + avatarHtml(firstProducerName(w)) + "<span>" + esc(sub) + "</span>" +
+        '<span class="wlib-t-sub">' + rowChipHtml(w) + "<span>" + esc(sub) + "</span>" +
         (playable ? (open && lib.error
           ? ' <span class="wlib-noaudio-chip wlib-error-chip">Audio could not be loaded</span>' : "")
           : ' <span class="wlib-noaudio-chip">No audio yet</span>') + "</span>" +
@@ -787,7 +810,7 @@
       playingFirst + "|" + errorFirst + "|" + activeCat.name;
     if (state === lib.headPlayState) return;
     lib.headPlayState = state;
-    btn.textContent = playingFirst ? "❚❚" : "▶";
+    btn.innerHTML = playingFirst ? PAUSE_SVG : PLAY_SVG;
     btn.setAttribute("aria-disabled", String(!first));
     btn.setAttribute("aria-label", first
       ? (errorFirst ? "Retry play " : (playingFirst ? "Pause " : "Play ")) +
@@ -1569,7 +1592,7 @@
       '" data-freebie-key="' + esc(item.key) + '" data-category="' + esc(item.category) + '" style="--i:' + idx + '">' +
       '<button class="freebie-index" type="button" data-freebie-play aria-label="Play ' + esc(item.title) + '">' +
         '<span class="freebie-num">' + String(idx + 1).padStart(2, "0") + '</span>' +
-        '<span class="freebie-play-icon" aria-hidden="true">▶</span>' +
+        '<span class="freebie-play-icon" aria-hidden="true">' + PLAY_SVG + '</span>' +
         '<span class="freebie-eq" aria-hidden="true"><i></i><i></i><i></i></span></button>' +
       cover +
       '<div class="freebie-main"><b>' + esc(item.title) + (item.latest ? ' <span class="freebie-latest">LATEST</span>' : "") + "</b>" +

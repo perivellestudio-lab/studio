@@ -230,6 +230,14 @@ h2{font-size:clamp(32px,4.6vw,58px)}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px}
 .pbtn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--hot);color:#fff;border:0;cursor:pointer;flex:none;font-size:14px;line-height:1}
 .pbtn.playing{background:var(--vio)}
+/* play/pause line SVG (owner 2026-12-22): same stroke language as
+   the floating-player dock icons; sized per surface below */
+.pv-play-svg{display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.pv-pause-svg{stroke-width:2.4}
+.pbtn .pv-play-svg{width:16px;height:16px}
+.wlib-head-play .pv-play-svg{width:18px;height:18px}
+.wlib-num-inner .pv-play-svg{width:13px;height:13px}
+.freebie-play-icon .pv-play-svg{width:15px;height:15px}
 /* scroll reveal — the Alt 3 gift, disciplined: one reveal, same for all sections */
 .rv{opacity:0;transform:translateY(14px);transition:opacity var(--dur-3) var(--ease-out),transform var(--dur-3) var(--ease-out)}
 .rv.in{opacity:1;transform:none}
@@ -475,25 +483,25 @@ html[data-theme="light"] .wlib-main{box-shadow:0 14px 34px rgba(90,20,110,.14);-
   linear-gradient(155deg,color-mix(in srgb,var(--acc) 40%,var(--panel2)),color-mix(in srgb,var(--acc) 16%,var(--panel)) 78%);
  box-shadow:inset 0 -8px 12px rgba(0,0,0,.18),0 4px 10px rgba(0,0,0,.18)}
 .wlib-head-icon-svg{width:17px;height:17px;display:block}
-.wlib-head-icon[data-cat-kind="all"]{--acc:#c98a9a;--acc2:#e3b3bf;--acc-ink:#f2d7dd}
-.wlib-head-icon[data-cat-kind="bgm"]{--acc:#a793cf;--acc2:#c4b5e2;--acc-ink:#e2d8f5}
-.wlib-head-icon[data-cat-kind="alerts"]{--acc:#c9a36a;--acc2:#e0c48f;--acc-ink:#f2e2c2}
-.wlib-head-icon[data-cat-kind="stinger"]{--acc:#7fb3a8;--acc2:#a3cdc4;--acc-ink:#d2ebe5}
-.wlib-head-icon[data-cat-kind="og"]{--acc:#8aa3c9;--acc2:#b0c2de;--acc-ink:#d5e2f2}
-.wlib-head-icon[data-cat-kind="lore"]{--acc:#9a7fc9;--acc2:#bda6e0;--acc-ink:#e0d2f5}
-.wlib-head-icon[data-cat-kind="podcast"]{--acc:#b58a7a;--acc2:#d3ab9c;--acc-ink:#f0d8cc}
-.wlib-head-icon[data-cat-kind="cover"]{--acc:#c98aa8;--acc2:#e3b3c9;--acc-ink:#f2d7e4}
-.wlib-head-icon[data-cat-kind="bundle"]{--acc:#a98bb5;--acc2:#c4a9d1;--acc-ink:#e6d3ef}
+.wlib-head-icon[data-cat-kind="all"],.wlib-row-chip[data-cat-kind="all"]{--acc:#c98a9a;--acc2:#e3b3bf;--acc-ink:#f2d7dd}
+.wlib-head-icon[data-cat-kind="bgm"],.wlib-row-chip[data-cat-kind="bgm"]{--acc:#a793cf;--acc2:#c4b5e2;--acc-ink:#e2d8f5}
+.wlib-head-icon[data-cat-kind="alerts"],.wlib-row-chip[data-cat-kind="alerts"]{--acc:#c9a36a;--acc2:#e0c48f;--acc-ink:#f2e2c2}
+.wlib-head-icon[data-cat-kind="stinger"],.wlib-row-chip[data-cat-kind="stinger"]{--acc:#7fb3a8;--acc2:#a3cdc4;--acc-ink:#d2ebe5}
+.wlib-head-icon[data-cat-kind="og"],.wlib-row-chip[data-cat-kind="og"]{--acc:#8aa3c9;--acc2:#b0c2de;--acc-ink:#d5e2f2}
+.wlib-head-icon[data-cat-kind="lore"],.wlib-row-chip[data-cat-kind="lore"]{--acc:#9a7fc9;--acc2:#bda6e0;--acc-ink:#e0d2f5}
+.wlib-head-icon[data-cat-kind="podcast"],.wlib-row-chip[data-cat-kind="podcast"]{--acc:#b58a7a;--acc2:#d3ab9c;--acc-ink:#f0d8cc}
+.wlib-head-icon[data-cat-kind="cover"],.wlib-row-chip[data-cat-kind="cover"]{--acc:#c98aa8;--acc2:#e3b3c9;--acc-ink:#f2d7e4}
+.wlib-head-icon[data-cat-kind="bundle"],.wlib-row-chip[data-cat-kind="bundle"]{--acc:#a98bb5;--acc2:#c4a9d1;--acc-ink:#e6d3ef}
 html[data-theme="light"] .wlib-head-icon{--acc:#715a86;--acc2:#5a4470;color:var(--acc2);box-shadow:inset 0 -8px 12px rgba(90,20,110,.07),0 4px 10px rgba(90,20,110,.12)}
-html[data-theme="light"] .wlib-head-icon[data-cat-kind="all"]{--acc:#a95f74;--acc2:#7c3a4e}
-html[data-theme="light"] .wlib-head-icon[data-cat-kind="bgm"]{--acc:#6f5aa3;--acc2:#4c3a78}
-html[data-theme="light"] .wlib-head-icon[data-cat-kind="alerts"]{--acc:#96702f;--acc2:#6e4f1c}
-html[data-theme="light"] .wlib-head-icon[data-cat-kind="stinger"]{--acc:#3f7a6e;--acc2:#2a574e}
-html[data-theme="light"] .wlib-head-icon[data-cat-kind="og"]{--acc:#4f6d9e;--acc2:#35507a}
-html[data-theme="light"] .wlib-head-icon[data-cat-kind="lore"]{--acc:#6d4fa3;--acc2:#4c3378}
-html[data-theme="light"] .wlib-head-icon[data-cat-kind="podcast"]{--acc:#96604c;--acc2:#6b4230}
-html[data-theme="light"] .wlib-head-icon[data-cat-kind="cover"]{--acc:#a95f85;--acc2:#7c3a5c}
-html[data-theme="light"] .wlib-head-icon[data-cat-kind="bundle"]{--acc:#715a86;--acc2:#4a3860}
+html[data-theme="light"] .wlib-head-icon[data-cat-kind="all"],html[data-theme="light"] .wlib-row-chip[data-cat-kind="all"]{--acc:#a95f74;--acc2:#7c3a4e}
+html[data-theme="light"] .wlib-head-icon[data-cat-kind="bgm"],html[data-theme="light"] .wlib-row-chip[data-cat-kind="bgm"]{--acc:#6f5aa3;--acc2:#4c3a78}
+html[data-theme="light"] .wlib-head-icon[data-cat-kind="alerts"],html[data-theme="light"] .wlib-row-chip[data-cat-kind="alerts"]{--acc:#96702f;--acc2:#6e4f1c}
+html[data-theme="light"] .wlib-head-icon[data-cat-kind="stinger"],html[data-theme="light"] .wlib-row-chip[data-cat-kind="stinger"]{--acc:#3f7a6e;--acc2:#2a574e}
+html[data-theme="light"] .wlib-head-icon[data-cat-kind="og"],html[data-theme="light"] .wlib-row-chip[data-cat-kind="og"]{--acc:#4f6d9e;--acc2:#35507a}
+html[data-theme="light"] .wlib-head-icon[data-cat-kind="lore"],html[data-theme="light"] .wlib-row-chip[data-cat-kind="lore"]{--acc:#6d4fa3;--acc2:#4c3378}
+html[data-theme="light"] .wlib-head-icon[data-cat-kind="podcast"],html[data-theme="light"] .wlib-row-chip[data-cat-kind="podcast"]{--acc:#96604c;--acc2:#6b4230}
+html[data-theme="light"] .wlib-head-icon[data-cat-kind="cover"],html[data-theme="light"] .wlib-row-chip[data-cat-kind="cover"]{--acc:#a95f85;--acc2:#7c3a5c}
+html[data-theme="light"] .wlib-head-icon[data-cat-kind="bundle"],html[data-theme="light"] .wlib-row-chip[data-cat-kind="bundle"]{--acc:#715a86;--acc2:#4a3860}
 .wlib-head h3{font-size:32px;letter-spacing:-.02em;line-height:1.08;margin:2px 0 4px;overflow-wrap:break-word}
 .wlib-count{color:var(--dim);font-size:13px;font-weight:600}
 .wlib-head-row{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
@@ -566,7 +574,49 @@ tr[data-playable="true"]:hover .wlib-num-hover,tr[data-playable="true"]:focus-vi
 .wlib-table tr.active .wlib-t-main{color:var(--pink)}
 .wlib-t-sub{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;font-size:12.5px;color:var(--dim);line-height:1.3;margin-top:2px}
 .wlib-t-sub>span{min-width:0;overflow-wrap:break-word}
-.wlib-avatar{width:18px;height:18px;flex:none;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-size:9.5px;font-weight:800}
+/* Works row chip (owner 2026-12-22): mini stacked sleeve replacing
+   the pink/purple note circle — same tilted back layers, plum face,
+   stardust dots and per-category accent/line icon as the sidebar
+   sleeve + header tile (accent vars shared with .wlib-head-icon
+   above). 20px box with -1px block margin keeps the sub line (and
+   row) exactly as tall as the old 18px avatar; hover/active fan the
+   layers and lift/glow the face with transform+shadow only, so
+   nothing below ever moves. Producer initial = tiny disc fused to
+   the sleeve corner. Light: pale lavender face, deep accent ink. */
+.wlib-row-chip{--acc:#a98bb5;--acc2:#c4a9d1;--acc-ink:#e6d3ef;position:relative;flex:none;width:20px;height:20px;margin:-1px 1px;color:var(--acc-ink)}
+.wlib-row-chip-face{position:absolute;inset:0;z-index:1;display:grid;place-items:center;border-radius:6px;
+ background:radial-gradient(1.2px 1.2px at 80% 18%,rgba(243,237,247,.9) 50%,transparent 51%),
+  radial-gradient(1px 1px at 16% 82%,rgba(243,237,247,.55) 50%,transparent 51%),
+  linear-gradient(155deg,color-mix(in srgb,var(--acc) 48%,#2b1c36),color-mix(in srgb,var(--acc) 18%,#1d1226) 80%);
+ box-shadow:inset 2px 0 0 color-mix(in srgb,var(--acc) 80%,transparent),inset 0 -6px 9px rgba(0,0,0,.3),0 3px 7px rgba(0,0,0,.3);
+ transition:transform .25s var(--wlib-ease),box-shadow .25s var(--wlib-soft)}
+.wlib-row-chip::before,.wlib-row-chip::after{content:"";position:absolute;inset:0;border-radius:6px;z-index:0;transition:transform .3s var(--wlib-ease)}
+.wlib-row-chip::before{background:color-mix(in srgb,var(--acc) 36%,#241733);transform:rotate(-7deg) translate(-2.2px,1.2px)}
+.wlib-row-chip::after{background:color-mix(in srgb,var(--acc) 20%,#1d1226);transform:rotate(6deg) translate(2.2px,1.4px)}
+.wlib-row-chip-icon{width:11.5px;height:11.5px;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+.wlib-row-chip-initial{position:absolute;right:-4px;bottom:-4px;z-index:2;width:10.5px;height:10.5px;border-radius:50%;display:grid;place-items:center;
+ background:linear-gradient(150deg,color-mix(in srgb,var(--acc) 42%,#2b1c36),#241733);color:#f6effa;
+ border:1px solid color-mix(in srgb,var(--acc) 65%,transparent);box-shadow:0 2px 5px rgba(0,0,0,.35);
+ font-size:6.5px;font-weight:800;line-height:1}
+html[data-theme="light"] .wlib-row-chip{--acc:#715a86;--acc2:#5a4470;color:var(--acc2)}
+html[data-theme="light"] .wlib-row-chip-face{
+ background:radial-gradient(1.2px 1.2px at 80% 18%,rgba(90,68,112,.5) 50%,transparent 51%),
+  radial-gradient(1px 1px at 16% 82%,rgba(90,68,112,.32) 50%,transparent 51%),
+  linear-gradient(155deg,color-mix(in srgb,var(--acc) 24%,#f7f1fb),color-mix(in srgb,var(--acc) 11%,#eee4f6) 80%);
+ box-shadow:inset 2px 0 0 color-mix(in srgb,var(--acc) 72%,transparent),inset 0 -6px 9px rgba(90,20,110,.09),0 3px 7px rgba(90,20,110,.16)}
+html[data-theme="light"] .wlib-row-chip::before{background:color-mix(in srgb,var(--acc) 42%,#e9ddf2)}
+html[data-theme="light"] .wlib-row-chip::after{background:color-mix(in srgb,var(--acc) 26%,#e2d2ee)}
+html[data-theme="light"] .wlib-row-chip-icon{filter:none}
+html[data-theme="light"] .wlib-row-chip-initial{background:linear-gradient(150deg,var(--acc),var(--acc2));color:#fff;border-color:rgba(255,255,255,.65);box-shadow:0 2px 5px rgba(72,45,96,.3)}
+.wlib-table tr[data-work-id]:hover .wlib-row-chip::before,.wlib-table tr[data-work-id]:focus-visible .wlib-row-chip::before{transform:rotate(-11deg) translate(-3.4px,1.2px)}
+.wlib-table tr[data-work-id]:hover .wlib-row-chip::after,.wlib-table tr[data-work-id]:focus-visible .wlib-row-chip::after{transform:rotate(10deg) translate(3.4px,1.4px)}
+.wlib-table tr[data-work-id]:hover .wlib-row-chip-face,.wlib-table tr[data-work-id]:focus-visible .wlib-row-chip-face{transform:translateY(-1px);
+ box-shadow:inset 2px 0 0 var(--acc-ink),inset 0 -6px 9px rgba(0,0,0,.3),0 5px 12px color-mix(in srgb,var(--acc) 48%,transparent)}
+.wlib-table tr.active .wlib-row-chip::before{transform:rotate(-10deg) translate(-3px,1.2px)}
+.wlib-table tr.active .wlib-row-chip::after{transform:rotate(9deg) translate(3px,1.4px)}
+.wlib-table tr.active .wlib-row-chip-face{box-shadow:inset 2px 0 0 var(--acc-ink),inset 0 -6px 9px rgba(0,0,0,.3),0 5px 14px color-mix(in srgb,var(--acc) 58%,transparent)}
+html[data-theme="light"] .wlib-table tr[data-work-id]:hover .wlib-row-chip-face,html[data-theme="light"] .wlib-table tr.active .wlib-row-chip-face{
+ box-shadow:inset 2px 0 0 var(--acc2),inset 0 -6px 9px rgba(90,20,110,.09),0 5px 12px color-mix(in srgb,var(--acc) 38%,transparent)}
 .wlib-noaudio-chip{display:inline-block;flex:none;align-self:flex-start;margin-top:1px;white-space:nowrap;font-size:10px;font-weight:700;letter-spacing:.05em;color:var(--dim);border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:1px 7px}
 /* v4 waveform per row: real peaks once decoded from the played
    audio, otherwise an honest seeded motif (see title tooltip).
@@ -617,6 +667,7 @@ tr.active .wlib-wave:hover i.played{background:var(--hot)}
  .wlib-count{font-size:12px}
  .wlib-head-feat{font-size:11.5px;line-height:1.3}
  .wlib-head-play{width:38px;height:38px;font-size:14px}
+ .wlib-head-play .pv-play-svg{width:16px;height:16px}
  .wlib-head-row{margin-top:7px;gap:9px;flex-wrap:nowrap}
  .wlib-producer-row{padding:2px 14px 10px}
  .wlib-table th.wlib-cat-col,.wlib-table th.wlib-prod-col,.wlib-table td.wlib-cat-col,.wlib-table td.wlib-prod-col{display:none}
@@ -643,6 +694,9 @@ tr.active .wlib-wave:hover i.played{background:var(--hot)}
  /* sleeve layers keep their resting tilt: no fan-open on hover */
  .wlib-cat:hover .wlib-cat-tile::before{transform:rotate(-8deg) translate(-4.5px,2px)}
  .wlib-cat:hover .wlib-cat-tile::after{transform:rotate(7deg) translate(4.5px,2.5px)}
+ .wlib-table tr[data-work-id]:hover .wlib-row-chip::before{transform:rotate(-7deg) translate(-2.2px,1.2px)}
+ .wlib-table tr[data-work-id]:hover .wlib-row-chip::after{transform:rotate(6deg) translate(2.2px,1.4px)}
+ .wlib-table tr[data-work-id]:hover .wlib-row-chip-face{transform:none}
 }
 /* --- selected works (Rev 7): Alt 3 Scene 02 storyboard grafted into
    Alt 4's language — horizontal film frames with sprocket holes, but
@@ -1886,7 +1940,7 @@ html.footer-visible .freebies-edge-tab{opacity:0;pointer-events:none;transform:t
 .freebie-track.is-active{background:linear-gradient(90deg,rgba(216,27,96,.14),var(--panel) 55%)}
 .freebie-track.is-playing{box-shadow:inset 0 0 0 1px rgba(255,80,147,.45),0 10px 28px rgba(40,14,70,.22)}
 .freebie-index{position:relative;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--dim);cursor:pointer;font-family:var(--mono);font-size:13px;display:grid;place-items:center}
-.freebie-index .freebie-play-icon{position:absolute;opacity:0;transform:scale(.5) rotate(-30deg);transition:opacity var(--dur-1) ease,transform var(--dur-2) var(--ease-spring);color:var(--pink);font-size:15px}
+.freebie-index .freebie-play-icon{position:absolute;display:grid;place-items:center;opacity:0;transform:scale(.5) rotate(-30deg);transition:opacity var(--dur-1) ease,transform var(--dur-2) var(--ease-spring);color:var(--pink);font-size:15px}
 .freebie-index .freebie-num{transition:opacity var(--dur-1) ease,transform var(--dur-2) var(--ease-spring)}
 .freebie-track:hover .freebie-num,.freebie-track:focus-within .freebie-num,.freebie-track.is-active .freebie-num{opacity:0;transform:scale(.6)}
 .freebie-track:hover .freebie-play-icon,.freebie-track:focus-within .freebie-play-icon,.freebie-track.is-active:not(.is-playing) .freebie-play-icon{opacity:1;transform:scale(1) rotate(0)}
