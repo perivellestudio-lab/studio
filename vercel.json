@@ -1,0 +1,20 @@
+{
+  "redirects": [
+    {
+      "source": "/studio-console-7f3c9a.html",
+      "destination": "/ngademin",
+      "permanent": true
+    },
+    {
+      "source": "/ngademin/",
+      "destination": "/ngademin",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/ngademin",
+      "destination": "/studio-console-7f3c9a.html"
+    }
+  ]
+}
