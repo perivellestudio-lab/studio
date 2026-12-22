@@ -1813,3 +1813,278 @@
 
   renderView(false);
 })();
+
+/* ============================================================
+   SIDE PIANO lavender pucat (owner pilih B 2026-12-22).
+   Semua tuts bunyi: C major pentatonic berurutan bawah->atas,
+   kiri C3, kanan C4 (tuts hitam = nada pentatonik berikutnya).
+   WebAudio sintesis, tanpa aset eksternal; master sopan dan
+   ducking saat floating player bunyi. Anti-dobel deterministik
+   per-pointer (tanpa jendela waktu). Ripple stardust lavender,
+   mati di reduced-motion, tuts tetap bunyi.
+   ============================================================ */
+(function () {
+  "use strict";
+  var left = document.getElementById("sidePianoL");
+  var right = document.getElementById("sidePianoR");
+  var fx = document.getElementById("sidePianoFx");
+  if (!left || !right || !fx) return;
+  var reduced = function () {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  };
+  var PENTA = [0, 2, 4, 7, 9];
+  var NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  var midiName = function (m) { return NAMES[m % 12] + (Math.floor(m / 12) - 1); };
+  var midiFreq = function (m) { return 440 * Math.pow(2, (m - 69) / 12); };
+  var WHITES = 11;
+  var BLACK_AFTER = { 0: 1, 1: 1, 3: 1, 4: 1, 5: 1, 7: 1, 8: 1 };
+
+  function buildPiano(el, side, startMidi) {
+    var keys = [], i, b;
+    for (i = 0; i < WHITES; i++) {
+      b = document.createElement("button");
+      b.type = "button"; b.className = "sp-key sp-white";
+      b.dataset.side = side; b.dataset.kind = "white";
+      el.appendChild(b); keys.push({ el: b, center: 1 - (i + 0.5) / WHITES });
+    }
+    for (i = 0; i < WHITES - 1; i++) {
+      if (!BLACK_AFTER[i]) continue;
+      b = document.createElement("button");
+      b.type = "button"; b.className = "sp-key sp-black";
+      b.dataset.side = side; b.dataset.kind = "black";
+      b.style.setProperty("--sp-bt", ((i + 1) / WHITES).toFixed(4));
+      el.appendChild(b); keys.push({ el: b, center: 1 - (i + 1) / WHITES });
+    }
+    keys.sort(function (a, c) { return a.center - c.center; });
+    keys.forEach(function (k, idx) {
+      var midi = startMidi + Math.floor(idx / 5) * 12 + PENTA[idx % 5];
+      k.el.dataset.midi = midi; k.el.dataset.note = midiName(midi);
+      k.el.setAttribute("aria-label",
+        "Note " + midiName(midi) + ", " + (side === "left" ? "left" : "right") + " piano");
+      k.el.tabIndex = idx === 0 ? 0 : -1;
+      if (k.el.dataset.kind === "white") {
+        var s = document.createElement("span");
+        s.className = "sp-label"; s.setAttribute("aria-hidden", "true");
+        s.textContent = midiName(midi); k.el.appendChild(s);
+      }
+    });
+    return keys.map(function (k) { return k.el; });
+  }
+  var keysL = buildPiano(left, "left", 48);
+  var keysR = buildPiano(right, "right", 60);
+  var allKeys = keysL.concat(keysR);
+
+  /* ---- audio: sintesis, master 0.5, ducking 0.22 saat player bunyi ---- */
+  var actx = null, master = null, noiseBuf = null;
+  var playerAudio = document.getElementById("pvAudioElement");
+  function playerPlaying() {
+    return !!(playerAudio && !playerAudio.paused && !playerAudio.ended);
+  }
+  function applyDuck() {
+    if (!actx || !master) return;
+    master.gain.setTargetAtTime(playerPlaying() ? 0.22 : 0.5, actx.currentTime, 0.08);
+  }
+  if (playerAudio) {
+    playerAudio.addEventListener("play", applyDuck);
+    playerAudio.addEventListener("pause", applyDuck);
+    playerAudio.addEventListener("ended", applyDuck);
+  }
+  function ensureAudio() {
+    if (!actx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      actx = new AC();
+      var comp = actx.createDynamicsCompressor();
+      comp.threshold.value = -18; comp.knee.value = 24; comp.ratio.value = 8;
+      comp.attack.value = 0.003; comp.release.value = 0.24;
+      master = actx.createGain();
+      master.gain.value = playerPlaying() ? 0.22 : 0.5;
+      master.connect(comp); comp.connect(actx.destination);
+      noiseBuf = actx.createBuffer(1, actx.sampleRate * 0.05, actx.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    }
+    if (actx.state === "suspended") actx.resume();
+    return actx;
+  }
+  function playNote(midi, velocity) {
+    var ctx = ensureAudio(); if (!ctx) return;
+    applyDuck();
+    var freq = midiFreq(midi), t = ctx.currentTime;
+    var taper = freq > 1800 ? Math.max(0.35, 1800 / freq) : 1;
+    var peak = 0.24 * velocity * taper;
+    var decay = Math.min(3.2, Math.max(0.9, 320 / freq));
+    var noteGain = ctx.createGain();
+    var lp = ctx.createBiquadFilter(); lp.type = "lowpass";
+    lp.frequency.setValueAtTime(Math.min(9000, freq * 9 * (0.6 + velocity * 0.7)), t);
+    lp.frequency.exponentialRampToValueAtTime(Math.max(600, freq * 2.2), t + decay * 0.7);
+    lp.Q.value = 0.4;
+    noteGain.connect(lp); lp.connect(master);
+    [[1, 1], [2, 0.52], [3, 0.26], [4, 0.13], [5, 0.06], [6, 0.03]].forEach(function (h, hi) {
+      var o = ctx.createOscillator(); o.type = "sine";
+      o.frequency.value = freq * h[0] * (1 + (hi > 2 ? 0.0004 * hi : 0));
+      var g = ctx.createGain();
+      var hd = decay / (1 + hi * 0.85);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(peak * h[1], t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + hd);
+      o.connect(g); g.connect(noteGain);
+      o.start(t); o.stop(t + hd + 0.05);
+    });
+    var src = ctx.createBufferSource(); src.buffer = noiseBuf;
+    var bp = ctx.createBiquadFilter(); bp.type = "bandpass";
+    bp.frequency.value = Math.min(4200, freq * 4); bp.Q.value = 0.9;
+    var ng = ctx.createGain();
+    ng.gain.setValueAtTime(peak * 0.35, t);
+    ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+    src.connect(bp); bp.connect(ng); ng.connect(master);
+    src.start(t);
+  }
+
+  /* ---- ripple stardust lavender ---- */
+  var fctx = fx.getContext("2d");
+  var particles = [], rafId = null, lastT = 0;
+  function sizeFx() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    fx.width = window.innerWidth * dpr; fx.height = window.innerHeight * dpr;
+    fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  sizeFx(); window.addEventListener("resize", sizeFx);
+  function burst(x, y, dirSign) {
+    if (reduced()) return;
+    for (var i = 0; i < 12; i++) {
+      var a = Math.random() * Math.PI * 2, sp = (0.3 + Math.random() * 1.4) * 1.2;
+      particles.push({ x: x, y: y, vx: Math.cos(a) * sp + dirSign * 0.7,
+        vy: Math.sin(a) * sp - 0.5, life: 1,
+        decay: 0.014 + Math.random() * 0.02, r: 0.8 + Math.random() * 2.2 });
+    }
+    startFx();
+  }
+  function startFx() {
+    if (rafId !== null || document.hidden) return;
+    lastT = performance.now(); rafId = requestAnimationFrame(tickFx);
+  }
+  function tickFx(now) {
+    rafId = null;
+    var dt = Math.min(50, now - lastT); lastT = now;
+    fctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    particles = particles.filter(function (p) { return p.life > 0; });
+    particles.forEach(function (p) {
+      p.x += p.vx * dt / 16; p.y += p.vy * dt / 16;
+      p.vy -= 0.012 * dt / 16; p.life -= p.decay * dt / 16;
+      fctx.beginPath(); fctx.arc(p.x, p.y, p.r, 0, 7);
+      fctx.fillStyle = "rgba(196,174,255," + (Math.max(0, p.life) * 0.85) + ")";
+      fctx.fill();
+    });
+    if (particles.length) startFx();
+    else fctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden && rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+    else startFx();
+  });
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener) {
+    window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", function (e) {
+      if (e.matches) { particles = []; fctx.clearRect(0, 0, window.innerWidth, window.innerHeight); }
+    });
+  }
+
+  /* ---- interaksi: anti-dobel per-pointer, glissando, keyboard ---- */
+  var pointerState = new Map();
+  ["pointerup", "pointercancel"].forEach(function (t) {
+    window.addEventListener(t, function (e) { pointerState.delete(e.pointerId); });
+  });
+  /* drag masuk dari konten: pointerdown di luar piano dicatat
+     lastKey=null, jadi pointerover tuts pertama bunyi sekali */
+  window.addEventListener("pointerdown", function (e) {
+    if (e.button !== 0) return;
+    if (!pointerState.has(e.pointerId)) pointerState.set(e.pointerId, { lastKey: null });
+  });
+  function pressKey(el, velocity, clientX, clientY) {
+    playNote(+el.dataset.midi, velocity);
+    el.classList.add("is-pressed");
+    setTimeout(function () { el.classList.remove("is-pressed"); }, reduced() ? 90 : 260);
+    var r = el.getBoundingClientRect();
+    var tipX = el.dataset.side === "left" ? r.right : r.left;
+    burst(clientX != null ? clientX : tipX,
+          clientY != null ? clientY : r.top + r.height / 2,
+          el.dataset.side === "left" ? 1 : -1);
+  }
+  function velocityFromEvent(el, e) {
+    var r = el.getBoundingClientRect();
+    if (!r.width) return 0.8;
+    var along = el.dataset.side === "left"
+      ? (e.clientX - r.left) / r.width : (r.right - e.clientX) / r.width;
+    return Math.min(1, Math.max(0.45, 0.45 + along * 0.55));
+  }
+  allKeys.forEach(function (el) {
+    el.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) return;
+      if (e.pointerType === "touch" && el.hasPointerCapture &&
+          el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+      pointerState.set(e.pointerId, { lastKey: el });
+      pressKey(el, velocityFromEvent(el, e), e.clientX, e.clientY);
+    });
+    el.addEventListener("pointerover", function (e) {
+      if (!(e.buttons & 1)) { pointerState.delete(e.pointerId); return; }
+      var st = pointerState.get(e.pointerId);
+      if (st && st.lastKey !== el) {
+        st.lastKey = el;
+        pressKey(el, velocityFromEvent(el, e) * 0.9, e.clientX, e.clientY);
+      }
+    });
+    el.addEventListener("click", function (e) {
+      if (e.detail !== 0) return;
+      if (el._kbSounded) { el._kbSounded = false; return; }
+      pressKey(el, 0.8);
+    });
+    el.addEventListener("keyup", function (e) {
+      if (e.key === "Enter" || e.key === " ")
+        setTimeout(function () { el._kbSounded = false; }, 0);
+    });
+    el.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        if (!e.repeat) { el._kbSounded = true; pressKey(el, 0.8); }
+        return;
+      }
+      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+      e.preventDefault();
+      var side = el.dataset.side === "left" ? keysL : keysR;
+      var sorted = side.slice().sort(function (a, b) { return +a.dataset.midi - +b.dataset.midi; });
+      var i = sorted.indexOf(el);
+      var next = sorted[e.key === "ArrowUp"
+        ? Math.min(sorted.length - 1, i + 1) : Math.max(0, i - 1)];
+      side.forEach(function (k) { k.tabIndex = -1; });
+      next.tabIndex = 0; next.focus();
+    });
+  });
+
+  /* ---- visibilitas: banner Home full-bleed + welcome gate ----
+     Piano sembunyi selama hero Home masih menutupi layar (banner
+     tidak tertutup tuts), muncul setelah scroll melewatinya.
+     Selama gate ada piano inert (tidak bisa difokus di belakang). */
+  var hero = document.querySelector(".hero");
+  var ticking = false;
+  function updateVisibility() {
+    ticking = false;
+    var gate = document.getElementById("pvWelcomeGate");
+    var onHome = document.documentElement.dataset.activeView === "home";
+    var heroCovering = !!(onHome && hero && !hero.closest(".page-view").hidden &&
+      hero.getBoundingClientRect().bottom > 160);
+    [left, right].forEach(function (el) {
+      el.classList.toggle("is-hidden", heroCovering);
+      if (gate) el.setAttribute("inert", ""); else el.removeAttribute("inert");
+    });
+  }
+  function queueUpdate() {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(updateVisibility);
+  }
+  window.addEventListener("scroll", queueUpdate, { passive: true });
+  window.addEventListener("resize", queueUpdate);
+  new MutationObserver(queueUpdate).observe(document.documentElement,
+    { attributes: true, attributeFilter: ["data-active-view"] });
+  new MutationObserver(queueUpdate).observe(document.body, { childList: true });
+  updateVisibility();
+})();

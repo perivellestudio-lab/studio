@@ -2060,3 +2060,61 @@ html.footer-visible .freebies-edge-tab{opacity:0;pointer-events:none;transform:t
  .freebie-wave{grid-area:wave;height:34px}.freebie-duration{grid-area:dur}.freebie-download{grid-area:dl}
  .freebie-usage{grid-area:usage}
 }
+
+/* ============================================================
+   SIDE PIANO lavender pucat (owner pilih B 2026-12-22 15:08 WIB,
+   evidence/side-piano-ivory-colors-prototype-20261222).
+   Container live terukur dari CSS ini: .sec max-width 1180px
+   (padding 72px/sisi di layar lebar), player max 1120px.
+   Piano hanya di margin kosong: lebar min(248px, margin-28px),
+   tampil >=1440px saja (di 1440 tuts 102px, gap ke .sec 28px;
+   di 1920 tuts 248px, gap 122px). Di bawah itu display:none.
+   Tabrakan: z-30 di bawah tab Freebies (45), player/topbar (80),
+   backdrop/drawer/gate; mulai di bawah topbar (top:60px);
+   JS menyembunyikan selama banner full-bleed Home menutupi layar.
+   Pointer-events hanya di tuts, konten tengah tidak terblokir.
+   ============================================================ */
+.side-piano{position:fixed;top:60px;bottom:0;z-index:30;width:min(248px,calc((100vw - 1180px)/2 - 28px));
+ display:none;flex-direction:column;padding:10px 0 14px;gap:3px;pointer-events:none;
+ opacity:1;visibility:visible;transition:opacity .45s ease,visibility 0s;
+ --sp-wk1:#f3efff;--sp-wkm:#e4d8fa;--sp-wk2:#d9c8f5;--sp-wedge:#ab90d8;
+ --sp-bk1:#33205e;--sp-bk2:#170c33;--sp-bedge:rgba(196,174,255,.6);
+ --sp-label:rgba(84,52,140,.68);--sp-glow:196,174,255}
+html[data-theme="light"] .side-piano{--sp-wk1:#ece2ff;--sp-wkm:#dcccf8;--sp-wk2:#cdb4f2;--sp-wedge:#9678c9;
+ --sp-bk1:#412a74;--sp-bk2:#211040}
+@media(min-width:1440px){.side-piano{display:flex}}
+.side-piano-l{left:0}.side-piano-r{right:0}
+.side-piano.is-hidden{opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s}
+.side-piano.is-hidden .sp-key{pointer-events:none}
+.side-piano-fx{position:fixed;inset:0;z-index:31;pointer-events:none}
+@media(max-width:1439px){.side-piano-fx{display:none}}
+.sp-key{position:relative;flex:1 1 0;width:100%;border:0;padding:0;cursor:pointer;font:inherit;
+ pointer-events:auto;touch-action:pan-y;-webkit-tap-highlight-color:transparent;user-select:none;
+ transition:transform .12s ease,box-shadow .18s ease,filter .18s ease,background .35s}
+.sp-white{background:linear-gradient(180deg,var(--sp-wk1),var(--sp-wkm) 55%,var(--sp-wk2));
+ box-shadow:inset 0 -2px 0 var(--sp-wedge),inset 0 1px 0 rgba(255,255,255,.85),0 3px 10px rgba(10,2,30,.35)}
+.sp-black{position:absolute;width:58%;height:5.4%;z-index:2;flex:none;
+ top:calc(10px + (100% - 24px) * var(--sp-bt,0) - 2.7%);
+ background:linear-gradient(180deg,var(--sp-bk1),var(--sp-bk2));
+ box-shadow:inset 0 -3px 0 var(--sp-bedge),inset 0 1px 0 rgba(255,255,255,.16),0 6px 14px rgba(5,0,20,.55)}
+.side-piano-l .sp-black{left:0;border-radius:0 9px 9px 0}
+.side-piano-r .sp-black{right:0;border-radius:9px 0 0 9px}
+.side-piano-l .sp-white{border-radius:0 12px 12px 0;transform-origin:left center}
+.side-piano-r .sp-white{border-radius:12px 0 0 12px;transform-origin:right center}
+.sp-label{position:absolute;top:50%;transform:translateY(-50%);font-family:var(--mono);
+ font-size:10px;letter-spacing:.08em;pointer-events:none;color:var(--sp-label)}
+.side-piano-l .sp-label{right:10px}.side-piano-r .sp-label{left:10px}
+.sp-key:focus-visible{outline:2px solid var(--pink);outline-offset:-2px;z-index:5}
+.sp-key:hover{filter:brightness(1.05)}
+.side-piano-l .sp-key:hover{transform:translateX(3px)}
+.side-piano-r .sp-key:hover{transform:translateX(-3px)}
+.sp-key.is-pressed{filter:brightness(1.12) saturate(1.15)}
+.side-piano-l .sp-key.is-pressed{transform:translateX(1px) scaleX(.965);
+ box-shadow:inset -14px 0 22px rgba(var(--sp-glow),.55),0 0 22px rgba(var(--sp-glow),.5)}
+.side-piano-r .sp-key.is-pressed{transform:translateX(-1px) scaleX(.965);
+ box-shadow:inset 14px 0 22px rgba(var(--sp-glow),.55),0 0 22px rgba(var(--sp-glow),.5)}
+@media(prefers-reduced-motion:reduce){
+ .side-piano,.sp-key{transition:none}
+ .side-piano-l .sp-key:hover,.side-piano-r .sp-key:hover,
+ .side-piano-l .sp-key.is-pressed,.side-piano-r .sp-key.is-pressed{transform:none}
+}
