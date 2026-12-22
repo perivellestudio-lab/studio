@@ -158,9 +158,10 @@
        Supabase Storage via the admin upload, max 15 MB; any HTTPS
        link still plays). A published work without audio_url still
        shows, with a "No audio yet" chip and no active play control.
-       The player bar node and its <audio> are persistent:
-       category/producer switches re-render only the list, never
-       the bar, so playback cannot reset. -->
+       Owner 2026-12-21 16:29 WIB: no Works now-playing bar (it
+       stacked with the floating player); Works plays through the
+       floating bottom player only, category/producer switches
+       re-render only the list, so playback cannot reset. -->
   <div class="wlib" id="worksLibrary">
     <nav class="wlib-cats-wrap" aria-label="Work categories">
       <h3>Categories</h3>
@@ -195,20 +196,6 @@
       <div class="wlib-empty" id="worksEmpty" hidden>
         <strong id="worksEmptyTitle">No works yet</strong>
         <span id="worksEmptySub">No published works yet. Categories appear here once they have works.</span>
-      </div>
-      <div class="wlib-bar" id="worksPlayerBar" data-mode="closed" role="region" aria-label="Now playing">
-        <div class="wlib-bar-inner">
-          <div class="wlib-bar-progress" id="worksBarProgress" role="slider" tabindex="0"
-               aria-label="Seek" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00"><i id="worksBarProgressFill"></i></div>
-          <span class="wlib-bar-tile" id="worksBarTile" aria-hidden="true"><span class="wlib-bar-art is-placeholder" id="worksBarArt"><svg class="wlib-fox" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="18" cy="16" r="1.6" fill="currentColor" opacity=".7"/><circle cx="82" cy="14" r="1.3" fill="currentColor" opacity=".55"/><circle cx="66" cy="26" r="1" fill="currentColor" opacity=".8"/><circle cx="32" cy="30" r="1.1" fill="currentColor" opacity=".5"/><g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M26 30 L34 58 L50 76 L66 58 L74 30 L58 42 L42 42 Z"/><path d="M34 58 L50 66 L66 58" opacity=".55"/></g><circle cx="41" cy="54" r="2.4" fill="currentColor"/><circle cx="59" cy="54" r="2.4" fill="currentColor"/><circle cx="50" cy="70" r="2" fill="currentColor" opacity=".8"/></svg></span></span>
-          <button class="wlib-bar-play" id="worksBarPlay" type="button" aria-label="Pause" aria-pressed="true">❚❚</button>
-          <div class="wlib-bar-meta"><strong id="worksBarTitle">—</strong><span id="worksBarSub">—</span></div>
-          <div class="wlib-eq" id="worksBarEq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-          <span class="wlib-bar-time" id="worksBarTime">0:00 / —</span>
-          <button class="wlib-bar-btn" id="worksBarShow" type="button">Show in list</button>
-          <button class="wlib-bar-btn" id="worksBarStop" type="button">■ Stop</button>
-        </div>
-        <audio id="worksAudio" preload="metadata"></audio>
       </div>
     </section>
   </div>

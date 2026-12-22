@@ -384,10 +384,23 @@
      Fisher-Yates shuffle of the pool; next/prev walk the queue with
      a play history, reshuffling at the end without repeating the
      track that just played (pool > 1). Ad-hoc tracks clicked in
-     Selected Works / Freebies join the same player (pool:false) and
-     take over; ended then continues into the BGM queue. */
+     Works (any category, owner 2026-12-21 16:29 WIB: no Works
+     now-playing bar, this floating player is the only player),
+     Selected Works / Freebies join the same player (pool:false,
+     never enter the pool) and take over; next/prev/ended then
+     continue into the shuffled BGM queue (prev walks play history
+     first). A pool refresh never interrupts an ad-hoc track.
+     Exception (owner 2026-12-21 16:35 WIB): a Sound Alerts work
+     played ad-hoc stops on ended instead of auto-advancing into
+     the shuffled pool — a short alert must not surprise-start a
+     random song; it stays loaded, replayable, and next/prev are
+     manual user actions into history/queue. Pool tracks (incl.
+     Freebies alerts) still advance normally. */
   var tracks = [], current = -1, queue = [], qpos = -1;
   var playHistory = [], hpos = -1, poolSignature = null, autoCloseTimer = 0;
+  var playIntent = false; /* current track is meant to be sounding (CORS-retry resume) */
+  var corsRetriedSrc = ""; /* src already retried without CORS (once per track, reset on src change) */
+  var pendingSeekSeconds = null; /* pool-identity refresh: restore position in the new file */
   var volumeLevel = 0.72, isMuted = false;
   try {
     var savedVol = JSON.parse(localStorage.getItem("pv_audio_volume") || "null");
@@ -505,8 +518,9 @@
     if (!t) { pPlay.disabled = true; pPrev.disabled = true; pNext.disabled = true; pSeek.disabled = true; }
     else {
       pPlay.disabled = false; pSeek.disabled = false;
-      pPrev.disabled = !(hpos > 0 || queue.length > 1);
-      pNext.disabled = !(hpos < playHistory.length - 1 || queue.length > 1);
+      var canQueue = queue.length > 1 || (queue.length === 1 && !t.pool);
+      pPrev.disabled = !(hpos > 0 || canQueue);
+      pNext.disabled = !(hpos < playHistory.length - 1 || canQueue);
     }
   }
   function syncVolume() {
@@ -529,22 +543,64 @@
      by viewport + document visibility. Reduced motion: analyser never
      created, ribbon stays static. */
   var analyser = null, audioCtx = null, rafId = 0, freqData = null;
+  var analyserConnected = false; /* MediaElementSource attached: element output now routes
+     through WebAudio forever, so a cross-origin source without CORS would
+     play SILENT through it — never drop crossorigin once this is true, and
+     never attach it while a non-CORS source is loaded (see error handler) */
   var ribbon = $(".cta-ribbon"), ribbonTicks = ribbon ? $$("rect", ribbon) : [];
   var ribbonBase = ribbonTicks.map(function (t) { return parseFloat(t.getAttribute("height")) || 8; });
   var ribbonScale = ribbonTicks.map(function () { return 1; });
   var ribbonInView = false, ribbonLive = false, ribbonUnavailable = false;
+  var analyserResumePending = false;
   function setupAnalyser() {
-    if (analyser || reduced) return;
+    if (analyser || analyserConnected || reduced) return;
+    /* a CORS-fallback source (crossorigin dropped by the error retry)
+       must keep playing direct: attaching MediaElementSource now
+       would silence it. The next track restores crossorigin in
+       loadTrack, and the analyser attaches on that play instead */
+    if (audio.crossOrigin !== "anonymous") return;
+    var source = null;
     try {
       var Ctor = window.AudioContext || window.webkitAudioContext;
       if (!Ctor) return;
       audioCtx = audioCtx || new Ctor();
-      var source = audioCtx.createMediaElementSource(audio);
+      /* attaching to a suspended context (autoplay without a
+         gesture yet) would also silence the element: resume first,
+         attach only once running, otherwise stay direct */
+      if (audioCtx.state !== "running") {
+        if (!analyserResumePending) {
+          analyserResumePending = true;
+          audioCtx.resume().then(function () {
+            analyserResumePending = false;
+            if (audioCtx && audioCtx.state === "running") setupAnalyser();
+          }).catch(function () { analyserResumePending = false; });
+        }
+        return;
+      }
+      source = audioCtx.createMediaElementSource(audio);
+      analyserConnected = true;
       analyser = audioCtx.createAnalyser();
       analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.78;
       source.connect(analyser); analyser.connect(audioCtx.destination);
       freqData = new Uint8Array(analyser.frequencyBinCount);
-    } catch (e) { analyser = null; freqData = null; }
+    } catch (e) {
+      analyser = null; freqData = null;
+      /* source created but chain failed: route it straight to the
+         destination so playback is never left silent */
+      if (source && audioCtx) { try { source.connect(audioCtx.destination); } catch (e2) {} }
+    }
+  }
+  /* every new src (and every explicit retry of a broken file) starts
+     CORS-clean again: crossorigin restored, one fresh CORS retry
+     allowed for that track, ribbon allowed again. Without this the
+     first broken file (Collab 404) poisoned every later track —
+     cross-origin media without CORS through the analyser is silent
+     while the UI claims playing (CR ronde 1 HIGH) */
+  function restoreCors() {
+    audio.crossOrigin = "anonymous";
+    corsRetriedSrc = "";
+    ribbonUnavailable = false;
+    resetRibbon();
   }
   function resetRibbon() {
     if (!ribbonLive) return;
@@ -634,11 +690,34 @@
     setDockCover(t);
     /* a single BGM loops; with a real queue, ended advances instead */
     audio.loop = t.pool === true && poolIndices().length === 1;
-    if (audio.getAttribute("src") !== t.src) { audio.src = t.src; }
+    playIntent = !!autoplay;
+    var sameSrc = audio.getAttribute("src") === t.src;
+    var brokenSame = sameSrc && !!audio.error;
+    if (!sameSrc) {
+      pendingSeekSeconds = null; /* a manual track change cancels a refresh seek */
+      restoreCors(); /* new track: crossorigin back, fresh CORS retry */
+      audio.src = t.src;
+    } else if (brokenSame && autoplay) {
+      restoreCors(); /* explicit replay retries a broken file CORS-clean */
+      audio.load();
+    }
+    /* meta refresh under a broken track (autoplay false) keeps the
+       honest error state instead of flickering it away and
+       re-requesting the dead file on every CMS refresh; the row
+       chip / retry click is the recovery path. A same-src valid
+       CORS-fallback track keeps its dropped crossorigin untouched —
+       restoring it mid-track would let the analyser attach and
+       silence a source that is playing direct */
+    dock.dataset.error = brokenSame && !autoplay ? "true" : "false";
+    if (brokenSame && !autoplay) pArtist.textContent = "Audio could not be loaded";
     syncVolume(); syncPlayer();
-    if (autoplay) audio.play().catch(function () { pArtist.textContent = "Tap play to start audio"; syncPlayer(); });
+    if (autoplay) audio.play().catch(function () {
+      pArtist.textContent = audio.error ? "Audio could not be loaded" : "Tap play to start audio";
+      syncPlayer();
+    });
   }
   function goTo(index, autoplay) {
+    if (index === current) { loadTrack(index, autoplay); return; } /* meta refresh: history untouched */
     if (playHistory[hpos] !== index) {
       playHistory = playHistory.slice(0, hpos + 1);
       playHistory.push(index);
@@ -651,7 +730,8 @@
       hpos++; loadTrack(playHistory[hpos], autoplay); return true;
     }
     var pool = poolIndices();
-    if (pool.length < 2) return false;
+    if (!pool.length) return false;
+    if (pool.length === 1 && currentTrack() && currentTrack().pool) return false; /* sole BGM loops */
     qpos++;
     if (qpos >= queue.length) { queue = shuffledQueue(pool, current); qpos = 0; }
     if (queue[qpos] === current) { /* ad-hoc click landed on the queued track */
@@ -663,8 +743,10 @@
   }
   function prevTrack() {
     if (hpos > 0) { hpos--; loadTrack(playHistory[hpos], true); return true; }
-    if (queue.length > 1) { /* start of history: step back in the queue */
-      qpos = (qpos - 1 + queue.length) % queue.length;
+    if (queue.length > 1 || (queue.length === 1 && currentTrack() && !currentTrack().pool)) {
+      /* start of history: step back in the queue (qpos -1 = ad-hoc
+         preserved across a pool refresh, prev lands on queue tail) */
+      qpos = qpos <= 0 ? queue.length - 1 : qpos - 1;
       goTo(queue[qpos], true);
       return true;
     }
@@ -685,22 +767,64 @@
       if (seenSrc[src] || seenTitle[titleKey]) return;
       seenSrc[src] = true; seenTitle[titleKey] = true;
       pool.push({
+        id: String(item.id || ""), /* work/freebie identity: a CMS audio_url
+           edit keeps the same id, so refresh can preserve playback */
         title: title, artist: String(item.artist || "").trim(),
         category: String(item.category || "").trim(),
         src: src, cover: safeHttps(item.cover), pool: true,
         normalizationGain: Number.isFinite(Number(item.normalizationGain)) ? Math.max(0.25, Math.min(2.5, Number(item.normalizationGain))) : 1
       });
     });
-    var signature = (enabled ? "on|" : "off|") + pool.map(function (t) { return t.src; }).join("|");
+    var signature = (enabled ? "on|" : "off|") + pool.map(function (t) {
+      return [t.src, t.title, t.artist, t.category, t.cover].join("~");
+    }).join("|");
     if (signature === poolSignature) return; /* same pool re-published: never reset playback */
     poolSignature = signature;
-    var prevSrc = currentTrack() ? currentTrack().src : "";
+    var prevTrack = currentTrack();
+    var prevSrc = prevTrack ? prevTrack.src : "";
     var wasPlaying = !audio.paused && !audio.ended;
+    var prevPos = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+    var prevEnded = audio.ended, prevError = !!audio.error;
     var shouldAutoplay = window.perivelleAudioAutoplayPending === true;
     window.perivelleAudioAutoplayPending = false;
+    /* play history survives a pool refresh: old indices are remapped
+       by src into the new track list (entries whose file left the
+       pool drop out; the current entry is kept at currentIdx even
+       when its src changed). Without this, prev after a refresh
+       jumped to the queue tail instead of the previous track */
+    var oldTracks = tracks, oldHistory = playHistory, oldHpos = hpos;
+    var remapHistory = function (newList, currentIdx) {
+      var srcToIdx = {};
+      newList.forEach(function (t, i) { if (srcToIdx[t.src] === undefined) srcToIdx[t.src] = i; });
+      var out = [], newHpos = 0;
+      oldHistory.forEach(function (oldIdx, i) {
+        var t = oldTracks[oldIdx];
+        var mapped = t ? srcToIdx[t.src] : undefined;
+        if (mapped === undefined && i === oldHpos) mapped = currentIdx;
+        if (mapped === undefined) return;
+        if (out.length && out[out.length - 1] === mapped) {
+          if (i === oldHpos) newHpos = out.length - 1;
+          return;
+        }
+        out.push(mapped);
+        if (i === oldHpos) newHpos = out.length - 1;
+      });
+      if (!out.length) { out = [currentIdx]; newHpos = 0; }
+      playHistory = out; hpos = newHpos;
+    };
     if (!pool.length) {
+      if (prevTrack && !prevTrack.pool) {
+        /* a Works/Selected/Freebies ad-hoc track is loaded: an empty
+           or disabled BGM pool must not interrupt it */
+        tracks = [prevTrack]; current = 0; queue = []; qpos = -1;
+        remapHistory(tracks, 0);
+        dock.dataset.empty = "false"; pEmpty.hidden = true;
+        syncPlayer();
+        return;
+      }
       /* honest empty state: no invented track, controls disabled */
       tracks = []; current = -1; queue = []; qpos = -1; playHistory = []; hpos = -1;
+      restoreCors();
       audio.pause(); audio.removeAttribute("src"); audio.load();
       dock.dataset.empty = "true";
       pTitle.textContent = "No BGM yet";
@@ -720,8 +844,37 @@
          current (position untouched), shuffle the rest behind it */
       var rest = poolIndices().filter(function (i) { return i !== keepIdx; });
       queue = [keepIdx].concat(shuffledQueue(rest, null));
-      qpos = 0; playHistory = [keepIdx]; hpos = 0;
+      qpos = 0; remapHistory(tracks, keepIdx);
       loadTrack(keepIdx, wasPlaying || shouldAutoplay);
+      return;
+    }
+    /* same work/freebie, new audio_url (CMS edit while sounding):
+       identity survives the src change — keep playing/paused state
+       and restore the position in the new file instead of dropping
+       to a random queue head paused (CR ronde 1 MEDIUM). Works are
+       normally reconciled in alt4-sections before this publish;
+       this covers pool tracks with no open Works row (Freebies) */
+    var keepIdIdx = prevTrack && prevTrack.id
+      ? pool.findIndex(function (t) { return t.id && t.id === prevTrack.id; }) : -1;
+    if (keepIdIdx >= 0) {
+      var restId = poolIndices().filter(function (i) { return i !== keepIdIdx; });
+      queue = [keepIdIdx].concat(shuffledQueue(restId, null));
+      qpos = 0; remapHistory(tracks, keepIdIdx);
+      loadTrack(keepIdIdx, wasPlaying || shouldAutoplay);
+      if (!prevEnded && !prevError && prevPos > 0) pendingSeekSeconds = prevPos;
+      return;
+    }
+    if (prevTrack && !prevTrack.pool) {
+      /* pool refreshed under an ad-hoc track (e.g. a non-BGM Works
+         category): keep it current and untouched, reshuffle the
+         pool behind it; next/ended enter the queue, prev walks
+         play history first, then the queue tail. The ad-hoc track
+         never joins the pool. */
+      tracks = pool.concat([prevTrack]);
+      current = tracks.length - 1;
+      queue = shuffledQueue(poolIndices(), null); qpos = -1;
+      remapHistory(tracks, current);
+      syncPlayer();
       return;
     }
     /* first play starts on a random BGM: the queue head is loaded
@@ -740,26 +893,88 @@
       queue: queue.map(title),
       history: playHistory.map(title),
       current: title(current),
-      playing: !audio.paused && !audio.ended
+      currentSrc: currentTrack() ? currentTrack().src : null,
+      currentPool: currentTrack() ? currentTrack().pool === true : null,
+      currentStopOnEnded: currentTrack() ? currentTrack().stopOnEnded === true : null,
+      playing: !audio.paused && !audio.ended,
+      paused: audio.paused, ended: audio.ended,
+      error: dock.dataset.error === "true",
+      crossOrigin: audio.crossOrigin, analyserConnected: analyserConnected
     };
   };
-  /* Selected Works / Freebies play buttons drive this one player.
-     A clicked track that is in the BGM pool plays in place; any
-     other track is appended as ad-hoc and takes over, with next /
-     ended continuing into the shuffled BGM queue. Starting here
-     pauses the Works library bar (its dock-play listener), and
-     Works starting pauses this dock: one audio site-wide. */
-  window.perivellePlayTrack = function (track) {
+  /* Works (any category) / Selected Works / Freebies play buttons
+     drive this one player — the only player site-wide. A clicked
+     track that is in the BGM pool plays in place; any other track
+     is appended as ad-hoc (pool:false, never joins the pool) and
+     takes over, with next/prev/ended continuing into the shuffled
+     BGM queue. Default click semantics toggle pause when the same
+     src is already playing; Works passes { toggle:false } because
+     its row owns the toggle and adoption of an already-playing
+     track must not pause it, { autoplay:false } to refresh meta
+     under a paused track, { refreshMeta:true } so the dock shows
+     the clicked work's title/producer/category/cover even when the
+     src was already known under other metadata, { forceAdhoc:true }
+     from Works reconcile when a CMS category edit moved the open
+     work out of the BGM pool — the sounding track becomes ad-hoc
+     so the following pool publish preserves it untouched instead
+     of dropping to a queue head. */
+  function isAlertCategory(category) { return /alert/i.test(String(category || "")); }
+  window.perivellePlayTrack = function (track, opts) {
     if (!track || !safeHttps(track.src)) return false;
+    opts = opts || {};
     var src = safeHttps(track.src);
+    var stopOnEnded = track.stopOnEnded === true || isAlertCategory(track.category);
     var idx = tracks.findIndex(function (t) { return t.src === src; });
     if (idx < 0) {
-      tracks.push({ title: String(track.title || "Perivelle audio"), artist: String(track.artist || "Perivelle Studio"), category: String(track.category || "").trim(), src: src, cover: safeHttps(track.cover), pool: false, normalizationGain: 1 });
+      tracks.push({ title: String(track.title || "Perivelle audio"), artist: String(track.artist || "Perivelle Studio"), category: String(track.category || "").trim(), src: src, cover: safeHttps(track.cover), pool: false, stopOnEnded: stopOnEnded, normalizationGain: 1 });
       idx = tracks.length - 1;
+    } else if (opts.refreshMeta) {
+      if (opts.forceAdhoc) tracks[idx].pool = false;
+      tracks[idx].title = String(track.title || tracks[idx].title);
+      tracks[idx].artist = String(track.artist || tracks[idx].artist);
+      tracks[idx].category = String(track.category || "").trim();
+      tracks[idx].cover = safeHttps(track.cover);
+      tracks[idx].stopOnEnded = stopOnEnded && !tracks[idx].pool;
+    } else if (track.category) {
+      if (opts.forceAdhoc) tracks[idx].pool = false;
+      tracks[idx].stopOnEnded = stopOnEnded && !tracks[idx].pool;
     }
     dock.dataset.empty = "false"; pEmpty.hidden = true;
-    if (idx === current && !audio.paused) { audio.pause(); return true; }
-    goTo(idx, true);
+    if (idx === current && !audio.paused && opts.toggle !== false) {
+      playIntent = false; audio.pause(); return true;
+    }
+    goTo(idx, opts.autoplay !== false);
+    return true;
+  };
+  /* CMS deleted the loaded ad-hoc work (Works reconcile): drop it
+     and load the queue head paused, so the dock never keeps
+     describing a deleted file. Pool tracks are never dropped here. */
+  window.perivelleClearAdhocTrack = function (src) {
+    var t = currentTrack();
+    if (!t || t.pool || t.src !== safeHttps(src)) return false;
+    var drop = current;
+    var remap = function (list) {
+      return list.filter(function (i) { return i !== drop; })
+        .map(function (i) { return i > drop ? i - 1 : i; });
+    };
+    tracks.splice(drop, 1);
+    queue = remap(queue); playHistory = remap(playHistory);
+    if (!tracks.length) {
+      current = -1; qpos = -1; hpos = -1; playIntent = false;
+      restoreCors();
+      audio.pause(); audio.removeAttribute("src"); audio.load();
+      dock.dataset.empty = "true"; dock.dataset.error = "false";
+      pTitle.textContent = "No BGM yet";
+      setDockMeta(null); setDockCover(null);
+      pEmpty.textContent = "AUDIO SLOT \u00b7 No BGM uploaded yet";
+      pEmpty.hidden = false;
+      syncPlayer();
+      return true;
+    }
+    qpos = Math.min(Math.max(qpos, 0), queue.length - 1);
+    current = queue.length ? queue[qpos] : 0;
+    playHistory = [current]; hpos = 0;
+    loadTrack(current, false);
     return true;
   };
   window.perivelleOpenAudioPlayer = function () {
@@ -784,13 +999,21 @@
   window.perivellePlayAudio = function () {
     if (!currentTrack()) { window.perivelleAudioAutoplayPending = true; return false; }
     window.perivelleAudioAutoplayPending = false;
-    audio.play().catch(function () { pArtist.textContent = "Tap play to start audio"; syncPlayer(); });
+    playIntent = true;
+    if (audio.error) { restoreCors(); audio.load(); } /* explicit play retries broken file CORS-clean */
+    audio.play().catch(function () {
+      pArtist.textContent = audio.error ? "Audio could not be loaded" : "Tap play to start audio";
+      syncPlayer();
+    });
     return true;
   };
   pPlay.addEventListener("click", function () {
     if (!currentTrack()) return;
-    if (audio.paused) audio.play().catch(function () { pArtist.textContent = "Audio could not be played. Check the file URL."; });
-    else audio.pause();
+    if (audio.paused) {
+      playIntent = true;
+      if (audio.error) { restoreCors(); audio.load(); } /* explicit replay retries a broken file CORS-clean */
+      audio.play().catch(function () { pArtist.textContent = "Audio could not be played. Check the file URL."; });
+    } else { playIntent = false; audio.pause(); }
   });
   pPrev.addEventListener("click", function () { prevTrack(); });
   pNext.addEventListener("click", function () { nextTrack(true); });
@@ -808,7 +1031,18 @@
     syncVolume(); saveVolume();
   });
   audio.addEventListener("play", function () {
+    dock.dataset.error = "false";
     dock.classList.remove("is-hidden"); /* a playing floating player is never left auto-hidden */
+    startLoop(); syncPlayer();
+  });
+  /* analyser attaches on "playing", NOT "play": play fires on the
+     attempt, before the resource is known good — attaching there
+     poisoned the CORS retry for a first-click broken/CORS-blocked
+     file (analyser connected, retry would be silent, so it had to
+     fail honestly instead of playing direct). Playing only fires
+     once data is actually rendering; a CORS-fallback source is
+     then refused by setupAnalyser and keeps playing direct */
+  audio.addEventListener("playing", function () {
     setupAnalyser();
     if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(function () {});
     startLoop(); syncPlayer();
@@ -816,24 +1050,63 @@
   audio.addEventListener("pause", function () { stopLoop(); resetRibbon(); drawBars(); syncPlayer(); });
   audio.addEventListener("emptied", function () { stopLoop(); resetRibbon(); });
   audio.addEventListener("timeupdate", syncPlayer);
-  audio.addEventListener("loadedmetadata", syncPlayer);
-  audio.addEventListener("ended", function () {
-    stopLoop(); resetRibbon();
-    if (!audio.loop && nextTrack(true)) { /* ended: next in the shuffled queue */ }
-    else drawBars();
+  audio.addEventListener("loadedmetadata", function () {
+    /* pool-identity CMS refresh: seek the new file to where the old
+       one was (clamped inside the new duration) */
+    if (pendingSeekSeconds != null && Number.isFinite(audio.duration) && audio.duration > 0) {
+      var pos = Math.min(pendingSeekSeconds, Math.max(0, audio.duration - 0.05));
+      pendingSeekSeconds = null;
+      try { audio.currentTime = pos; } catch (e) { /* seek race */ }
+    }
     syncPlayer();
   });
-  var corsRetried = false;
+  audio.addEventListener("ended", function () {
+    stopLoop(); resetRibbon();
+    var t = currentTrack();
+    if (t && !t.pool && t.stopOnEnded) {
+      /* Sound Alert finished: stop here, replayable, no surprise
+         shuffle into the pool (owner 2026-12-21 16:35 WIB) */
+      playIntent = false; drawBars();
+    } else if (!audio.loop && nextTrack(true)) { /* ended: next in the shuffled queue */ }
+    else { playIntent = false; drawBars(); }
+    syncPlayer();
+  });
   audio.addEventListener("error", function () {
-    if (currentTrack() && audio.crossOrigin === "anonymous" && !corsRetried) {
-      corsRetried = true; ribbonUnavailable = true; resetRibbon();
+    /* One CORS retry per track — but ONLY while the analyser has
+       never attached. Before attachment, dropping crossorigin lets
+       a valid CORS-blocked file play direct (audible; setupAnalyser
+       refuses to attach to it, ribbon stays unavailable for that
+       source). Once MediaElementSource is attached, the same retry
+       would play SILENT through WebAudio while the UI claims
+       playing (CR ronde 1 HIGH), so a CORS-blocked or broken file
+       then fails honestly below with crossorigin left intact, and
+       the next valid track recovers audibly. loadTrack restores
+       crossorigin + resets corsRetriedSrc on every src change, so
+       the retry never poisons later tracks either way. */
+    if (currentTrack() && audio.crossOrigin === "anonymous" &&
+        corsRetriedSrc !== currentTrack().src && !analyserConnected) {
+      corsRetriedSrc = currentTrack().src;
+      ribbonUnavailable = true; resetRibbon();
       var source = audio.src;
       audio.removeAttribute("crossorigin");
       audio.src = source; audio.load();
       pArtist.textContent = "Audio mode · waveform unavailable for this source";
+      /* the reload paused the element: resume if this track was
+         meant to be sounding, otherwise a CORS-blocked but valid
+         file would silently stop instead of playing */
+      if (playIntent) audio.play().catch(function () {
+        if (audio.error) { dock.dataset.error = "true"; pArtist.textContent = "Audio could not be loaded"; }
+        syncPlayer();
+      });
       syncPlayer(); return;
     }
-    if (currentTrack()) pArtist.textContent = "Audio file could not be loaded";
+    /* final failure (broken file, the Collab pattern, or a
+       CORS-blocked file after the analyser attached): honest text
+       in this floating player, dataset.error lets the Works row
+       label itself too — no second bar, no broken icon, and never
+       a silent fake-playing state */
+    dock.dataset.error = "true";
+    if (currentTrack()) pArtist.textContent = "Audio could not be loaded";
     syncPlayer();
   });
   syncVolume(); syncPlayer(); drawBars();

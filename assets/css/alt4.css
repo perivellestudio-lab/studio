@@ -38,7 +38,8 @@
      waveform per baris, entrance stagger, transisi kategori
      fade-slide, hover glyph play + cover zoom di dalam tile tanpa
      layout shift, sidebar kategori A2 compact (sleeve bertumpuk
-     mekar hover/aktif, spine aksen redam), player bar slide-up;
+     mekar hover/aktif, spine aksen redam); no Works player bar
+     (owner 2026-12-21 16:29 WIB), floating player only;
      reduced-motion mematikan semua.
    - Services sticky settle + CTA ribbon signatures retained.
    - prefers-reduced-motion: reveals/wipe/lift all off, content
@@ -368,7 +369,7 @@ html[data-theme="light"] .wlib-cat[data-cat-kind="podcast"]{--acc:#96604c;--acc2
  background:linear-gradient(100deg,color-mix(in srgb,var(--acc) 18%,transparent),transparent 64%),var(--panel2);
  box-shadow:0 10px 24px rgba(0,0,0,.26),inset 3px 0 0 var(--acc)}
 html[data-theme="light"] .wlib-cat[aria-pressed="true"]{box-shadow:0 10px 24px rgba(72,45,96,.18),inset 3px 0 0 var(--acc)}
-.wlib-cat:focus-visible,.wlib-pchip:focus-visible,.wlib-bar-play:focus-visible,.wlib-bar-btn:focus-visible,.wlib-head-play:focus-visible,.wlib-bar-progress:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.wlib-cat:focus-visible,.wlib-pchip:focus-visible,.wlib-head-play:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
 /* stacked sleeve: face + two tilted back layers (::before/::after)
    peeking out; hover/active fans them wider. Transform only. */
 .wlib-cat-tile{position:relative;flex:none;width:36px;height:36px;margin-left:5.5px;color:var(--acc-ink)}
@@ -394,8 +395,9 @@ html[data-theme="light"] .wlib-cat[aria-pressed="true"]{box-shadow:0 10px 24px r
 .wlib-cat[aria-pressed="true"] .wlib-cat-sub{color:var(--wlib-cat-muted)}
 .wlib-cat-count{font-family:var(--serif);font-size:15px;min-width:20px;text-align:right;color:var(--wlib-cat-faint)}
 .wlib-cat[aria-pressed="true"] .wlib-cat-count{color:var(--acc2);font-weight:700}
-/* right: category header + tracklist only (overflow:clip keeps the
-   sticky now-playing bar sticking). v4 glow: a flat linear wash in
+/* right: category header + tracklist only (no Works now-playing
+   bar since owner 2026-12-21 16:29 WIB: playback lives in the
+   floating bottom player). v4 glow: a flat linear wash in
    the category colour fading down into the panel, NOT an aurora
    blob; --wlib-glow is set per category in JS. */
 .wlib-main{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.28);overflow:clip;
@@ -423,7 +425,7 @@ html[data-theme="light"] .wlib-main{box-shadow:0 14px 34px rgba(90,20,110,.14);-
    invisible until JS confirms a successful load (.is-loaded), so
    pending/404/CORS/expired-CDN covers never paint the browser
    broken-image icon over the fox/gradient/initial placeholder.
-   Applies to Works rows/header/bar, Selected Works film,
+   Applies to Works rows/header, Selected Works film,
    Freebies row + collage (all .cover-img); dock uses .p-cover. */
 .cover-img{opacity:0;transition:opacity .18s ease}
 .cover-img.is-loaded{opacity:1}
@@ -493,7 +495,7 @@ tr[data-playable="true"]:hover .wlib-num-hover,tr[data-playable="true"]:focus-vi
 .wlib-cover{width:48px;height:48px;flex:none;border-radius:8px;position:relative;overflow:hidden;background:var(--wlib-ph-bg);
  transition:transform .25s var(--wlib-ease),box-shadow .25s var(--wlib-soft)}
 .wlib-cover-art{position:absolute;inset:0;display:grid;place-items:center;color:var(--wlib-ph-ink);transition:transform .35s var(--wlib-ease)}
-.wlib-cover-art .wlib-fox,.wlib-bar-art .wlib-fox{width:72%;height:72%;display:block}
+.wlib-cover-art .wlib-fox{width:72%;height:72%;display:block}
 .wlib-cover-art::before{content:"";position:absolute;width:52px;height:52px;border-radius:50%;top:-20px;right:-14px;background:radial-gradient(circle,rgba(255,255,255,.4),transparent 68%)}
 .wlib-cover-art::after{content:"";position:absolute;width:36px;height:36px;border-radius:50%;bottom:-16px;left:-10px;background:radial-gradient(circle,rgba(255,255,255,.3),transparent 68%)}
 .wlib-cover-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -525,35 +527,14 @@ tr.active .wlib-wave:hover i.played{background:var(--hot)}
 .wlib-feat{display:inline-block;white-space:nowrap;font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--pink);border:1px solid var(--pink);border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:2px}
 .wlib-table td.wlib-cat-col,.wlib-table td.wlib-prod-col{color:var(--dim);font-size:13.5px;white-space:normal;overflow-wrap:break-word;line-height:1.3}
 .wlib-table td.wlib-dur{text-align:right;padding-right:18px;color:var(--dim);font-variant-numeric:tabular-nums;font-family:var(--mono);font-size:12.5px}
-/* one persistent player bar: shown/hidden only, never recreated */
-.wlib-bar{display:none;z-index:5}
-.wlib-bar[data-mode="bar"]{display:block;position:sticky;bottom:0;min-height:60px;background:var(--panel2);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.18)}
-.wlib-bar.bar-enter{animation:wlibBarUp .38s var(--wlib-ease) both}
-@keyframes wlibBarUp{from{opacity:0;transform:translateY(110%)}to{opacity:1;transform:none}}
-.wlib-bar-inner{position:relative;display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 14px 8px}
-/* seek track: 14px hit area, 4px visual line, click + keyboard slider */
-.wlib-bar-progress{position:absolute;top:-7px;left:0;right:0;height:14px;cursor:pointer}
-.wlib-bar-progress::before{content:"";position:absolute;top:5px;left:0;right:0;height:4px;background:var(--line)}
-.wlib-bar-progress i{position:absolute;top:5px;left:0;display:block;height:4px;width:0;border-radius:2px;background:linear-gradient(90deg,var(--hot),var(--pink));transition:width .25s linear}
-.wlib-bar-progress:hover i{filter:brightness(1.15)}
-.wlib-eq{display:none;gap:3px;align-items:flex-end;height:16px;flex:none}
-.wlib-eq.on{display:flex}
-.wlib-eq i{width:4px;background:var(--hot);border-radius:2px;transform-origin:bottom;animation:wlibEq .62s ease-in-out infinite alternate}
-.wlib-eq i:nth-child(1){height:8px}.wlib-eq i:nth-child(2){height:16px;animation-duration:.46s;animation-delay:.1s}.wlib-eq i:nth-child(3){height:11px;animation-duration:.8s;animation-delay:.22s}.wlib-eq i:nth-child(4){height:15px;animation-duration:.54s;animation-delay:.34s}
+/* Works now-playing bar removed (owner 2026-12-21 16:29 WIB):
+   the floating bottom player is the only player; a broken audio
+   file is labelled on its Works row instead of a second bar.
+   wlibEq keyframes stay: the active row eq uses them. */
 @keyframes wlibEq{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
-.wlib-bar-tile{width:42px;height:42px;flex:none;border-radius:8px;position:relative;overflow:hidden;background:var(--wlib-ph-bg)}
-.wlib-bar-art{position:absolute;inset:0;display:grid;place-items:center;color:var(--wlib-ph-ink)}
-.wlib-bar-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.wlib-bar-play{width:40px;height:40px;flex:none;border-radius:50%;background:var(--hot);color:#fff;border:0;font-size:14px;display:grid;place-items:center;cursor:pointer;transition:transform .18s var(--wlib-ease)}
-.wlib-bar-play:hover{transform:scale(1.08)}
-.wlib-bar-play:active{transform:scale(.93)}
-.wlib-bar-meta{min-width:0;flex:1}
-.wlib-bar-meta strong{display:block;font-size:13.5px;line-height:1.25;white-space:normal;overflow-wrap:break-word}
-.wlib-bar-meta>span{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);flex-wrap:nowrap}
-.wlib-bar-meta>span>span{min-width:0;overflow-wrap:break-word}
-.wlib-bar-time{font-variant-numeric:tabular-nums;font-family:var(--mono);font-size:12.5px;font-weight:700;color:var(--dim);white-space:nowrap}
-.wlib-bar-btn{flex:none;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font:650 12.5px var(--body);min-height:34px;cursor:pointer}
-.wlib-bar-btn:hover{background:var(--panel2)}
+.wlib-error-chip{color:var(--pink);border-color:var(--pink)}
+/* error chip must not wrap the producer line / grow the row */
+.wlib-t-sub:has(.wlib-error-chip)>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wlib-empty{padding:44px 18px;text-align:center;color:var(--dim)}
 .wlib-empty strong{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}
 @media(max-width:760px){
@@ -592,10 +573,6 @@ tr.active .wlib-wave:hover i.played{background:var(--hot)}
  .wlib-wave{order:3;flex-basis:150px;width:150px;margin-left:54px;height:24px}
  .wlib-t-sub{flex-wrap:wrap}
  .wlib-feat{margin:3px 0 0}
- .wlib-bar-inner{padding:10px 10px 8px;gap:8px}
- .wlib-bar-inner .wlib-eq,.wlib-bar-time{display:none!important}
- .wlib-bar-tile{width:38px;height:38px}
- .wlib-bar-btn{padding:6px 9px;font-size:12px}
 }
 @media(max-width:700px){
  .works-intro{display:block;padding:26px 22px}
