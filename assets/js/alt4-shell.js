@@ -24,32 +24,73 @@
     });
   }
   applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
-  var themeTransition = null;
+  /* B fox eclipse (owner 2026-12-22): 680ms colour crossfade in place
+     on the live DOM (html.theme-eclipse) + fox/sun-moon icon morph
+     (CSS, html[data-theme]) + two thin plum eclipse rings expanding
+     from the toggle + a small pulse ring on the button. Deliberately
+     NO clone overlay (would duplicate the fixed floating player,
+     drawer, canvas and scroll state) and NO View Transition snapshot
+     (its top-layer pseudo-elements would bury the rings and freeze
+     the morph; the old 560ms circular reveal is gone). The in-place
+     crossfade is also the fallback for browsers without View
+     Transitions, so there is no separate path and no flash.
+     Reduced-motion: instant commit, no rings, no crossfade class. */
+  var themeFx = null, themeFxTimer = null;
+  function clearThemeFx() {
+    if (themeFxTimer) { clearTimeout(themeFxTimer); themeFxTimer = null; }
+    if (themeFx) { themeFx.remove(); themeFx = null; }
+    document.documentElement.classList.remove("theme-eclipse");
+  }
+  function eclipseRings(origin) {
+    clearThemeFx();
+    var r = origin.getBoundingClientRect();
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    var maxR = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy));
+    var fx = document.createElement("div");
+    fx.className = "theme-eclipse-fx";
+    fx.setAttribute("aria-hidden", "true");
+    var NS = "http://www.w3.org/2000/svg";
+    [0, 140].forEach(function (delay, i) {
+      var ring = document.createElementNS(NS, "svg");
+      ring.setAttribute("class", "theme-eclipse-ring");
+      var c = document.createElementNS(NS, "circle");
+      c.setAttribute("cx", cx); c.setAttribute("cy", cy); c.setAttribute("r", "22");
+      c.setAttribute("fill", "none");
+      c.setAttribute("stroke", i ? "rgba(216,167,200,.85)" : "#b76ba3");
+      c.setAttribute("stroke-width", "2");
+      c.setAttribute("vector-effect", "non-scaling-stroke");
+      c.style.transformOrigin = cx + "px " + cy + "px";
+      ring.appendChild(c); fx.appendChild(ring);
+      if (c.animate) c.animate(
+        [{ transform: "scale(.6)", opacity: .9 },
+         { transform: "scale(" + (maxR / 22 * (i ? 0.72 : 1)) + ")", opacity: 0 }],
+        { duration: 900, easing: "cubic-bezier(.22,.61,.21,1)", delay: delay, fill: "forwards" });
+    });
+    document.body.appendChild(fx);
+    themeFx = fx;
+    var pulse = origin.querySelector(".tt-pulse");
+    if (pulse && pulse.animate) pulse.animate(
+      [{ transform: "scale(1)", opacity: .9 }, { transform: "scale(1.9)", opacity: 0 }],
+      { duration: 620, easing: "ease-out" });
+    /* rings end at 900+140ms; crossfade class ends at 680ms — keep the
+       overlay until both are done, then leave no residue */
+    themeFxTimer = setTimeout(clearThemeFx, 1080);
+  }
   function setTheme(next, origin) {
       if (next === document.documentElement.dataset.theme) return;
       var commit = function () {
         applyTheme(next);
         try { localStorage.setItem("pv_theme", next); } catch (e) {}
       };
-      if (reduced) { commit(); return; }
-      if (document.startViewTransition) {
-        if (themeTransition) themeTransition.skipTransition();
-        var r = origin.getBoundingClientRect();
-        var x = r.left + r.width / 2, y = r.top + r.height / 2;
-        var end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-        themeTransition = document.startViewTransition(commit);
-        themeTransition.ready.then(function () {
-          document.documentElement.animate(
-            { clipPath: ["circle(0px at " + x + "px " + y + "px)", "circle(" + end + "px at " + x + "px " + y + "px)"] },
-            { duration: 560, easing: "cubic-bezier(.2,.8,.2,1)", pseudoElement: "::view-transition-new(root)" }
-          );
-        }).catch(function () {});
-        themeTransition.finished.catch(function () {}).then(function () { themeTransition = null; });
-      } else {
-        document.documentElement.classList.add("theme-fading");
-        commit();
-        setTimeout(function () { document.documentElement.classList.remove("theme-fading"); }, 400);
-      }
+      var reduceNow = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduceNow) { clearThemeFx(); commit(); return; }
+      /* rings first (clears any previous fx/class), then class +
+         forced reflow so the colour transition starts from the old
+         theme's computed colours, then commit */
+      eclipseRings(origin);
+      document.documentElement.classList.add("theme-eclipse");
+      void document.documentElement.offsetWidth;
+      commit();
   }
   $$("[data-theme-btn]").forEach(function (b) {
     b.addEventListener("click", function () {
@@ -507,7 +548,9 @@
   function syncPlayer() {
     var t = currentTrack(), playing = !audio.paused && !audio.ended;
     dock.classList.toggle("is-playing", playing);
-    pPlay.textContent = playing ? "❚❚" : "▶";
+    /* owner 2026-12-22: icon is inline SVG; toggle its state
+       class, never overwrite the button with a text glyph */
+    pPlay.classList.toggle("is-playing", playing);
     pPlay.setAttribute("aria-pressed", String(playing));
     pPlay.setAttribute("aria-label", playing ? "Pause audio" : "Play audio");
     pTime.textContent = fmtTime(audio.currentTime) + " / " + fmtTime(audio.duration);
@@ -532,7 +575,9 @@
     var eff = isMuted || volumeLevel === 0;
     volToggle.setAttribute("aria-label", eff ? "Unmute audio" : "Mute audio");
     volToggle.setAttribute("aria-pressed", String(eff));
-    volToggle.textContent = eff ? "✕" : "♪";
+    /* owner 2026-12-22: speaker/muted SVG pair, class toggle
+       only — the old note/cross glyph rendered broken on device */
+    volToggle.classList.toggle("is-muted", eff);
   }
   function saveVolume() {
     try { localStorage.setItem("pv_audio_volume", JSON.stringify({ volume: volumeLevel, muted: isMuted })); } catch (e) {}

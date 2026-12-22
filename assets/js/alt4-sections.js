@@ -262,9 +262,13 @@
      the NORMALIZED category name and every value below is a static
      literal — no CMS text is ever interpolated into the SVG, the
      data-cat-kind attribute or the descriptor, so escaping is
-     unaffected. Unknown categories (incl. Cover / Bundle) fall
-     back to the generic sparkle, a calm plum accent and the
-     "Custom audio" descriptor. Descriptors are English to match
+     unaffected. Unknown categories fall back to the generic
+     sparkle, a calm plum accent and the "Custom audio"
+     descriptor. The same line icon is reused in the category
+     header (owner 2026-12-22: plain purple music note in the BGM
+     header was ugly) as a small plum tile beside the kicker, so
+     header and sidebar always agree and neither uses a glyph.
+     Descriptors are English to match
      the site (the prototype mixed Indonesian/English). */
   var CAT_ICON_PATHS = {
     grid: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
@@ -274,7 +278,9 @@
     disc: '<circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="2.6"/><path d="M15.8 5.9a7.4 7.4 0 0 1 2.3 3.4"/>',
     moon: '<path d="M19.2 15.4A8.2 8.2 0 1 1 8.6 4.8a6.6 6.6 0 0 0 10.6 10.6z"/><path d="M18.6 3.8v2.6M17.3 5.1h2.6"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.6 11a6.4 6.4 0 0 0 12.8 0"/><path d="M12 17.4V21M8.6 21h6.8"/>',
-    sparkle: '<path d="M11 3.6 12.7 9 18 10.7 12.7 12.4 11 17.8 9.3 12.4 4 10.7 9.3 9z"/><path d="M18.4 15.6v3.2M16.8 17.2h3.2"/>'
+    sparkle: '<path d="M11 3.6 12.7 9 18 10.7 12.7 12.4 11 17.8 9.3 12.4 4 10.7 9.3 9z"/><path d="M18.4 15.6v3.2M16.8 17.2h3.2"/>',
+    cover: '<circle cx="10" cy="14" r="6.5"/><circle cx="10" cy="14" r="1.8"/><path d="M15.2 3.6a9.4 9.4 0 0 1 5.3 5.2"/><path d="M20.8 5v3.8h-3.8"/>',
+    layers: '<path d="M12 3.5 21 8l-9 4.5L3 8z"/><path d="M4.5 12.5 12 16l7.5-3.5"/><path d="M4.5 16.5 12 20l7.5-3.5"/>'
   };
   var CAT_META = {
     all: { icon: "grid", sub: "All studio works" },
@@ -284,6 +290,8 @@
     og: { icon: "disc", sub: "Original songs" },
     lore: { icon: "moon", sub: "Story music" },
     podcast: { icon: "mic", sub: "Intro & bed" },
+    cover: { icon: "cover", sub: "Cover songs" },
+    bundle: { icon: "layers", sub: "Bundled audio" },
     other: { icon: "sparkle", sub: "Custom audio" }
   };
   function catKind(name, isAll) {
@@ -293,10 +301,20 @@
     if (/stinger/.test(n)) return "stinger";
     if (/podcast/.test(n)) return "podcast";
     if (/lore/.test(n)) return "lore";
-    if (/cover|bundle/.test(n)) return "other";
+    if (/bundle/.test(n)) return "bundle";
+    if (/cover/.test(n)) return "cover";
     if (/(^| )og( |$)|original|song/.test(n)) return "og";
     if (/(^| )bgm( |$)|background/.test(n)) return "bgm";
     return "other";
+  }
+  /* header category icon: same static line paths as the sidebar,
+     rendered into #worksHeadIcon on every renderList so it follows
+     the selected category; unknown kinds keep the sparkle fallback */
+  function headIconHtml(kind) {
+    var key = (CAT_META[kind] || CAT_META.other).icon;
+    return '<svg class="wlib-head-icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" ' +
+      'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+      CAT_ICON_PATHS[key] + "</svg>";
   }
   function catTileHtml(c) {
     var key = CAT_META[catKind(c.name, c.id === "")].icon;
@@ -612,6 +630,13 @@
     var feat = inCat[0] || null;
     var title = $("#worksListTitle"), tile = $("#worksHeadTile"), count = $("#worksListCount");
     if (title) title.textContent = activeCat.name || "Works";
+    var headIcon = $("#worksHeadIcon");
+    if (headIcon) {
+      var headKind = catKind(activeCat.name, !lib.cat);
+      headIcon.dataset.catKind = headKind;
+      headIcon.dataset.catIcon = (CAT_META[headKind] || CAT_META.other).icon;
+      headIcon.innerHTML = headIconHtml(headKind);
+    }
     if (tile) {
       tile.style.background = "";
       var art = $("#worksHeadArt");
