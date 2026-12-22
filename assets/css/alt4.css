@@ -331,14 +331,48 @@ html[data-theme="light"] .hero{background:#6e3acc}
 .works-intro{display:flex;align-items:center;justify-content:space-between;gap:32px;padding:clamp(22px,3.5vw,38px);border-radius:24px;position:relative;overflow:hidden;background:linear-gradient(112deg,var(--panel2),var(--panel) 58%,var(--bg2))}
 .works-intro-copy{position:relative;z-index:1;max-width:640px}
 .works-intro h2{margin:2px 0 4px}
-.works-mark{position:relative;z-index:1;flex:0 0 168px;width:168px;height:168px;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);border-radius:50%;background:radial-gradient(circle at 35% 28%,var(--panel2),var(--bg2))}
-.works-mark::before{content:"";position:absolute;inset:13px;border:1px solid var(--line);border-radius:50%}
-.works-mark::after{content:"";position:absolute;inset:-11px;border:1px dashed var(--line);border-radius:50%}
-.works-mark i{display:block;width:5px;border-radius:9px;background:linear-gradient(180deg,var(--pink),var(--lav))}
-.works-mark i:nth-of-type(1){height:24px}.works-mark i:nth-of-type(2){height:48px}
-.works-mark i:nth-of-type(3){height:72px}.works-mark i:nth-of-type(4){height:43px}
-.works-mark i:nth-of-type(5){height:29px}
-.works-mark small{position:absolute;bottom:24px;white-space:nowrap;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--dim)}
+/* Vinyl orbit mark (owner pilih arah C 2026-12-22): 208px stage
+   (old ring mark was 168px) holding a 156px plum disc, a 184px
+   dashed stardust orbit counter-rotating, and 44 waveform bars
+   radiating between disc edge and stage edge. Disc stays dark
+   plum in light mode too (a record reads dark on the pale panel,
+   label/fox contrast holds); orbit + bars use --lav/--pink, which
+   darken in light mode via the theme tokens. Motion is transform
+   (spin) + opacity (bar pulse) only, so the sidebar/tracklist
+   below never shifts; reduced-motion freezes everything. */
+.works-mark{--wv-r:86px;--wv-hs:1;position:relative;z-index:1;flex:0 0 208px;width:208px;height:208px}
+.wv-wave{position:absolute;inset:0}
+.wv-wave i{position:absolute;left:50%;top:50%;width:3px;height:calc(var(--h)*var(--wv-hs));border-radius:3px;
+ background:linear-gradient(180deg,var(--pink),var(--lav));opacity:.8;
+ transform-origin:center bottom;
+ transform:translate(-50%,-100%) rotate(var(--a)) translateY(calc(var(--wv-r)*-1));
+ animation:wvPulse 1.7s ease-in-out infinite alternate;animation-delay:calc(var(--d)*-1)}
+@keyframes wvPulse{from{opacity:.35}to{opacity:.95}}
+.wv-orbit{position:absolute;inset:12px;border:1.5px dashed color-mix(in srgb,var(--lavb) 68%,transparent);
+ border-radius:50%;animation:wvSpin 36s linear infinite reverse;will-change:transform}
+html[data-theme="light"] .wv-orbit{border-color:color-mix(in srgb,var(--vio) 48%,transparent)}
+.wv-orbit i{position:absolute;width:7px;height:7px;border-radius:50%;background:var(--lavb);
+ box-shadow:0 0 10px var(--lav)}
+.wv-orbit i:nth-child(1){top:-4px;left:50%;margin-left:-3.5px}
+.wv-orbit i:nth-child(2){bottom:11%;left:1.5%;background:var(--pink);box-shadow:0 0 10px var(--pink)}
+.wv-orbit i:nth-child(3){bottom:7%;right:5%;background:var(--lav);box-shadow:0 0 10px var(--lav)}
+.wv-disc{position:absolute;inset:26px;border-radius:50%;animation:wvSpin 22s linear infinite;will-change:transform;
+ background:radial-gradient(circle at 50% 50%,transparent 0 33%,rgba(255,255,255,.10) 33.5% 34%,transparent 34.5%),
+  repeating-radial-gradient(circle at 50% 50%,#1d102e 0 3px,#2c1847 3px 5px);
+ box-shadow:0 20px 42px rgba(15,3,32,.5),inset 0 0 0 1px color-mix(in srgb,var(--lav) 38%,transparent)}
+html[data-theme="light"] .wv-disc{background:radial-gradient(circle at 50% 50%,transparent 0 33%,rgba(255,255,255,.22) 33.5% 34%,transparent 34.5%),
+  repeating-radial-gradient(circle at 50% 50%,#2a1544 0 3px,#3c1f5e 3px 5px);
+ box-shadow:0 18px 38px rgba(74,38,110,.38),inset 0 0 0 1px color-mix(in srgb,var(--lav) 45%,transparent)}
+.wv-label{position:absolute;inset:31%;border-radius:50%;display:grid;place-items:center;
+ background:radial-gradient(circle at 35% 30%,#ff9fd2,#c2448f 55%,var(--vio));
+ box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+.wv-label svg{width:56%;height:56%}
+.wv-hole{position:absolute;left:50%;top:50%;width:11px;height:11px;border-radius:50%;
+ background:var(--panel);transform:translate(-50%,-50%);z-index:2}
+@keyframes wvSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){
+ .works-mark *{animation:none!important}
+}
 /* v4 per-category glow colour is a registered custom property so the
    wash cross-fades when the category changes; browsers without
    @property just switch instantly, still correct. */
@@ -686,8 +720,9 @@ tr.active .wlib-wave:hover i.played{background:var(--hot)}
 }
 @media(max-width:700px){
  .works-intro{display:block;padding:26px 22px}
- .works-mark{width:118px;height:118px;flex-basis:118px;margin:24px auto 4px}
- .works-mark small{bottom:13px;font-size:9px}
+ .works-mark{--wv-r:72px;--wv-hs:.75;width:176px;height:176px;flex-basis:176px;margin:22px auto 2px}
+ .wv-orbit{inset:10px}
+ .wv-disc{inset:22px}
 }
 @media(prefers-reduced-motion:reduce){
  .wlib *,.wlib *::before,.wlib *::after{transition:none!important;animation:none!important}
