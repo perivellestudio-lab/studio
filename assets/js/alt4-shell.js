@@ -24,25 +24,27 @@
     });
   }
   applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
-  /* B fox eclipse (owner 2026-12-22): 680ms colour crossfade in place
-     on the live DOM (html.theme-eclipse) + fox/sun-moon icon morph
-     (CSS, html[data-theme]) + two thin plum eclipse rings expanding
-     from the toggle + a small pulse ring on the button. Deliberately
-     NO clone overlay (would duplicate the fixed floating player,
-     drawer, canvas and scroll state) and NO View Transition snapshot
-     (its top-layer pseudo-elements would bury the rings and freeze
-     the morph; the old 560ms circular reveal is gone). The in-place
-     crossfade is also the fallback for browsers without View
-     Transitions, so there is no separate path and no flash.
-     Reduced-motion: instant commit, no rings, no crossfade class. */
-  var themeFx = null, themeFxTimer = null;
+  /* Veil satu layer (owner 2026-12-22, prototype mode A): the theme
+     swaps instantly under ONE translucent overlay in the old theme's
+     --bg (alpha .60, z90) whose opacity fades out in 520ms — the old
+     680ms html.theme-eclipse * crossfade repainted every element per
+     frame and lagged every tab (Works worst). Fox/sun-moon morph
+     (CSS, html[data-theme]), two thin plum eclipse rings (z96, above
+     the veil) and the button pulse are unchanged. No clone overlay,
+     so the floating player/drawer/canvas/scroll state is never
+     duplicated; an open drawer/contact pop (above z90) swaps
+     instantly without tint. Reduced-motion: instant, no veil/rings. */
+  var themeFx = null, themeFxTimer = null, themeVeil = null, themeVeilTimer = null;
   function clearThemeFx() {
     if (themeFxTimer) { clearTimeout(themeFxTimer); themeFxTimer = null; }
     if (themeFx) { themeFx.remove(); themeFx = null; }
-    document.documentElement.classList.remove("theme-eclipse");
+    if (themeVeilTimer) { clearTimeout(themeVeilTimer); themeVeilTimer = null; }
+    if (themeVeil) {
+      if (themeVeil.getAnimations) themeVeil.getAnimations().forEach(function (a) { a.cancel(); });
+      themeVeil.remove(); themeVeil = null;
+    }
   }
   function eclipseRings(origin) {
-    clearThemeFx();
     var r = origin.getBoundingClientRect();
     var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     var maxR = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy));
@@ -72,9 +74,12 @@
     if (pulse && pulse.animate) pulse.animate(
       [{ transform: "scale(1)", opacity: .9 }, { transform: "scale(1.9)", opacity: 0 }],
       { duration: 620, easing: "ease-out" });
-    /* rings end at 900+140ms; crossfade class ends at 680ms — keep the
-       overlay until both are done, then leave no residue */
-    themeFxTimer = setTimeout(clearThemeFx, 1080);
+    /* rings end at 900+140ms; keep the overlay until then, then
+       leave no residue (veil has its own 520ms cleanup) */
+    themeFxTimer = setTimeout(function () {
+      themeFxTimer = null;
+      if (themeFx) { themeFx.remove(); themeFx = null; }
+    }, 1080);
   }
   function setTheme(next, origin) {
       if (next === document.documentElement.dataset.theme) return;
@@ -83,14 +88,34 @@
         try { localStorage.setItem("pv_theme", next); } catch (e) {}
       };
       var reduceNow = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (reduceNow) { clearThemeFx(); commit(); return; }
-      /* rings first (clears any previous fx/class), then class +
-         forced reflow so the colour transition starts from the old
-         theme's computed colours, then commit */
-      eclipseRings(origin);
-      document.documentElement.classList.add("theme-eclipse");
-      void document.documentElement.offsetWidth;
+      /* rapid toggle: previous veil/rings always cleaned first,
+         never stacks, no leaked nodes or timers */
+      clearThemeFx();
+      if (reduceNow) { commit(); return; }
+      /* veil in the OLD theme's --bg (read before the swap), theme
+         commits instantly underneath, only veil opacity animates */
+      var oldBg = "";
+      try { oldBg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(); } catch (e) {}
+      if (!oldBg) oldBg = next === "light" ? "#120b1a" : "#f4e8ff";
+      var veil = document.createElement("div");
+      veil.className = "theme-veil";
+      veil.setAttribute("aria-hidden", "true");
+      veil.style.background = oldBg;
+      veil.style.opacity = "0.6";
+      document.body.appendChild(veil);
+      themeVeil = veil;
       commit();
+      var dropVeil = function () {
+        if (themeVeil === veil) { veil.remove(); themeVeil = null; }
+      };
+      if (veil.animate) {
+        var anim = veil.animate([{ opacity: .6 }, { opacity: 0 }],
+          { duration: 520, easing: "cubic-bezier(.22,.61,.36,1)", fill: "forwards" });
+        anim.onfinish = dropVeil;
+      }
+      /* safety cleanup if WAAPI is missing or onfinish never fires */
+      themeVeilTimer = setTimeout(function () { themeVeilTimer = null; dropVeil(); }, 640);
+      eclipseRings(origin);
   }
   $$("[data-theme-btn]").forEach(function (b) {
     b.addEventListener("click", function () {
