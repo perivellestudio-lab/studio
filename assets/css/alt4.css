@@ -130,16 +130,32 @@ html[data-theme="dark"] .theme-toggle-icon .tt-rays{opacity:0;transform:rotate(-
 html[data-theme="dark"] .theme-toggle-icon .tt-ears{opacity:1;transform:translateY(0) scaleY(1)}
 /* small pulse ring on the button itself (WAAPI in alt4-shell.js) */
 .tt-pulse{position:absolute;inset:-1px;border-radius:50%;border:2px solid var(--pink);opacity:0;pointer-events:none}
-/* Theme switch: veil satu layer (owner 2026-12-22, prototype
-   evidence/theme-veil-prototype-20261222 mode A). The old 680ms
-   html.theme-eclipse * crossfade repainted every visible element
-   each frame (Works median frame 225-233ms headless); now the theme
-   swaps instantly under ONE translucent overlay in the old theme's
-   --bg at alpha .60 and only its opacity fades (520ms, JS WAAPI).
-   z90 sits above topbar/floating player (80) so chrome tints with
-   the page, below the eclipse rings (96) and drawer (120, swaps
-   instantly untinted if open). No clone, so player/drawer/canvas/
-   scroll state is never duplicated; fox morph + rings unchanged. */
+/* Theme switch: View Transitions crossfade (owner picked prototype
+   mode C 2026-12-26, evidence/theme-veil-v2-prototype-20261226 —
+   smoother than the veil). Root snapshot crossfades 380ms; the old
+   680ms html.theme-eclipse * crossfade repainted every element per
+   frame and lagged every tab, and the .60-alpha veil (live
+   2026-12-26, c1c2138) stepped 40% into the new theme on frame
+   one. Toggle and eclipse rings carry view-transition-names with
+   the old snapshot hidden and the new one shown unanimated, so
+   they stay put instead of ghosting through the root crossfade —
+   during the 380ms they are snapshots, not live DOM (fox morph
+   included). Player and drawer ride the root crossfade as frozen
+   snapshots, exactly as the approved prototype; naming them made
+   them pop to the new theme while the page was still dark.
+   Fallback without startViewTransition: full veil B below. */
+::view-transition-old(root),::view-transition-new(root){animation-duration:380ms;animation-timing-function:cubic-bezier(.22,.61,.36,1)}
+.theme-toggle{view-transition-name:pv-toggle}
+.theme-eclipse-fx.pv-rings-named{view-transition-name:pv-rings}
+::view-transition-group(pv-toggle),::view-transition-group(pv-rings){animation:none}
+::view-transition-old(pv-toggle),::view-transition-old(pv-rings){display:none}
+::view-transition-new(pv-toggle),::view-transition-new(pv-rings){animation:none;mix-blend-mode:normal}
+/* Fallback veil B: ONE opaque overlay in the old theme's --bg,
+   opacity 1 -> 0 over 380ms (JS WAAPI), theme swaps instantly
+   underneath. z90 above topbar/floating player (80), below the
+   eclipse rings (96) and drawer (120, swaps instantly untinted
+   if open). No clone, so player/drawer/canvas/scroll state is
+   never duplicated. */
 .theme-veil{position:fixed;inset:0;z-index:90;pointer-events:none;will-change:opacity}
 .theme-eclipse-fx{position:fixed;inset:0;z-index:96;pointer-events:none;overflow:hidden}
 .theme-eclipse-fx svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -149,7 +165,7 @@ html[data-theme="dark"] .theme-toggle-icon .tt-ears{opacity:1;transform:translat
    text buttons only -> #c2185b, white 5.87:1, margin for 11px labels.
    Other --hot accents (headings, icons, borders) untouched. */
 html[data-theme="dark"] .topbar .tb-btn.hot,html[data-theme="dark"] .mmenu .m-btn.hot,html[data-theme="dark"] .btn:not(.o),html[data-theme="dark"] .scard-cta{background:#c2185b;border-color:#c2185b}
-@media(prefers-reduced-motion:reduce){.theme-toggle-icon .tt-disc,.theme-toggle-icon .tt-bite,.theme-toggle-icon .tt-rays,.theme-toggle-icon .tt-ears,.topbar .theme-toggle{transition:none}.theme-veil,.theme-eclipse-fx,.tt-pulse{display:none}}
+@media(prefers-reduced-motion:reduce){.theme-toggle-icon .tt-disc,.theme-toggle-icon .tt-bite,.theme-toggle-icon .tt-rays,.theme-toggle-icon .tt-ears,.topbar .theme-toggle{transition:none}.theme-veil,.theme-eclipse-fx,.tt-pulse{display:none}::view-transition-old(root),::view-transition-new(root){animation-duration:0ms}}
 /* Light navbar redesign (owner screenshot 2026-12-16: dark plum bar
    + grey Studio chip in light mode was ugly). Root cause: the old
    light-unscrolled plum scrim rgba(26,16,36,.78) with a white-16%

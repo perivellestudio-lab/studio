@@ -24,17 +24,22 @@
     });
   }
   applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
-  /* Veil satu layer (owner 2026-12-22, prototype mode A): the theme
-     swaps instantly under ONE translucent overlay in the old theme's
-     --bg (alpha .60, z90) whose opacity fades out in 520ms — the old
-     680ms html.theme-eclipse * crossfade repainted every element per
-     frame and lagged every tab (Works worst). Fox/sun-moon morph
-     (CSS, html[data-theme]), two thin plum eclipse rings (z96, above
-     the veil) and the button pulse are unchanged. No clone overlay,
-     so the floating player/drawer/canvas/scroll state is never
-     duplicated; an open drawer/contact pop (above z90) swaps
-     instantly without tint. Reduced-motion: instant, no veil/rings. */
+  /* View Transitions crossfade (owner picked prototype mode C
+     2026-12-26 over the veil: smoother on his screen). Primary path
+     document.startViewTransition, root snapshot crossfade 380ms
+     (CSS ::view-transition-*(root)); toggle/rings are named
+     snapshots shown unanimated so they do not ghost, player/drawer
+     ride the root crossfade — all snapshots for those 380ms, fox
+     morph included, and clicks are swallowed by the overlay until it
+     ends. Fallback without startViewTransition: full veil B, ONE
+     opaque overlay in the old theme's --bg (z90) fading 1 -> 0 in
+     380ms with the theme swapped instantly underneath; rings stay
+     live above it, an open drawer/contact pop (above z90) swaps
+     instantly without tint. No clone either way, so player/drawer/
+     canvas/scroll state is never duplicated. Reduced-motion:
+     instant swap, no transition, no rings. */
   var themeFx = null, themeFxTimer = null, themeVeil = null, themeVeilTimer = null;
+  var themeVt = null, themePending = null;
   function clearThemeFx() {
     if (themeFxTimer) { clearTimeout(themeFxTimer); themeFxTimer = null; }
     if (themeFx) { themeFx.remove(); themeFx = null; }
@@ -43,13 +48,20 @@
       if (themeVeil.getAnimations) themeVeil.getAnimations().forEach(function (a) { a.cancel(); });
       themeVeil.remove(); themeVeil = null;
     }
+    if (themeVt) {
+      /* rapid toggle: skip the running crossfade; its update
+         callback still commits, themePending already holds the
+         newest target so the final theme stays correct */
+      try { themeVt.skipTransition(); } catch (e) {}
+      themeVt = null;
+    }
   }
-  function eclipseRings(origin) {
+  function eclipseRings(origin, named) {
     var r = origin.getBoundingClientRect();
     var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     var maxR = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy));
     var fx = document.createElement("div");
-    fx.className = "theme-eclipse-fx";
+    fx.className = "theme-eclipse-fx" + (named ? " pv-rings-named" : "");
     fx.setAttribute("aria-hidden", "true");
     var NS = "http://www.w3.org/2000/svg";
     [0, 140].forEach(function (delay, i) {
@@ -75,25 +87,52 @@
       [{ transform: "scale(1)", opacity: .9 }, { transform: "scale(1.9)", opacity: 0 }],
       { duration: 620, easing: "ease-out" });
     /* rings end at 900+140ms; keep the overlay until then, then
-       leave no residue (veil has its own 520ms cleanup) */
+       leave no residue (veil has its own cleanup) */
     themeFxTimer = setTimeout(function () {
       themeFxTimer = null;
       if (themeFx) { themeFx.remove(); themeFx = null; }
     }, 1080);
   }
   function setTheme(next, origin) {
-      if (next === document.documentElement.dataset.theme) return;
+      var current = themePending || document.documentElement.dataset.theme;
+      if (next === current) return;
       var commit = function () {
         applyTheme(next);
         try { localStorage.setItem("pv_theme", next); } catch (e) {}
       };
       var reduceNow = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      /* rapid toggle: previous veil/rings always cleaned first,
-         never stacks, no leaked nodes or timers */
+      /* rapid toggle: previous transition/veil/rings always cleaned
+         first, never stacks, no leaked nodes or timers */
       clearThemeFx();
-      if (reduceNow) { commit(); return; }
-      /* veil in the OLD theme's --bg (read before the swap), theme
-         commits instantly underneath, only veil opacity animates */
+      themePending = next;
+      if (reduceNow) { themePending = null; commit(); return; }
+      if (document.startViewTransition) {
+        /* rings first, named, so they ride the transition as their
+           own snapshot instead of ghosting in the root crossfade */
+        eclipseRings(origin, true);
+        var vt = null;
+        try { vt = document.startViewTransition(commit); } catch (e) { vt = null; }
+        if (vt) {
+          themeVt = vt;
+          var settle = function () {
+            if (themeVt === vt) themeVt = null;
+            if (themePending === next) themePending = null;
+          };
+          /* skipTransition (rapid toggle) rejects ready/finished;
+             swallow every rejection so the console stays clean */
+          if (vt.ready) vt.ready.then(function () {}, function () {});
+          if (vt.updateCallbackDone) vt.updateCallbackDone.then(function () {}, function () {});
+          vt.finished.then(settle, settle);
+          return;
+        }
+        /* startViewTransition threw before committing: drop the
+           named rings and fall through to the veil fallback */
+        clearThemeFx();
+        themePending = next;
+      }
+      /* fallback veil B in the OLD theme's --bg (read before the
+         swap), fully opaque so frame one shows no step into the
+         new theme; only veil opacity animates */
       var oldBg = "";
       try { oldBg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(); } catch (e) {}
       if (!oldBg) oldBg = next === "light" ? "#120b1a" : "#f4e8ff";
@@ -101,25 +140,27 @@
       veil.className = "theme-veil";
       veil.setAttribute("aria-hidden", "true");
       veil.style.background = oldBg;
-      veil.style.opacity = "0.6";
+      veil.style.opacity = "1";
       document.body.appendChild(veil);
       themeVeil = veil;
       commit();
+      themePending = null;
       var dropVeil = function () {
         if (themeVeil === veil) { veil.remove(); themeVeil = null; }
       };
       if (veil.animate) {
-        var anim = veil.animate([{ opacity: .6 }, { opacity: 0 }],
-          { duration: 520, easing: "cubic-bezier(.22,.61,.36,1)", fill: "forwards" });
+        var anim = veil.animate([{ opacity: 1 }, { opacity: 0 }],
+          { duration: 380, easing: "cubic-bezier(.22,.61,.36,1)", fill: "forwards" });
         anim.onfinish = dropVeil;
       }
       /* safety cleanup if WAAPI is missing or onfinish never fires */
-      themeVeilTimer = setTimeout(function () { themeVeilTimer = null; dropVeil(); }, 640);
-      eclipseRings(origin);
+      themeVeilTimer = setTimeout(function () { themeVeilTimer = null; dropVeil(); }, 500);
+      eclipseRings(origin, false);
   }
   $$("[data-theme-btn]").forEach(function (b) {
     b.addEventListener("click", function () {
-      setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", b);
+      var current = themePending || document.documentElement.dataset.theme;
+      setTheme(current === "dark" ? "light" : "dark", b);
     });
   });
 
