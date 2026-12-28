@@ -1,0 +1,109 @@
+/* Perivelle admin — Overview (Gate 4 Stage 3, Concept D).
+   Scoped to .ov3 so no other panel is restyled. Tokens come from
+   admin-tokens.css (Stage 2); no new colours are defined here. */
+.ov3{min-width:0}
+.ov3-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:2px 0 14px}
+.ov3-head h1{margin:0;font-size:1.45rem;letter-spacing:-.02em;line-height:1.15}
+.ov3-head p{margin:4px 0 0;color:var(--text2);font-size:.85rem;overflow-wrap:anywhere}
+.ov3-refresh{flex:none;min-height:40px}
+.ov3-state{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;border:1px solid var(--danger);border-radius:12px;background:var(--surface);color:var(--text);font-size:.88rem}
+.ov3-state[hidden]{display:none}
+.ov3-state button{margin-left:auto}
+.ov3-sumstrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:8px}
+.ov3-sumcell{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;padding:14px 16px;border:0;border-right:1px solid var(--border);background:transparent;color:var(--text);font:inherit;min-width:0;cursor:pointer}
+.ov3-sumcell:last-child{border-right:0}
+.ov3-sumcell:hover{background:var(--hover)}
+.ov3-sumcell:focus-visible,.ov3-link:focus-visible,.ov3-inbox-row:focus-visible,.ov3-health-head:focus-visible,.ov3-health-item:focus-visible,.ov3-qa:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ov3-n{font-size:1.5rem;font-weight:750;line-height:1.15;display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.ov3-l{color:var(--text2);font-weight:600;font-size:.82rem;overflow-wrap:anywhere}
+.ov3-sumcell small{color:var(--text2);font-size:.78rem}
+.ov3-go{margin-top:6px;color:var(--accent);font-weight:650;font-size:.78rem}
+.ov3-dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block;background:var(--accent)}
+.ov3-dot.is-pink{background:var(--pink)}
+.ov3-dot.is-danger{background:var(--danger)}
+.ov3-dot.is-ok{background:var(--ok)}
+.ov3-dot.is-warn{background:var(--warn)}
+.ov3-cap{margin:0 0 16px;font-size:.78rem;color:var(--text2)}
+.ov3-cap.is-capped{color:var(--pink);font-weight:650}
+.ov3-grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(280px,1fr);gap:16px;align-items:start}
+.ov3-stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.ov3-panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;min-width:0}
+.ov3-panel-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:13px 16px;border-bottom:1px solid var(--border)}
+.ov3-panel-h h2{margin:0;font-size:.98rem}
+.ov3-sub{color:var(--text2);font-size:.8rem;overflow-wrap:anywhere}
+.ov3-link{margin-left:auto;border:0;background:none;color:var(--accent);font:inherit;font-weight:650;font-size:.85rem;cursor:pointer;min-height:40px;padding:6px 4px}
+.ov3-link:hover{text-decoration:underline}
+.ov3-panel-b{padding:8px 16px 14px}
+.ov3-empty{padding:18px 16px;color:var(--text2);font-size:.88rem;line-height:1.5}
+.ov3-empty b{color:var(--text);display:block;margin-bottom:3px}
+.ov3-inbox-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;column-gap:12px;width:100%;text-align:left;padding:11px 16px;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);font:inherit;cursor:pointer;min-width:0}
+.ov3-inbox-row:last-child{border-bottom:0}
+.ov3-inbox-row:hover{background:var(--hover)}
+.ov3-inbox-main{min-width:0}
+.ov3-inbox-name{display:block;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov3-inbox-meta{display:block;color:var(--text2);font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.ov3-deadline{text-align:right;white-space:nowrap;font-size:.85rem;font-variant-numeric:tabular-nums}
+.ov3-deadline small{display:block;color:var(--text2);font-size:.75rem;margin-top:1px}
+.ov3-deadline.is-over{color:var(--danger);font-weight:700}
+.ov3-deadline.is-over small{color:var(--danger)}
+.ov3-next{color:var(--accent);font-weight:650;font-size:.82rem;white-space:nowrap}
+.ov3-more{width:100%;text-align:left;border:0;border-top:1px solid var(--border);background:transparent;color:var(--accent);font:inherit;font-weight:650;font-size:.85rem;padding:12px 16px;cursor:pointer;min-height:44px}
+.ov3-more:hover{background:var(--hover)}
+.ov3-statline{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--border);font-size:.88rem;min-width:0}
+.ov3-statline:last-child{border-bottom:0}
+.ov3-statline>span:first-child{color:var(--text2);overflow-wrap:anywhere}
+.ov3-statline .ov3-v{font-weight:650;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;min-width:0}
+.ov3-note{color:var(--text2);font-size:.8rem;line-height:1.55;margin:10px 0 0}
+.ov3-glance-h{margin:16px 0 6px;font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--text2)}
+.ov3-bar-row{display:grid;grid-template-columns:74px minmax(0,1fr) 34px;gap:10px;align-items:center;padding:4px 0;font-size:.82rem}
+.ov3-bar{height:8px;border-radius:4px;background:var(--hover);overflow:hidden}
+.ov3-bar i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.ov3-bar-n{text-align:right;font-variant-numeric:tabular-nums}
+.ov3-avail-status{display:inline-flex;align-items:center;gap:8px}
+.ov3-health-grp{border-bottom:1px solid var(--border)}
+.ov3-health-grp:last-child{border-bottom:0}
+.ov3-health-head{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;color:var(--text);font:inherit;font-weight:600;font-size:.88rem;padding:11px 16px;cursor:pointer;min-height:44px;min-width:0}
+.ov3-health-head:hover{background:var(--hover)}
+.ov3-health-head .ov3-health-label{flex:1;min-width:0;overflow-wrap:anywhere}
+.ov3-tag{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:6px;padding:1px 7px;font-size:.74rem;font-weight:650;color:var(--text2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ov3-tag.is-warn{color:var(--warn);border-color:var(--warn)}
+.ov3-tag.is-ok{color:var(--ok);border-color:var(--ok)}
+.ov3-chev{color:var(--text2);flex:none;transition:transform .15s ease}
+.ov3-health-grp.is-open .ov3-chev{transform:rotate(180deg)}
+.ov3-health-items{display:none;padding:0 16px 10px 34px}
+.ov3-health-grp.is-open .ov3-health-items{display:block}
+.ov3-health-item{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;border:0;background:transparent;color:var(--text2);font:inherit;font-size:.85rem;padding:7px 0;cursor:pointer;min-height:40px;min-width:0}
+.ov3-health-item span:first-child{overflow-wrap:anywhere;min-width:0}
+.ov3-health-item:hover{color:var(--text)}
+.ov3-health-fix{color:var(--accent);font-weight:650;flex:none}
+.ov3-health-more{color:var(--text2);font-size:.82rem;padding:6px 0}
+.ov3-allok{display:flex;gap:10px;align-items:flex-start;padding:14px 16px;font-size:.88rem}
+.ov3-allok small{display:block;color:var(--text2);margin-top:2px;line-height:1.45}
+.ov3-qa-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:8px}
+.ov3-qa{display:flex;align-items:center;text-align:left;border:1px solid var(--border);border-radius:10px;padding:11px 12px;font:inherit;font-weight:650;font-size:.88rem;background:var(--bg);color:var(--text);cursor:pointer;min-height:52px;min-width:0}
+.ov3-qa:hover{border-color:var(--accent);color:var(--accent)}
+.ov3-qa small{display:block;color:var(--text2);font-weight:450;font-size:.78rem;margin-top:2px;overflow-wrap:anywhere}
+.ov3-pager{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 2px 2px;color:var(--text2);font-size:.85rem}
+.ov3-pager .ov3-pager-sp{flex:1}
+.ov3-pager button{min-height:40px}
+.ov3-pager button:disabled{opacity:.45;cursor:default}
+@media(max-width:1100px){.ov3-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){
+  .ov3-sumstrip{grid-template-columns:1fr 1fr}
+  .ov3-sumcell:nth-child(2){border-right:0}
+  .ov3-sumcell:nth-child(-n+2){border-bottom:1px solid var(--border)}
+  .ov3-qa-grid{grid-template-columns:1fr}
+  /* Priority inbox: two lines — name/deadline, then meta/next action. */
+  .ov3-inbox-row{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"dot name dl" "dot meta act";row-gap:3px;padding:10px 14px;min-height:64px}
+  .ov3-inbox-row>.ov3-dot{grid-area:dot}
+  .ov3-inbox-main{display:contents}
+  .ov3-inbox-name{grid-area:name;font-size:.92rem;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+  .ov3-inbox-meta{grid-area:meta;white-space:normal;line-height:1.35;overflow:visible;text-overflow:clip}
+  .ov3-deadline{grid-area:dl;font-size:.82rem}
+  .ov3-deadline small{display:inline;margin-left:5px}
+  .ov3-next{grid-area:act;justify-self:end;text-align:right;white-space:normal}
+  .ov3-health-items{padding-left:16px}
+  .ov3-bar-row{grid-template-columns:64px minmax(0,1fr) 30px}
+}
+@media(max-width:360px){.ov3-head{gap:10px}.ov3-refresh{padding-left:10px;padding-right:10px}}
+@media(prefers-reduced-motion:reduce){.ov3-chev{transition:none}}
