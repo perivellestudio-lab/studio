@@ -1,0 +1,70 @@
+/* Perivelle admin — Concept D design tokens (Stage 2, single source).
+   Loaded before admin-inline.css. Existing variable names are kept as
+   aliases so panel rules written against them keep working unchanged;
+   new shell code uses the Concept D names. Theme switch stays the
+   existing html[data-theme] + pv_admin_theme mechanism. */
+:root{
+  color-scheme:dark;
+  /* Concept D palette (dark) */
+  --bg:#101116;
+  --sidebar:#15161d;
+  --surface:#1b1c24;
+  --elev:#23252f;
+  --border:#2e303c;
+  --bstrong:#74778a;
+  --text:#f4f4f6;
+  --text2:#a6a8b5;
+  --ph:#8e909e;
+  --accent:#b8a1f7;
+  --onaccent:#17121f;
+  --accent-soft:#2a2438;
+  --pink:#f49ac1;
+  --ok:#7bd88f;
+  --warn:#f2c14e;
+  --danger:#ff8a8a;
+  --info:#8ac6ff;
+  --hover:#20212b;
+  --input:#14151b;
+  --shadow:0 12px 32px rgb(0 0 0/.5);
+  /* Aliases for existing panel CSS */
+  --card:var(--elev);
+  --surface2:var(--elev);
+  --line:var(--border);
+  --ink:var(--text);
+  --muted:var(--text2);
+  --accent-ink:var(--onaccent);
+  --blue:var(--info);
+  /* Layout / radius scale (moderated from the old 11/18/22px) */
+  --admin-content:1920px;
+  --admin-gutter:clamp(14px,1.5vw,28px);
+  --admin-gap:16px;
+  --admin-radius-sm:8px;
+  --admin-radius-card:12px;
+  --admin-radius-panel:14px;
+  --sidebar-w:224px;
+  --sidebar-rail-w:60px;
+  --topbar-h:53px;
+}
+html[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f7f8fa;
+  --sidebar:#f1f2f6;
+  --surface:#ffffff;
+  --elev:#ffffff;
+  --border:#e3e4ea;
+  --bstrong:#8b8e9c;
+  --text:#20212a;
+  --text2:#5d606e;
+  --ph:#6e7182;
+  --accent:#7655c5;
+  --onaccent:#ffffff;
+  --accent-soft:#efeafd;
+  --pink:#b03a6b;
+  --ok:#1e7a34;
+  --warn:#8a5a00;
+  --danger:#b3261e;
+  --info:#175cab;
+  --hover:#f0f1f5;
+  --input:#ffffff;
+  --shadow:0 12px 32px rgb(32 33 42/.14);
+}
