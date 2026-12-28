@@ -91,10 +91,10 @@
   /* load() calls showPage() after data arrives, with no hashchange;
      re-narrow aria-selected once the dashboard reports loaded. */
   document.addEventListener("admin-dashboard-loaded", function () { syncSoon(); });
-  /* In-page jumps (Today quick actions, site subnav, Ctrl K results,
-     overview cards) can switch panels without a sidebar click. */
+  /* In-page jumps (Overview actions, site subnav, Ctrl K results)
+     can switch panels without a sidebar click. */
   document.addEventListener("click", function (e) {
-    if (e.target.closest("[data-today-go],[data-site-go],[data-ov-filter],#overviewStatusCard,#cmdResults")) {
+    if (e.target.closest("[data-site-go],[data-ov-filter],[data-ov-viewall],[data-ov-order],[data-ov-action],[data-ov-health],#overviewStatusCard,#cmdResults")) {
       setTimeout(function () { syncShell(); }, 60);
     }
   });
@@ -157,17 +157,25 @@
   var more = document.getElementById("bottomMore");
   if (more && burger) more.addEventListener("click", function () { burger.click(); syncSoonBurger(); });
 
-  /* Availability chip mirrors the status panel's own preview text and
-     jumps to Availability. It reads no API and writes no settings. */
+  /* Availability chip reads the one saved source
+     (settings.commission_status, same as Overview) and jumps to
+     Availability. It never mirrors the unsaved form preview, reads
+     no API and writes no settings. */
   var chip = document.getElementById("availChip");
   var chipText = document.getElementById("availChipText");
   var pvAvailability = document.getElementById("pvAvailability");
   function syncAvail() {
-    if (!chip || !pvAvailability) return;
-    var value = pvAvailability.textContent.trim();
-    if (value && chipText && chipText.textContent !== value) chipText.textContent = value;
+    if (!chip) return;
+    var value = "Availability";
+    try {
+      if (typeof ovLoadedAt !== "undefined" && ovLoadedAt) {
+        value = (settings.commission_status || {}).status || "Open";
+      }
+    } catch (e) { /* inline data not ready yet; keep the neutral label */ }
+    if (chipText && chipText.textContent !== value) chipText.textContent = value;
     if (chip.dataset.avail !== value) chip.dataset.avail = value;
   }
+  document.addEventListener("admin-dashboard-loaded", syncAvail);
   if (chip) {
     chip.addEventListener("click", function () {
       var target = document.querySelector('#sidebar [data-shell-route="availability"]');
