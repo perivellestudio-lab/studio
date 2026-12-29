@@ -26,21 +26,98 @@
   };
   const view = { worksMode: "grid", status: "all", category: "all", producer: "all", featuredOnly: false, sort: "order" };
   try { if (localStorage.getItem("pv_admin_works_view") === "list") view.worksMode = "list"; } catch {}
+  // R-08/R-09/R-10 (Stage 5 correction): upload pending state, save lock
+  // and related-draft preservation. All state is in-memory only; no new
+  // endpoint, payload, storage policy or autosave is introduced.
   let cmsSaving = false;
-  // R5-01: while a write is in flight the drawer must not close or switch
-  // records (same rule as Commissions Stage 4 requestCloseCommDrawer), so a
-  // failed save keeps the drawer + draft + inline error. Internal
-  // closeEditor() after a successful write is not guarded.
-  function setCmsSaving(on) {
-    cmsSaving = on;
-    ["#cmsCancelEdit", "#cmsCancelEditBottom"].forEach(sel => {
-      const btn = $(sel);
-      if (btn) btn.disabled = on;
+  let cmsSavingDepth = 0;
+  const lockedControls = new Map(); // node -> disabled state before lock
+  let editorSession = 0; // increments on every open/close: stale uploads die
+  const pendingUploads = new Map(); // session|scope|field -> upload entry
+  let uploadSeq = 0;
+  const uploadedUnsaved = new Map(); // session|field -> uploaded URL
+  const savedUploads = new Map(); // record identity|field -> saved URL
+  const relatedDrafts = new Map(); // draft key -> unsaved related draft
+  let staleAfterWrite = false;
+  let lastLoadError = "";
+  let loadPromise = null;
+  let loadEpoch = 0; // writeEpoch captured when the in-flight GET started
+  let writeEpoch = 0; // bumped by every post-write refresh request
+  let queuedLoad = null; // GET queued behind a pre-write GET (F-1)
+  let queuedLoadOptions = null;
+
+  function editorIdentity(resource = state.resource, record = state.editing, payload = null) {
+    const def = byId(resource);
+    const source = record || payload || {};
+    const parts = def.keys.map(key => source[key]);
+    return parts.every(value => value !== undefined && value !== null && value !== "")
+      ? resource + ":" + parts.join("/")
+      : resource + ":new:" + editorSession;
+  }
+  function pendingForCurrentEditor() {
+    return [...pendingUploads.values()].filter(entry => entry.session === editorSession && entry.count > 0);
+  }
+  function uploadedForCurrentEditor() {
+    return [...uploadedUnsaved.keys()].filter(key => key.startsWith(editorSession + "|"));
+  }
+  function syncCmsFlags() {
+    window.__pvCmsSaving = cmsSaving;
+    window.__pvCmsUploadPending = pendingForCurrentEditor().length > 0;
+    window.__pvCmsRelatedDraft = Boolean(
+      document.body.classList.contains("cms-editor-open") && draftsForCurrentParent().length);
+  }
+  function applyUploadSaveLock() {
+    const saveButton = $("#cmsSaveRecord");
+    if (!saveButton) return;
+    const pending = pendingForCurrentEditor().length > 0;
+    saveButton.disabled = cmsSaving || pending;
+    saveButton.title = pending ? "Wait for the upload to finish before saving." : "";
+    syncCmsFlags();
+  }
+  // R-09: lock every relevant editable control while a write is in flight.
+  // The payload is always taken before this lock (serialize skips disabled
+  // nodes), and each control's original disabled state is restored exactly.
+  function applySaveLock() {
+    if (!cmsSaving) return;
+    $$("#cmsEditor button, #cmsEditor input, #cmsEditor select, #cmsEditor textarea, "
+      + "#cmsRecords button, #cmsStage5Tools button, #cmsStage5Tools select, #cmsStage5Tools input, "
+      + "#cmsResourceNav button, #cmsAddRecord, #cmsRefresh, #cmsSearch").forEach(node => {
+      if (!lockedControls.has(node)) lockedControls.set(node, node.disabled);
+      node.disabled = true;
     });
+    $$("[data-works-dropzone], .cms-upload-field").forEach(node => {
+      node.setAttribute("aria-disabled", "true");
+      node.classList.add("is-locked");
+    });
+    syncCmsFlags();
+  }
+  function setCmsSaving(on) {
+    if (on) {
+      cmsSavingDepth += 1;
+      cmsSaving = true;
+      applySaveLock();
+      return;
+    }
+    cmsSavingDepth = Math.max(0, cmsSavingDepth - 1);
+    if (cmsSavingDepth > 0) return;
+    cmsSaving = false;
+    lockedControls.forEach((wasDisabled, node) => { node.disabled = wasDisabled; });
+    lockedControls.clear();
+    $$("[data-works-dropzone], .cms-upload-field").forEach(node => {
+      node.removeAttribute("aria-disabled");
+      node.classList.remove("is-locked");
+    });
+    applyUploadSaveLock();
+    syncCmsFlags();
   }
   function blockedWhileSaving() {
     if (!cmsSaving) return false;
     setNotice("Wait for the current action to finish.", "error");
+    return true;
+  }
+  function blockedWhileUploading() {
+    if (!pendingForCurrentEditor().length) return false;
+    setNotice("Wait for the upload to finish before saving. The uploaded file is not saved yet.", "error");
     return true;
   }
   const definitions = [
@@ -286,8 +363,8 @@
         </div></details>
         <div class="cms-works-dropzone" data-works-dropzone><strong>Drop MP3 or cover image here</strong><small>MP3 preview max 15 MB · Cover max 10 MB</small></div>
       </div>
-      <label class="cms-works-url"><span>MP3 preview URL</span><input type="url" data-cms-field="audio_url" value="${escapeHtml(audioVal)}" placeholder="https://…"><small class="cms-field-hint" data-upload-status="audio_url">MP3 only · max 15 MB</small></label>
-      <label class="cms-works-url"><span>Cover image URL</span><input type="url" data-cms-field="cover_image_url" value="${escapeHtml(coverVal)}" placeholder="https://…"><small class="cms-field-hint" data-upload-status="cover_image_url">JPG, PNG, WebP or AVIF · max 10 MB</small></label>
+      <label class="cms-works-url"><span>MP3 preview URL</span><input type="url" data-cms-field="audio_url" value="${escapeHtml(audioVal)}" placeholder="https://…"><small class="cms-field-hint cms-upload-status" role="status" aria-live="polite" data-upload-state="idle" data-upload-status="audio_url">MP3 only · max 15 MB</small></label>
+      <label class="cms-works-url"><span>Cover image URL</span><input type="url" data-cms-field="cover_image_url" value="${escapeHtml(coverVal)}" placeholder="https://…"><small class="cms-field-hint cms-upload-status" role="status" aria-live="polite" data-upload-state="idle" data-upload-status="cover_image_url">JPG, PNG, WebP or AVIF · max 10 MB</small></label>
     </div>`;
     html += ["visibility", "is_featured"].map(key => render(byKey(key))).join("");
     html += `<details class="cms-advanced cms-legacy"><summary>Legacy — old video link (read-only)</summary><div class="cms-legacy-body">`
@@ -363,18 +440,42 @@
     window.__pvCmsDirty = dirty;
     $("#cmsEditor")?.classList.toggle("is-dirty", dirty);
     const unsaved = $("#cmsUnsaved");
-    if (unsaved) unsaved.hidden = !dirty;
+    if (unsaved) {
+      unsaved.hidden = !dirty;
+      const label = pendingForCurrentEditor().length ? "Uploading…"
+        : uploadedForCurrentEditor().length ? "Uploaded — not saved"
+        : draftsForCurrentParent().length ? "Unsaved related draft" : "Unsaved changes";
+      const textNode = [...unsaved.childNodes].find(node => node.nodeType === 3);
+      if (textNode) textNode.textContent = label;
+      else unsaved.appendChild(document.createTextNode(label));
+    }
+    syncCmsFlags();
     if (changed || force) window.dispatchEvent(new CustomEvent("admin-cms-dirty", { detail: { dirty } }));
   }
   function refreshDirty() {
     const mainDirty = editorBaseline !== null && editorFingerprint() !== editorBaseline;
-    setDirty(mainDirty || relatedDirty);
+    relatedDirty = draftsForCurrentParent().length > 0;
+    setDirty(mainDirty || relatedDirty
+      || pendingForCurrentEditor().length > 0 || uploadedForCurrentEditor().length > 0);
   }
   function resetDirtyBaseline() {
     editorBaseline = editorFingerprint();
-    setDirty(false, true);
+    refreshDirty();
+    window.dispatchEvent(new CustomEvent("admin-cms-dirty", { detail: { dirty: editorDirty } }));
   }
+  // R-08/R-10 leave guard: a related draft is never auto-discarded (inline
+  // banner: save / discard / back to editing); an in-flight upload warns
+  // that its result will not be applied to another record.
   function confirmLeaveIfDirty() {
+    captureRelatedDrafts();
+    if (draftsForCurrentParent().length) {
+      showRelatedGuard("Unsaved related draft — save it, discard it, or go back to editing before leaving this record.");
+      return false;
+    }
+    if (pendingForCurrentEditor().length) {
+      return window.confirm("An upload is still in progress for this record. Leave now? "
+        + "The upload result will not be applied to another record. Stay to wait for it, then save.");
+    }
     if (!editorDirty) return true;
     return window.confirm("You have unsaved changes in this record. Leave without saving?");
   }
@@ -409,6 +510,24 @@
     node.classList.toggle("is-visible", Boolean(message));
   }
 
+  // R-09: after a successful write whose refresh (GET) failed, the list
+  // on screen may be stale. Say so in place and offer a GET-only retry;
+  // the write itself is never repeated from here.
+  function staleBannerHtml() {
+    return '<div class="cms-stale-banner" id="cmsStaleBanner" role="alert">'
+      + "<strong>Saved — this list may be stale.</strong> "
+      + "<span>The latest data could not be loaded"
+      + (lastLoadError ? " (" + escapeHtml(lastLoadError) + ")" : "")
+      + ". Retry refresh only — do not save again.</span>"
+      + '<button class="btn alt" type="button" data-cms-retry>Retry refresh</button></div>';
+  }
+  function renderStaleBanner() {
+    $("#cmsStaleBanner")?.remove();
+    if (!staleAfterWrite) return;
+    const list = $("#cmsRecords");
+    if (list) list.insertAdjacentHTML("afterbegin", staleBannerHtml());
+  }
+
   function returnEditorToHost() {
     const editor = $("#cmsEditor");
     const host = $("#cmsEditorHost");
@@ -435,12 +554,18 @@
   }
 
   function closeEditor() {
+    captureRelatedDrafts(); // R-10: drafts survive in memory, never auto-discarded
     const editor = $("#cmsEditor");
     if (editor) editor.classList.add("hidden");
     document.body.classList.remove("cms-editor-open");
     setEditorError("");
     editorBaseline = null;
     relatedDirty = false;
+    // R-08: closing invalidates this session's uploads and uploaded-but-
+    // unsaved markers, so a late result can never land on another record.
+    [...uploadedUnsaved.keys()].filter(key => key.startsWith(editorSession + "|"))
+      .forEach(key => uploadedUnsaved.delete(key));
+    editorSession += 1;
     setDirty(false, true);
     state.editing = null;
     state.editorTarget = null;
@@ -448,34 +573,86 @@
     if (related) related.innerHTML = "";
     returnEditorToHost();
     placeEditorUnderTarget();
+    syncCmsFlags();
   }
 
-  async function loadData(options = {}) {
-    if (state.loading) return false;
+  function startLoad(options, epoch) {
     state.loading = true;
+    loadEpoch = epoch;
     returnEditorToHost();
     if (!options.keepList) {
       $("#cmsRecords").innerHTML = '<div class="cms-empty" role="status">Loading records…</div>';
     }
-    try {
-      const result = await api("all");
-      state.data = result.data || {};
-      state.loaded = true;
-      window.__pvCmsData = state.data;
-      document.dispatchEvent(new Event("admin-cms-loaded"));
-      renderRecords();
-      if (!options.quiet) setNotice("Records are up to date.", "success");
-      return true;
-    } catch (error) {
-      if (!options.keepList) {
-        $("#cmsRecords").innerHTML = '<div class="cms-empty cms-empty-error" role="alert"><strong>Could not load these records.</strong><p>'
-          + escapeHtml(error.message) + '</p><button class="btn" type="button" data-cms-retry>Retry refresh</button></div>';
+    loadPromise = (async () => {
+      try {
+        const result = await api("all");
+        state.data = result.data || {};
+        state.loaded = true;
+        // F-1: a GET that started before a write must not clear the stale
+        // flag or claim the list is up to date; the queued post-write GET
+        // (or the stale banner) decides that.
+        if (epoch === writeEpoch) staleAfterWrite = false;
+        lastLoadError = "";
+        window.__pvCmsData = state.data;
+        document.dispatchEvent(new Event("admin-cms-loaded"));
+        renderRecords();
+        if (options.preserveRelatedEditor && document.body.classList.contains("cms-editor-open")) {
+          renderRelated(); // R-10: restore related drafts after a refresh
+          refreshDirty();
+        }
+        if (!options.quiet && epoch === writeEpoch) setNotice("Records are up to date.", "success");
+        return true;
+      } catch (error) {
+        lastLoadError = error.message;
+        if (!options.keepList && !staleAfterWrite) {
+          $("#cmsRecords").innerHTML = '<div class="cms-empty cms-empty-error" role="alert"><strong>Could not load these records.</strong><p>'
+            + escapeHtml(error.message) + '</p><button class="btn" type="button" data-cms-retry>Retry refresh</button></div>';
+        } else {
+          renderStaleBanner();
+        }
+        if (!options.quiet) setNotice(error.message, "error");
+        return false;
+      } finally {
+        state.loading = false;
+        loadPromise = null;
+        if (cmsSaving) applySaveLock();
       }
-      if (!options.quiet) setNotice(error.message, "error");
-      return false;
-    } finally {
-      state.loading = false;
+    })();
+    return loadPromise;
+  }
+
+  function loadData(options = {}) {
+    // F-1: a post-write refresh must be a GET that starts after the write.
+    // Sharing an in-flight GET that began before the write would present
+    // pre-write data as fresh (false-fresh, no stale banner), so queue a
+    // new GET behind it instead. Concurrent post-write callers share the
+    // queued GET, which starts after all of their writes.
+    if (options.afterWrite) {
+      writeEpoch += 1;
+      staleAfterWrite = true;
     }
+    const needsFresh = options.afterWrite || staleAfterWrite;
+    if (queuedLoad) {
+      queuedLoadOptions = {
+        ...queuedLoadOptions,
+        keepList: queuedLoadOptions.keepList || options.keepList,
+        preserveRelatedEditor: queuedLoadOptions.preserveRelatedEditor || options.preserveRelatedEditor,
+        quiet: queuedLoadOptions.quiet && options.quiet
+      };
+      return queuedLoad;
+    }
+    if (loadPromise) {
+      if (!needsFresh || loadEpoch === writeEpoch) return loadPromise;
+      queuedLoadOptions = { ...options };
+      queuedLoad = loadPromise.then(() => {
+        const queuedOptions = queuedLoadOptions;
+        queuedLoad = null;
+        queuedLoadOptions = null;
+        return startLoad(queuedOptions, writeEpoch);
+      });
+      return queuedLoad;
+    }
+    return startLoad(options, writeEpoch);
   }
 
   function activeDefinition() { return byId(state.resource); }
@@ -898,7 +1075,10 @@
             + '<div class="cms-empty-action"><button class="btn alt" type="button" data-s5-clear>Clear search &amp; filters</button></div>'
           : emptyStateHtml()) + "</div>";
     $("#cmsAddRecord").textContent = "＋ Add " + def.noun;
+    renderStaleBanner();
     placeEditorUnderTarget();
+    if (cmsSaving) applySaveLock();
+    syncCmsFlags();
   }
 
   function currentRelationOptions(field) {
@@ -959,13 +1139,13 @@
       return `<div class="cms-field cms-upload-field${wide}"><label for="${id}">${escapeHtml(field.label)}</label>
         <input id="${id}" type="url" data-cms-field="${field.key}" value="${escapeHtml(val)}" placeholder="https://…">
         <label class="cms-upload-trigger">Upload image <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" data-cms-upload="${field.key}" data-upload-category="${field.uploadCategory}"></label>
-        <small class="cms-field-hint" data-upload-status="${field.key}">JPG, PNG, WebP or AVIF · max 10 MB</small>${hint}</div>`;
+        <small class="cms-field-hint cms-upload-status" role="status" aria-live="polite" data-upload-state="idle" data-upload-status="${field.key}">JPG, PNG, WebP or AVIF · max 10 MB</small>${hint}</div>`;
     }
     if (field.type === "audio") {
       return `<div class="cms-field cms-upload-field${wide}"><label for="${id}">${escapeHtml(field.label)}</label>
         <input id="${id}" type="url" data-cms-field="${field.key}" value="${escapeHtml(val)}" placeholder="https://…">
         <label class="cms-upload-trigger">Upload MP3 preview <input type="file" accept=".mp3,audio/mpeg" data-cms-upload="${field.key}" data-upload-kind="audio"></label>
-        <small class="cms-field-hint" data-upload-status="${field.key}">MP3 only · max 15 MB</small>${hint}</div>`;
+        <small class="cms-field-hint cms-upload-status" role="status" aria-live="polite" data-upload-state="idle" data-upload-status="${field.key}">MP3 only · max 15 MB</small>${hint}</div>`;
     }
     const inputType = field.type === "number" ? "number" : field.type === "url" ? "url" : field.type === "date" ? "date" : "text";
     const extras = field.type === "number" ? `step="${field.integer ? "1" : "0.01"}" min="0"` : "";
@@ -1396,10 +1576,219 @@
     return (state.data.producers || []).find(row => row.producer_id === id)?.display_name || id;
   }
 
-  function renderRelated() {
+
+  // --- R-10: related drafts (Package / Add-on / Producer Credit) ---
+  // A draft lives in memory keyed by parent + related record. It is
+  // captured on every edit and restored after re-renders, refreshes,
+  // switching related forms or editing another credit. It is only ever
+  // saved or discarded by an explicit button — never auto-saved,
+  // auto-discarded or published.
+  function currentParent() {
+    if (!state.editing) return null;
+    if (state.resource === "works") return { resource: "works", key: state.editing.work_id };
+    if (state.resource === "services") return { resource: "services", key: state.editing.service_id };
+    return null;
+  }
+  function draftsForParent(parentResource, parentKey) {
+    return [...relatedDrafts.values()].filter(draft =>
+      draft.parentResource === parentResource && String(draft.parentKey) === String(parentKey));
+  }
+  function draftsForCurrentParent() {
+    const parent = currentParent();
+    return parent ? draftsForParent(parent.resource, parent.key) : [];
+  }
+  function formDraftKey(parent, resource, keyValue) {
+    return parent.resource + ":" + parent.key + "|" + resource + "|" + (keyValue === null ? "new" : keyValue);
+  }
+  function creditDraftKey(parent, producerId) {
+    return parent.resource + ":" + parent.key + "|credit|" + producerId;
+  }
+  function baselineFieldValue(field, record) {
+    const val = record?.[field.key] === undefined
+      ? (field.default ?? (field.type === "json" ? "{}" : "")) : record[field.key];
+    if (field.type === "boolean") return val === true;
+    if (field.type === "json") return typeof val === "string" ? val : JSON.stringify(val, null, 2);
+    if (field.type === "tags") return Array.isArray(val) ? val.join("\n") : String(val ?? "");
+    if (field.type === "date") return String(val || "").slice(0, 10);
+    return String(val ?? "");
+  }
+  function formBaseline(resource, keyValue) {
+    const def = byId(resource);
+    const parent = currentParent();
+    const record = keyValue === null
+      ? { service_id: parent?.key }
+      : (state.data[resource] || []).find(row => String(row[def.keys[0]]) === String(keyValue));
+    const values = {};
+    def.fields.forEach(field => { values[field.key] = baselineFieldValue(field, record); });
+    return values;
+  }
+  function captureRelatedDrafts(except = new Set()) {
+    const parent = currentParent();
+    const host = $("#cmsRelated");
+    if (!parent || !host) return;
+    const form = $("[data-related-form]", host);
+    // Only capture when the DOM form is the form relatedForm points at;
+    // during a switch the old form is still in the DOM and must not be
+    // misread as a draft of the newly opened related record.
+    if (form && relatedForm && form.dataset.relatedForm === relatedForm.resource
+      && form.dataset.relatedFormKey === String(relatedForm.keyValue ?? "new")) {
+      const key = formDraftKey(parent, relatedForm.resource, relatedForm.keyValue);
+      if (!except.has(key)) {
+        const values = {};
+        $$("[data-cms-field]", form).forEach(node => {
+          values[node.dataset.cmsField] = node.type === "checkbox" ? node.checked : node.value;
+        });
+        const baseline = formBaseline(relatedForm.resource, relatedForm.keyValue);
+        if (JSON.stringify(values) === JSON.stringify(baseline)) relatedDrafts.delete(key);
+        else {
+          const def = byId(relatedForm.resource);
+          const record = relatedForm.keyValue === null ? null
+            : (state.data[relatedForm.resource] || [])
+              .find(row => String(row[def.keys[0]]) === String(relatedForm.keyValue));
+          relatedDrafts.set(key, {
+            key, kind: "form", parentResource: parent.resource, parentKey: parent.key,
+            resource: relatedForm.resource, keyValue: relatedForm.keyValue, values,
+            label: (relatedForm.keyValue === null ? "New " : "") + def.noun
+              + (values.name ? " “" + values.name + "”" : record ? " “" + def.title(record) + "”" : "")
+          });
+        }
+      }
+    }
+    $$("[data-credit]", host).forEach(row => {
+      const key = creditDraftKey(parent, row.dataset.credit);
+      if (except.has(key)) return;
+      const values = {
+        credit_role: $("[data-credit-role]", row)?.value ?? "",
+        display_order: $("[data-credit-order]", row)?.value ?? ""
+      };
+      const baseline = {
+        credit_role: row.dataset.creditBaselineRole ?? "Producer",
+        display_order: row.dataset.creditBaselineOrder ?? "0"
+      };
+      if (JSON.stringify(values) === JSON.stringify(baseline)) relatedDrafts.delete(key);
+      else relatedDrafts.set(key, {
+        key, kind: "credit", parentResource: parent.resource, parentKey: parent.key,
+        resource: "work_producers", keyValue: row.dataset.credit, values,
+        label: "credit for " + producerName(row.dataset.credit)
+      });
+    });
+    const newProducer = $("[data-credit-new-producer]", host);
+    if (newProducer) {
+      const key = creditDraftKey(parent, "new");
+      if (!except.has(key)) {
+        const values = {
+          producer_id: newProducer.value,
+          credit_role: $("[data-credit-new-role]", host)?.value ?? "",
+          display_order: $("[data-credit-new-order]", host)?.value ?? ""
+        };
+        const baseline = {
+          producer_id: newProducer.dataset.creditBaselineProducer ?? "",
+          credit_role: "Producer",
+          display_order: newProducer.dataset.creditBaselineOrder ?? ""
+        };
+        if (JSON.stringify(values) === JSON.stringify(baseline)) relatedDrafts.delete(key);
+        else relatedDrafts.set(key, {
+          key, kind: "credit-new", parentResource: parent.resource, parentKey: parent.key,
+          resource: "work_producers", keyValue: null, values, label: "new credit"
+        });
+      }
+    }
+    relatedDirty = draftsForCurrentParent().length > 0;
+    syncRelatedDraftBanner();
+    syncCmsFlags();
+  }
+  function syncRelatedDraftBanner() {
+    const host = $("#cmsRelated");
+    if (!host || !document.body.classList.contains("cms-editor-open")) return;
+    const existing = $("[data-related-draft-banner]", host);
+    const html = relatedDraftBannerHtml();
+    if (!html) { existing?.remove(); return; }
+    if (!existing) host.insertAdjacentHTML("afterbegin", html);
+    else if (existing.dataset.drafts !== draftsForCurrentParent().map(d => d.label).join(", ")) {
+      existing.outerHTML = html;
+    }
+    if (cmsSaving) applySaveLock();
+  }
+  function relatedDraftBannerHtml() {
+    const drafts = draftsForCurrentParent();
+    if (!drafts.length) return "";
+    return '<div class="cms-related-draft-banner" role="alert" data-related-draft-banner data-drafts="'
+      + escapeHtml(drafts.map(d => d.label).join(", ")) + '">'
+      + "<strong>Unsaved related draft: " + escapeHtml(drafts.map(d => d.label).join(", ")) + ".</strong> "
+      + "<span>Not saved yet — it will not be auto-saved or published. Save it, discard it, or keep editing.</span>"
+      + '<span class="cms-related-draft-actions">'
+      + '<button class="btn" type="button" data-related-draft-save>Save related draft</button>'
+      + '<button class="btn alt" type="button" data-related-draft-discard>Discard draft</button>'
+      + '<button class="btn alt" type="button" data-related-draft-back>Back to editing</button>'
+      + "</span></div>";
+  }
+  function showRelatedGuard(message) {
+    setNotice(message, "error");
+    const banner = $("[data-related-draft-banner]");
+    if (banner) {
+      banner.scrollIntoView({ block: "nearest" });
+      $("[data-related-draft-back]", banner)?.focus({ preventScroll: true });
+    }
+    syncCmsFlags();
+  }
+  function applyRelatedDraftsToDom() {
+    const parent = currentParent();
+    const host = $("#cmsRelated");
+    if (!parent || !host) return;
+    draftsForCurrentParent().forEach(draft => {
+      if (draft.kind === "credit") {
+        const row = $$("[data-credit]", host).find(node => node.dataset.credit === String(draft.keyValue));
+        if (!row) return;
+        const role = $("[data-credit-role]", row);
+        const order = $("[data-credit-order]", row);
+        if (role) role.value = draft.values.credit_role;
+        if (order) order.value = draft.values.display_order;
+      } else if (draft.kind === "credit-new") {
+        const producer = $("[data-credit-new-producer]", host);
+        if (producer && [...producer.options].some(option => option.value === draft.values.producer_id)) {
+          producer.value = draft.values.producer_id;
+        }
+        const role = $("[data-credit-new-role]", host);
+        const order = $("[data-credit-new-order]", host);
+        if (role) role.value = draft.values.credit_role;
+        if (order) order.value = draft.values.display_order;
+      }
+      // Form drafts render from their values in relatedFormHtml.
+    });
+  }
+  function serializeDraftValues(def, values, editing) {
+    const payload = {};
+    for (const field of def.fields) {
+      if (!(field.key in values)) continue;
+      const raw = values[field.key];
+      if (field.type === "boolean") payload[field.key] = raw === true;
+      else if (field.type === "number") {
+        payload[field.key] = String(raw).trim() === "" ? null
+          : (field.integer ? Number.parseInt(raw, 10) : Number(raw));
+      } else if (field.type === "json") {
+        try { payload[field.key] = JSON.parse(raw || (field.default || "{}")); }
+        catch { throw new Error('Field "' + field.label + '" must contain valid JSON.'); }
+      } else if (field.type === "tags") {
+        payload[field.key] = String(raw).split(/[\n,]/).map(item => item.trim()).filter(Boolean);
+      } else if (field.type === "date") {
+        const day = String(raw).trim();
+        payload[field.key] = day ? day + "T00:00:00.000Z" : null;
+      } else {
+        payload[field.key] = field.nullable && String(raw).trim() === "" ? null : String(raw).trim();
+      }
+    }
+    if (!editing) {
+      for (const key of def.keys) {
+        if (payload[key] === undefined && values[key] !== undefined) payload[key] = String(values[key]).trim();
+      }
+    }
+    return payload;
+  }
+
+  function renderRelated(options = {}) {
     const host = $("#cmsRelated");
     if (!host) return;
-    relatedDirty = false;
+    if (options.capture !== false) captureRelatedDrafts(options.except || new Set());
     host.innerHTML = "";
     // Legal/Form task flow shows guidance even for a not-yet-saved record.
     if (state.resource === "tos_versions") { host.innerHTML = tosSectionsHtml(); return; }
@@ -1409,7 +1798,13 @@
     else if (state.resource === "services") {
       host.innerHTML = relatedListHtml("service_packages", "Packages", state.editing.service_id)
         + relatedListHtml("service_addons", "Add-ons", state.editing.service_id);
-    }
+    } else return;
+    const banner = relatedDraftBannerHtml();
+    if (banner) host.insertAdjacentHTML("afterbegin", banner);
+    applyRelatedDraftsToDom();
+    relatedDirty = draftsForCurrentParent().length > 0;
+    if (cmsSaving) applySaveLock();
+    syncCmsFlags();
   }
 
   // Terms editor: its sections inline. Edit/Add reuse the tos_sections
@@ -1473,15 +1868,18 @@
       .slice().sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
     const credited = new Set(credits.map(row => row.producer_id));
     const available = (state.data.producers || []).filter(row => !credited.has(row.producer_id));
-    const rows = credits.map(row => `<div class="cms-related-row" data-credit="${escapeHtml(row.producer_id)}">
-        <strong>${escapeHtml(producerName(row.producer_id))}</strong>
+    const parent = currentParent();
+    const rows = credits.map(row => `<div class="cms-related-row" data-credit="${escapeHtml(row.producer_id)}"
+        data-credit-baseline-role="${escapeHtml(row.credit_role || "Producer")}"
+        data-credit-baseline-order="${escapeHtml(row.display_order ?? 0)}">
+        <strong>${escapeHtml(producerName(row.producer_id))}</strong>${parent && relatedDrafts.has(creditDraftKey(parent, row.producer_id)) ? '<span class="cms-draft-chip">Unsaved draft</span>' : ""}
         <label>Role <input type="text" data-credit-role value="${escapeHtml(row.credit_role || "Producer")}"></label>
         <label>Order <input type="number" step="1" min="0" data-credit-order value="${escapeHtml(row.display_order ?? 0)}"></label>
         <button class="btn alt" type="button" data-credit-save>Save credit</button>
         <button class="btn alt" type="button" data-credit-remove>Remove</button>
       </div>`).join("");
     const add = available.length ? `<div class="cms-related-row cms-related-add">
-        <label>Producer <select data-credit-new-producer>${available.map(row => `<option value="${escapeHtml(row.producer_id)}">${escapeHtml(row.display_name || row.producer_id)}</option>`).join("")}</select></label>
+        <label>Producer <select data-credit-new-producer data-credit-baseline-producer="${escapeHtml(available[0].producer_id)}" data-credit-baseline-order="${credits.length}">${available.map(row => `<option value="${escapeHtml(row.producer_id)}">${escapeHtml(row.display_name || row.producer_id)}</option>`).join("")}</select></label>${parent && relatedDrafts.has(creditDraftKey(parent, "new")) ? '<span class="cms-draft-chip">Unsaved draft</span>' : ""}
         <label>Role <input type="text" data-credit-new-role value="Producer"></label>
         <label>Order <input type="number" step="1" min="0" data-credit-new-order value="${credits.length}"></label>
         <button class="btn" type="button" data-credit-add>Add credit</button>
@@ -1502,8 +1900,10 @@
     const key = def.keys[0];
     const list = rows.map(row => {
       const open = relatedForm && relatedForm.resource === resource && String(relatedForm.keyValue) === String(row[key]);
+      const parent = currentParent();
+      const hasDraft = parent && relatedDrafts.has(formDraftKey(parent, resource, row[key]));
       return `<div class="cms-related-row" data-related-row="${escapeHtml(row[key])}">
-        <strong>${escapeHtml(def.title(row))}</strong>
+        <strong>${escapeHtml(def.title(row))}</strong>${hasDraft ? '<span class="cms-draft-chip">Unsaved draft</span>' : ""}
         <span class="cms-status" data-status="${row.is_active ? "active" : "inactive"}">${row.is_active ? "Active" : "Inactive"}</span>
         <small>${escapeHtml(def.subtitle(row))}</small>
         <button class="btn alt" type="button" data-related-edit="${resource}" data-related-key="${escapeHtml(row[key])}">${open ? "Close" : "Edit"}</button>
@@ -1521,9 +1921,14 @@
 
   function relatedFormHtml(resource, record) {
     const def = byId(resource);
-    const preset = record || { service_id: state.editing.service_id };
+    const parent = currentParent();
+    const draft = parent
+      ? relatedDrafts.get(formDraftKey(parent, resource, record ? record[def.keys[0]] : null)) : null;
+    const preset = draft ? { ...(record || { service_id: state.editing.service_id }), ...draft.values }
+      : (record || { service_id: state.editing.service_id });
     const fields = fieldsHtml(def, preset, Boolean(record), "rel-" + resource + "-");
-    return `<div class="cms-related-form" data-related-form="${resource}">
+    return `<div class="cms-related-form" data-related-form="${resource}" data-related-form-key="${escapeHtml(record ? record[def.keys[0]] : "new")}">
+      ${draft ? '<p class="cms-related-draft-note">Unsaved draft restored — save this ' + escapeHtml(def.noun) + ' or discard the draft above. Nothing is saved yet.</p>' : ""}
       <div class="cms-editor-fields">${fields}</div>
       <div class="cms-editor-actions">
         <button class="btn alt" type="button" data-related-cancel>Cancel</button>
@@ -1532,9 +1937,9 @@
     </div>`;
   }
 
-  async function refreshRelated(message) {
-    const ok = await loadData({ quiet: true, keepList: true });
-    renderRelated();
+  async function refreshRelated(message, except = new Set()) {
+    const ok = await loadData({ quiet: true, keepList: true, afterWrite: true });
+    renderRelated({ except });
     refreshDirty();
     placeEditorUnderTarget();
     if (ok) {
@@ -1542,34 +1947,160 @@
       if (message) setNotice(message, "success");
     } else {
       // The write succeeded; only the reload failed. Never repeat the write.
-      const text = "Saved, but the latest data could not be loaded. Retry refresh — do not save again.";
+      const text = "Saved, but the latest data could not be loaded"
+        + (lastLoadError ? " (" + lastLoadError + ")" : "")
+        + ". This editor may be stale — Retry refresh only, do not save again.";
       setNotice(text, "error");
       setEditorError(text, true);
+      renderStaleBanner();
     }
     return ok;
   }
 
-  async function relatedAction(event) {
-    const host = $("#cmsRelated");
-    if (!host || !state.editing || cmsSaving) return;
-    const workId = state.editing.work_id;
-    const serviceId = state.editing.service_id;
+  // Explicit save of every related draft for the current parent (banner).
+  // Payloads are taken before the save lock; each draft is cleared only
+  // after its own write succeeds, so a failure keeps the rest intact.
+  async function saveRelatedDrafts() {
+    captureRelatedDrafts();
+    const drafts = draftsForCurrentParent();
+    if (!drafts.length) return;
+    const parent = currentParent();
+    const jobs = [];
+    try {
+      for (const draft of drafts) {
+        if (draft.kind === "form") {
+          const def = byId(draft.resource);
+          const editing = draft.keyValue === null ? null
+            : (state.data[draft.resource] || []).find(row => String(row[def.keys[0]]) === String(draft.keyValue));
+          if (draft.keyValue !== null && !editing) {
+            throw new Error("That " + def.noun + " no longer exists in the loaded data. Discard the draft or refresh.");
+          }
+          for (const field of def.fields.filter(item => item.required)) {
+            if (!String(draft.values[field.key] ?? "").trim()) {
+              relatedForm = { resource: draft.resource, keyValue: draft.keyValue };
+              renderRelated();
+              const node = $(`[data-related-form="${draft.resource}"] [data-cms-field="${field.key}"]`);
+              setNotice("Please complete " + field.label + " in the unsaved " + def.noun + " draft.", "error");
+              focusField(node);
+              return;
+            }
+          }
+          jobs.push({ draft, resource: draft.resource, method: editing ? "PATCH" : "POST",
+            payload: serializeDraftValues(def, draft.values, Boolean(editing)),
+            keys: editing ? { [def.keys[0]]: editing[def.keys[0]] } : {} });
+        } else if (draft.kind === "credit") {
+          jobs.push({ draft, resource: "work_producers", method: "PATCH",
+            payload: { credit_role: String(draft.values.credit_role || "").trim() || "Producer",
+              display_order: Number.parseInt(draft.values.display_order, 10) || 0 },
+            keys: { work_id: parent.key, producer_id: draft.keyValue } });
+        } else {
+          jobs.push({ draft, resource: "work_producers", method: "POST",
+            payload: { work_id: parent.key, producer_id: draft.values.producer_id,
+              credit_role: String(draft.values.credit_role || "").trim() || "Producer",
+              display_order: Number.parseInt(draft.values.display_order, 10) || 0 },
+            keys: {} });
+        }
+      }
+    } catch (error) {
+      setNotice(error.message, "error");
+      setEditorError(error.message);
+      return;
+    }
+    const cleared = new Set();
     setCmsSaving(true);
     try {
-      const creditAdd = event.target.closest("[data-credit-add]");
-      const creditSave = event.target.closest("[data-credit-save]");
-      const creditRemove = event.target.closest("[data-credit-remove]");
-      const relAdd = event.target.closest("[data-related-add]");
-      const relEdit = event.target.closest("[data-related-edit]");
-      const relArchive = event.target.closest("[data-related-archive]");
-      const relSave = event.target.closest("[data-related-save]");
-      const relCancel = event.target.closest("[data-related-cancel]");
-      const legalEditSection = event.target.closest("[data-legal-edit-section]");
-      const legalAddSection = event.target.closest("[data-legal-add-section]");
-      const legalEditFormVersion = event.target.closest("[data-legal-edit-form-version]");
-      const legalCreateDraft = event.target.closest("[data-legal-create-draft-version]");
-      if (legalEditSection || legalAddSection || legalEditFormVersion || legalCreateDraft) {
-        if (!confirmLeaveIfDirty()) return;
+      for (const job of jobs) {
+        await api(job.resource, job.method, job.payload, job.keys);
+        relatedDrafts.delete(job.draft.key);
+        cleared.add(job.draft.key);
+        if (job.draft.kind === "form" && relatedForm
+          && relatedForm.resource === job.draft.resource
+          && String(relatedForm.keyValue) === String(job.draft.keyValue)) relatedForm = null;
+      }
+      await refreshRelated("Related draft saved.", cleared);
+    } catch (error) {
+      setNotice(error.message, "error");
+      setEditorError(error.message);
+      renderRelated({ except: cleared });
+    } finally {
+      refreshDirty();
+      setCmsSaving(false);
+    }
+  }
+
+  function discardRelatedDrafts() {
+    captureRelatedDrafts();
+    const drafts = draftsForCurrentParent();
+    if (!drafts.length) return;
+    if (!window.confirm("Discard the unsaved related draft ("
+      + drafts.map(d => d.label).join(", ") + ")? This cannot be undone.")) return;
+    const keys = new Set(drafts.map(d => d.key));
+    drafts.forEach(d => relatedDrafts.delete(d.key));
+    if (relatedForm) {
+      const parent = currentParent();
+      if (parent && keys.has(formDraftKey(parent, relatedForm.resource, relatedForm.keyValue))) {
+        relatedForm = null;
+      }
+    }
+    renderRelated({ except: keys });
+    setEditorError("");
+    setNotice("Related draft discarded.", "info");
+    refreshDirty();
+  }
+
+  function backToRelatedDraft() {
+    captureRelatedDrafts();
+    const drafts = draftsForCurrentParent();
+    if (!drafts.length) return;
+    const formDraft = drafts.find(d => d.kind === "form");
+    if (formDraft && (!relatedForm || relatedForm.resource !== formDraft.resource
+      || String(relatedForm.keyValue) !== String(formDraft.keyValue))) {
+      relatedForm = { resource: formDraft.resource, keyValue: formDraft.keyValue };
+      renderRelated();
+    }
+    const host = $("#cmsRelated");
+    const target = $("[data-related-form] [data-cms-field]:not([disabled])", host)
+      || $$("[data-credit]", host).find(row =>
+        drafts.some(d => d.kind === "credit" && String(d.keyValue) === row.dataset.credit))
+        ?.querySelector("[data-credit-role]")
+      || $("[data-credit-new-producer]", host);
+    if (target) {
+      target.scrollIntoView({ block: "nearest" });
+      target.focus({ preventScroll: true });
+    }
+    setNotice("Back to the unsaved related draft — save it or discard it when ready.", "info");
+  }
+
+  async function relatedAction(event) {
+    const host = $("#cmsRelated");
+    if (!host || !state.editing) return;
+    if (cmsSaving) { blockedWhileSaving(); return; }
+    const parent = currentParent();
+    const workId = state.editing.work_id;
+    const serviceId = state.editing.service_id;
+    const creditAdd = event.target.closest("[data-credit-add]");
+    const creditSave = event.target.closest("[data-credit-save]");
+    const creditRemove = event.target.closest("[data-credit-remove]");
+    const relAdd = event.target.closest("[data-related-add]");
+    const relEdit = event.target.closest("[data-related-edit]");
+    const relArchive = event.target.closest("[data-related-archive]");
+    const relSave = event.target.closest("[data-related-save]");
+    const relCancel = event.target.closest("[data-related-cancel]");
+    const legalEditSection = event.target.closest("[data-legal-edit-section]");
+    const legalAddSection = event.target.closest("[data-legal-add-section]");
+    const legalEditFormVersion = event.target.closest("[data-legal-edit-form-version]");
+    const legalCreateDraft = event.target.closest("[data-legal-create-draft-version]");
+    const draftSave = event.target.closest("[data-related-draft-save]");
+    const draftDiscard = event.target.closest("[data-related-draft-discard]");
+    const draftBack = event.target.closest("[data-related-draft-back]");
+
+    if (draftSave) { await saveRelatedDrafts(); return; }
+    if (draftDiscard) { discardRelatedDrafts(); return; }
+    if (draftBack) { backToRelatedDraft(); return; }
+
+    if (legalEditSection || legalAddSection || legalEditFormVersion || legalCreateDraft) {
+      if (!confirmLeaveIfDirty()) return;
+      try {
         if (legalEditSection) {
           const section = (state.data.tos_sections || []).find(row => String(row.tos_section_id) === legalEditSection.dataset.legalEditSection);
           if (section) switchResource("tos_sections", section);
@@ -1583,76 +2114,137 @@
           const index = (state.data.commission_forms || []).findIndex(row => row.form_id === state.editing.form_id);
           if (index >= 0) await createNextVersion(index);
         }
-      } else if (creditAdd) {
-        await api("work_producers", "POST", {
-          work_id: workId,
-          producer_id: $("[data-credit-new-producer]", host).value,
-          credit_role: $("[data-credit-new-role]", host).value.trim() || "Producer",
-          display_order: Number.parseInt($("[data-credit-new-order]", host).value, 10) || 0
-        });
-        await refreshRelated("Credit added.");
-      } else if (creditSave) {
-        const row = creditSave.closest("[data-credit]");
-        await api("work_producers", "PATCH", {
-          credit_role: $("[data-credit-role]", row).value.trim() || "Producer",
-          display_order: Number.parseInt($("[data-credit-order]", row).value, 10) || 0
-        }, { work_id: workId, producer_id: row.dataset.credit });
-        await refreshRelated("Credit saved.");
-      } else if (creditRemove) {
-        const row = creditRemove.closest("[data-credit]");
-        if (!window.confirm("Are you sure you want to remove this producer credit?")) return;
-        await api("work_producers", "DELETE", {}, { work_id: workId, producer_id: row.dataset.credit });
-        await refreshRelated("Credit link removed.");
-      } else if (relAdd) {
-        const resource = relAdd.dataset.relatedAdd;
-        relatedForm = relatedForm && relatedForm.resource === resource && relatedForm.keyValue === null
-          ? null : { resource, keyValue: null };
-        renderRelated();
-      } else if (relEdit) {
-        const resource = relEdit.dataset.relatedEdit;
-        const keyValue = relEdit.dataset.relatedKey;
-        relatedForm = relatedForm && relatedForm.resource === resource && String(relatedForm.keyValue) === String(keyValue)
-          ? null : { resource, keyValue };
-        renderRelated();
-      } else if (relCancel) {
-        relatedForm = null;
-        renderRelated();
-      } else if (relArchive) {
-        const resource = relArchive.dataset.relatedArchive;
-        const def = byId(resource);
-        if (!window.confirm("Are you sure you want to archive this " + def.noun + "?")) return;
-        await api(resource, "DELETE", {}, { [def.keys[0]]: relArchive.dataset.relatedKey });
-        relatedForm = null;
-        await refreshRelated("Record archived. Its data remains in the database.");
-      } else if (relSave) {
-        const resource = relSave.dataset.relatedSave;
-        const def = byId(resource);
-        const form = relSave.closest("[data-related-form]");
-        const editing = relatedForm && relatedForm.keyValue !== null
-          ? (state.data[resource] || []).find(row => String(row[def.keys[0]]) === String(relatedForm.keyValue))
-          : null;
-        const payload = serializeFields(def, form, Boolean(editing));
-        for (const field of def.fields.filter(item => item.required)) {
-          const node = $(`[data-cms-field="${field.key}"]`, form);
-          if (!node || !String(node.value || "").trim()) {
-            setNotice("Please complete " + field.label + ".", "error");
-            focusField(node);
-            return;
-          }
-        }
-        relSave.disabled = true;
-        if (editing) await api(resource, "PATCH", payload, { [def.keys[0]]: editing[def.keys[0]] });
-        else await api(resource, "POST", payload);
-        relatedForm = null;
-        await refreshRelated(def.noun[0].toUpperCase() + def.noun.slice(1) + " saved successfully.");
+      } catch (error) {
+        setNotice(error.message, "error");
+        setEditorError(error.message);
       }
       refreshDirty();
+      return;
+    }
+
+    // Non-write related navigation: capture first, never wipe a draft.
+    if (relAdd || relEdit || relCancel) {
+      captureRelatedDrafts();
+      if (relCancel) {
+        const key = parent && relatedForm
+          ? formDraftKey(parent, relatedForm.resource, relatedForm.keyValue) : null;
+        if (key && relatedDrafts.has(key)) {
+          showRelatedGuard("Unsaved related draft — save it, discard it, or keep editing. Cancel will not discard it.");
+          return;
+        }
+        relatedForm = null;
+      } else if (relAdd) {
+        const resource = relAdd.dataset.relatedAdd;
+        const closing = relatedForm && relatedForm.resource === resource && relatedForm.keyValue === null;
+        if (closing && parent && relatedDrafts.has(formDraftKey(parent, resource, null))) {
+          showRelatedGuard("Unsaved related draft — save it, discard it, or keep editing.");
+          return;
+        }
+        relatedForm = closing ? null : { resource, keyValue: null };
+      } else {
+        const resource = relEdit.dataset.relatedEdit;
+        const keyValue = relEdit.dataset.relatedKey;
+        const closing = relatedForm && relatedForm.resource === resource
+          && String(relatedForm.keyValue) === String(keyValue);
+        if (closing && parent && relatedDrafts.has(formDraftKey(parent, resource, keyValue))) {
+          showRelatedGuard("Unsaved related draft — save it, discard it, or keep editing.");
+          return;
+        }
+        relatedForm = closing ? null : { resource, keyValue };
+      }
+      renderRelated();
+      refreshDirty();
+      return;
+    }
+
+    if (!creditAdd && !creditSave && !creditRemove && !relArchive && !relSave) return;
+
+    // Write actions: extract payload/keys and confirm BEFORE the lock,
+    // because serialize skips disabled nodes (R-09).
+    captureRelatedDrafts();
+    let job = null;
+    let clearedKey = null;
+    let successMessage = "";
+    if (creditAdd) {
+      job = { resource: "work_producers", method: "POST", keys: {}, payload: {
+        work_id: workId,
+        producer_id: $("[data-credit-new-producer]", host).value,
+        credit_role: $("[data-credit-new-role]", host).value.trim() || "Producer",
+        display_order: Number.parseInt($("[data-credit-new-order]", host).value, 10) || 0
+      } };
+      clearedKey = parent ? creditDraftKey(parent, "new") : null;
+      successMessage = "Credit added.";
+    } else if (creditSave) {
+      const row = creditSave.closest("[data-credit]");
+      job = { resource: "work_producers", method: "PATCH",
+        keys: { work_id: workId, producer_id: row.dataset.credit },
+        payload: {
+          credit_role: $("[data-credit-role]", row).value.trim() || "Producer",
+          display_order: Number.parseInt($("[data-credit-order]", row).value, 10) || 0
+        } };
+      clearedKey = parent ? creditDraftKey(parent, row.dataset.credit) : null;
+      successMessage = "Credit saved.";
+    } else if (creditRemove) {
+      const row = creditRemove.closest("[data-credit]");
+      if (parent && relatedDrafts.has(creditDraftKey(parent, row.dataset.credit))) {
+        showRelatedGuard("Unsaved credit draft — save it or discard it before removing this credit.");
+        return;
+      }
+      if (!window.confirm("Are you sure you want to remove this producer credit?")) return;
+      job = { resource: "work_producers", method: "DELETE", payload: {},
+        keys: { work_id: workId, producer_id: row.dataset.credit } };
+      successMessage = "Credit link removed.";
+    } else if (relArchive) {
+      const resource = relArchive.dataset.relatedArchive;
+      const def = byId(resource);
+      if (parent && relatedDrafts.has(formDraftKey(parent, resource, relArchive.dataset.relatedKey))) {
+        showRelatedGuard("Unsaved " + def.noun + " draft — save it or discard it before archiving.");
+        return;
+      }
+      if (!window.confirm("Are you sure you want to archive this " + def.noun + "?")) return;
+      job = { resource, method: "DELETE", payload: {},
+        keys: { [def.keys[0]]: relArchive.dataset.relatedKey } };
+      successMessage = "Record archived. Its data remains in the database.";
+    } else if (relSave) {
+      const resource = relSave.dataset.relatedSave;
+      const def = byId(resource);
+      const form = relSave.closest("[data-related-form]");
+      const editing = relatedForm && relatedForm.keyValue !== null
+        ? (state.data[resource] || []).find(row => String(row[def.keys[0]]) === String(relatedForm.keyValue))
+        : null;
+      let payload;
+      try { payload = serializeFields(def, form, Boolean(editing)); }
+      catch (error) { setNotice(error.message, "error"); setEditorError(error.message); return; }
+      for (const field of def.fields.filter(item => item.required)) {
+        const node = $(`[data-cms-field="${field.key}"]`, form);
+        if (!node || !String(node.value || "").trim()) {
+          setNotice("Please complete " + field.label + ".", "error");
+          focusField(node);
+          return;
+        }
+      }
+      job = { resource, method: editing ? "PATCH" : "POST", payload,
+        keys: editing ? { [def.keys[0]]: editing[def.keys[0]] } : {} };
+      clearedKey = parent ? formDraftKey(parent, resource, relatedForm ? relatedForm.keyValue : null) : null;
+      successMessage = def.noun[0].toUpperCase() + def.noun.slice(1) + " saved successfully.";
+    }
+
+    const cleared = new Set(clearedKey ? [clearedKey] : []);
+    setCmsSaving(true);
+    try {
+      await api(job.resource, job.method, job.payload, job.keys);
+      if (clearedKey) relatedDrafts.delete(clearedKey);
+      if (relSave) relatedForm = null;
+      if (relArchive && relatedForm && relatedForm.resource === job.resource
+        && String(relatedForm.keyValue) === String(Object.values(job.keys)[0])) relatedForm = null;
+      await refreshRelated(successMessage, cleared);
     } catch (error) {
+      // Failure: draft + controls come back exactly as they were.
       setNotice(error.message, "error");
       setEditorError(error.message);
       renderRelated();
-      refreshDirty();
     } finally {
+      refreshDirty();
       setCmsSaving(false);
     }
   }
@@ -1669,7 +2261,28 @@
     openEditor(record, preset);
   }
 
+  function applyUploadStatuses() {
+    const identity = editorIdentity();
+    $$("#cmsEditorFields [data-upload-status]").forEach(status => {
+      const field = status.dataset.uploadStatus;
+      const input = $(`#cmsEditorFields [data-cms-field="${field}"]`);
+      const pending = pendingUploads.get(editorSession + "|main|" + field);
+      if (pending && pending.count > 0) {
+        status.dataset.uploadState = "uploading";
+        status.textContent = "Uploading… Save is disabled until it finishes.";
+      } else if (uploadedUnsaved.has(editorSession + "|" + field)) {
+        status.dataset.uploadState = "uploaded";
+        status.textContent = "Uploaded — not saved yet. The previous file stays in place until you Save this record.";
+      } else if (input && savedUploads.get(identity + "|" + field)
+        && savedUploads.get(identity + "|" + field) === input.value) {
+        status.dataset.uploadState = "saved";
+        status.textContent = "Saved — this file is saved on the record.";
+      }
+    });
+  }
+
   function openEditor(record = null, preset = null) {
+    editorSession += 1; // R-08: uploads from a previous editor never apply here
     const def = activeDefinition();
     const values = record || preset || {};
     state.editing = record ? { ...record } : null;
@@ -1701,6 +2314,8 @@
     }
     relatedForm = null;
     renderRelated();
+    applyUploadStatuses();
+    applyUploadSaveLock();
     $("#cmsEditor").classList.remove("hidden");
     document.body.classList.add("cms-editor-open");
     placeEditorUnderTarget();
@@ -1747,8 +2362,18 @@
   }
 
   async function saveEditor() {
-    if (cmsSaving) return;
+    if (cmsSaving) return; // double submit
+    captureRelatedDrafts();
+    if (draftsForCurrentParent().length) {
+      showRelatedGuard("Unsaved related draft — save it, discard it, or keep editing before saving this record.");
+      return;
+    }
+    if (blockedWhileUploading()) return;
     const def = activeDefinition();
+    const resource = state.resource;
+    const editing = state.editing ? { ...state.editing } : null;
+    const session = editorSession;
+    // R-09: payload + keys are taken BEFORE the lock disables controls.
     let payload;
     try { payload = serializeEditor(); }
     catch (error) { setNotice(error.message, "error"); setEditorError(error.message); return; }
@@ -1761,66 +2386,88 @@
         return;
       }
     }
+    const keys = editing ? Object.fromEntries(def.keys.map(key => [key, editing[key]])) : {};
+    const identity = editorIdentity(resource, editing, payload);
     const saveButton = $("#cmsSaveRecord");
     setCmsSaving(true);
-    saveButton.disabled = true;
     saveButton.textContent = "Saving…";
     setEditorError("");
     try {
-      if (state.editing) {
-        const keys = Object.fromEntries(def.keys.map(key => [key, state.editing[key]]));
-        await api(state.resource, "PATCH", payload, keys);
-      } else {
-        await api(state.resource, "POST", payload);
-      }
+      await api(resource, editing ? "PATCH" : "POST", payload, keys);
+      // Uploaded becomes Saved only now, after the write succeeds. The
+      // previous asset was never auto-deleted before this save.
+      uploadedUnsaved.forEach((url, key) => {
+        if (key.startsWith(session + "|")) {
+          savedUploads.set(identity + "|" + key.split("|")[1], url);
+        }
+      });
       setDirty(false, true); // saved: closing must not ask to confirm
       closeEditor();
-      const refreshed = await loadData({ quiet: true });
+      const refreshed = await loadData({ quiet: true, keepList: true, afterWrite: true });
       if (refreshed) {
         setNotice(def.noun[0].toUpperCase() + def.noun.slice(1) + " saved successfully.", "success");
       } else {
-        // Write succeeded, reload failed: do not claim the save failed and
-        // do not repeat it. Retry is GET-only via the error state button.
-        setNotice("Saved, but the latest data could not be loaded. Use Retry refresh — do not save again.", "error");
+        setNotice("Saved, but the latest data could not be loaded"
+          + (lastLoadError ? " (" + lastLoadError + ")" : "")
+          + ". This list may be stale — use Retry refresh, do not save again.", "error");
+        renderStaleBanner();
       }
     } catch (error) {
+      // Failure (incl. session expired): draft + uploaded state intact,
+      // controls restored to their original disabled state in finally.
       setNotice(error.message, "error");
       setEditorError(error.message);
+      refreshDirty();
     } finally {
-      setCmsSaving(false);
-      saveButton.disabled = false;
       saveButton.textContent = "Save " + def.noun;
+      setCmsSaving(false);
     }
   }
 
   async function archiveRecord(index) {
     if (cmsSaving) return;
     const def = activeDefinition();
+    const resource = state.resource;
     const record = activeRecords()[index];
     if (!record) return;
-    const action = state.resource === "work_producers" ? "remove this producer credit" : "archive this " + def.noun;
+    captureRelatedDrafts();
+    const parentKey = resource === "works" ? record.work_id
+      : resource === "services" ? record.service_id : null;
+    if (parentKey && draftsForParent(resource, parentKey).length
+      && !(currentParent() && currentParent().resource === resource
+        && String(currentParent().key) === String(parentKey))) {
+      setNotice("Unsaved related draft exists for this record — reopen it to save or discard the draft first.", "error");
+      return;
+    }
+    const action = resource === "work_producers" ? "remove this producer credit" : "archive this " + def.noun;
     if (!window.confirm("Are you sure you want to " + action + "?")) return;
     const keys = Object.fromEntries(def.keys.map(key => [key, record[key]]));
     setCmsSaving(true);
     try {
-      await api(state.resource, "DELETE", {}, keys);
+      await api(resource, "DELETE", {}, keys);
       closeEditor();
-      const refreshed = await loadData({ quiet: true });
+      const refreshed = await loadData({ quiet: true, keepList: true, afterWrite: true });
       if (refreshed) {
-        setNotice(state.resource === "work_producers" ? "Credit link removed." : "Record archived. Its data remains in the database.", "success");
+        setNotice(resource === "work_producers" ? "Credit link removed." : "Record archived. Its data remains in the database.", "success");
       } else {
-        setNotice("Archived, but the latest data could not be loaded. Use Retry refresh.", "error");
+        setNotice("Archived, but the latest data could not be loaded"
+          + (lastLoadError ? " (" + lastLoadError + ")" : "")
+          + ". This list may be stale — use Retry refresh.", "error");
+        renderStaleBanner();
       }
     } catch (error) {
       setNotice(error.message, "error");
+      setEditorError(error.message);
     } finally {
       setCmsSaving(false);
     }
   }
 
   async function createNextVersion(index) {
+    if (cmsSaving) return;
     const record = activeRecords()[index];
     if (!record) return;
+    setCmsSaving(true);
     try {
       if (state.resource === "tos_versions") {
         const siblings = (state.data.tos_versions || []).filter(row => row.service_id === record.service_id);
@@ -1837,12 +2484,13 @@
             content_markdown: section.content_markdown || "", display_order: section.display_order || 0
           });
         }
-        await loadData();
+        const refreshed = await loadData({ quiet: true, keepList: true, afterWrite: true });
         state.resource = "tos_versions";
         renderRecords();
-        const draft = (state.data.tos_versions || []).find(row => row.tos_version_id === next.tos_version_id);
+        const draft = refreshed ? (state.data.tos_versions || []).find(row => row.tos_version_id === next.tos_version_id) : null;
         if (draft) openEditor(draft);
-        setNotice("Draft Terms v" + version + " created with a copy of the previous sections. Edit the draft sections below, then publish.", "success");
+        if (refreshed) setNotice("Draft Terms v" + version + " created with a copy of the previous sections. Edit the draft sections below, then publish.", "success");
+        else { setNotice("Draft Terms v" + version + " created, but the latest data could not be loaded" + (lastLoadError ? " (" + lastLoadError + ")" : "") + ". This list may be stale — use Retry refresh, do not create it again.", "error"); renderStaleBanner(); }
       } else {
         const siblings = (state.data.commission_form_versions || []).filter(row => row.form_id === record.form_id);
         const version = Math.max(0, ...siblings.map(row => Number(row.version_number) || 0)) + 1;
@@ -1851,19 +2499,22 @@
           form_id: record.form_id, version_number: version, status: "draft",
           schema: latest?.schema || JSON.parse(byId("commission_form_versions").fields.find(field => field.key === "schema").default)
         });
-        await loadData();
+        const refreshed = await loadData({ quiet: true, keepList: true, afterWrite: true });
         state.resource = "commission_form_versions";
         renderRecords();
-        const draft = (state.data.commission_form_versions || []).find(row =>
+        const draft = refreshed ? (state.data.commission_form_versions || []).find(row =>
           row.form_version_id === created.data?.form_version_id
-          || (row.form_id === record.form_id && Number(row.version_number) === version));
+          || (row.form_id === record.form_id && Number(row.version_number) === version)) : null;
         if (draft) openEditor(draft);
-        setNotice("Draft form v" + version + " created. Build its fields below, then publish it when ready.", "success");
+        if (refreshed) setNotice("Draft form v" + version + " created. Build its fields below, then publish it when ready.", "success");
+        else { setNotice("Draft form v" + version + " created, but the latest data could not be loaded" + (lastLoadError ? " (" + lastLoadError + ")" : "") + ". This list may be stale — use Retry refresh, do not create it again.", "error"); renderStaleBanner(); }
       }
     } catch (error) { setNotice(error.message, "error"); }
+    finally { setCmsSaving(false); }
   }
 
   async function publishVersion(index) {
+    if (cmsSaving) return;
     const record = activeRecords()[index];
     if (!record || record.status !== "draft") return;
     const resource = state.resource;
@@ -1902,6 +2553,7 @@
     }
     const scope = resource === "tos_versions" ? row => row.service_id === record.service_id : row => row.form_id === record.form_id;
     const current = versions.find(row => row.status === "published" && scope(row));
+    setCmsSaving(true);
     try {
       if (current) {
         const key = resource === "tos_versions" ? { tos_version_id: current.tos_version_id } : { form_version_id: current.form_version_id };
@@ -1909,14 +2561,17 @@
       }
       const key = resource === "tos_versions" ? { tos_version_id: record.tos_version_id } : { form_version_id: record.form_version_id };
       await api(resource, "PATCH", { status: "published", published_at: new Date().toISOString(), ...(resource === "tos_versions" && !record.effective_at ? { effective_at: new Date().toISOString() } : {}) }, key);
-      await loadData();
-      setNotice("Version published successfully. Previous published version archived.", "success");
+      const refreshed = await loadData({ quiet: true, keepList: true, afterWrite: true });
+      if (refreshed) setNotice("Version published successfully. Previous published version archived.", "success");
+      else { setNotice("Version published, but the latest data could not be loaded" + (lastLoadError ? " (" + lastLoadError + ")" : "") + ". This list may be stale — use Retry refresh, do not publish again.", "error"); renderStaleBanner(); }
     } catch (error) {
       if (current) {
         const key = resource === "tos_versions" ? { tos_version_id: current.tos_version_id } : { form_version_id: current.form_version_id };
         await api(resource, "PATCH", { status: "published" }, key).catch(() => {});
       }
       setNotice(error.message, "error");
+    } finally {
+      setCmsSaving(false);
     }
   }
 
@@ -1968,6 +2623,11 @@
         setTimeout(() => {
           if (blockedWhileSaving()) return;
           if (state.resource === resource) { renderRecords(); return; }
+          captureRelatedDrafts();
+          if (draftsForCurrentParent().length) {
+            showRelatedGuard("Unsaved related draft — save it, discard it, or keep editing before switching section.");
+            return;
+          }
           closeEditor();
           const searchBox = $("#cmsSearch");
           if (searchBox) searchBox.value = "";
@@ -1995,9 +2655,20 @@
       if (!cmsSaving && confirmLeaveIfDirty()) closeEditor();
     });
     $("#cmsEditor")?.addEventListener("click", event => {
+      if (event.target.closest("[data-media-pick-for]") && cmsSaving) {
+        event.preventDefault();
+        event.stopPropagation();
+        blockedWhileSaving();
+        return;
+      }
       if (event.target.closest("[data-cms-retry-refresh]")) {
+        if (blockedWhileSaving()) return;
         loadData({ quiet: true, keepList: true }).then(ok => {
           if (ok) { setEditorError(""); renderRelated(); refreshDirty(); setNotice("Records are up to date.", "success"); }
+          else {
+            setNotice("Still could not load the latest data (" + lastLoadError + "). This editor may be stale — Retry refresh only, do not save again.", "error");
+            renderStaleBanner();
+          }
         });
       }
     });
@@ -2019,7 +2690,21 @@
       const archive = event.target.closest("[data-cms-archive]");
       const publish = event.target.closest("[data-cms-publish]");
       const nextVersion = event.target.closest("[data-cms-next-version]");
-      if (event.target.closest("[data-cms-retry]")) { loadData(); return; }
+      if (event.target.closest("[data-cms-retry]")) {
+        if (blockedWhileSaving()) return;
+        loadData({ quiet: true, keepList: true }).then(ok => {
+          if (ok) {
+            setEditorError("");
+            if (document.body.classList.contains("cms-editor-open")) renderRelated();
+            refreshDirty();
+            setNotice("Records are up to date.", "success");
+          } else {
+            setNotice("Still could not load the latest data (" + lastLoadError + "). This list may be stale — Retry refresh only, do not save again.", "error");
+            renderStaleBanner();
+          }
+        });
+        return;
+      }
       if (event.target.closest("[data-s5-clear]")) {
         resetStage5Filters();
         const box = $("#cmsSearch");
@@ -2036,7 +2721,7 @@
       }
       if (edit) { if (!blockedWhileSaving() && confirmLeaveIfDirty()) openEditor(activeRecords()[Number(edit.dataset.cmsEdit)]); }
       if (archive) { if (!blockedWhileSaving() && confirmLeaveIfDirty()) archiveRecord(Number(archive.dataset.cmsArchive)); }
-      if (publish) { if (!blockedWhileSaving()) publishVersion(Number(publish.dataset.cmsPublish)); }
+      if (publish) { if (!blockedWhileSaving() && confirmLeaveIfDirty()) publishVersion(Number(publish.dataset.cmsPublish)); }
       if (nextVersion) { if (!blockedWhileSaving() && confirmLeaveIfDirty()) createNextVersion(Number(nextVersion.dataset.cmsNextVersion)); }
     });
     $("#cmsAddRecord").addEventListener("click", () => { if (!blockedWhileSaving() && confirmLeaveIfDirty()) openEditor(); });
@@ -2052,7 +2737,14 @@
       if (blockedWhileSaving()) return;
       const target = create.dataset.cmsRelationCreate;
       if (!definitions.some(def => def.id === target)) return;
-      if (!window.confirm("Leave this unsaved record and create a new " + byId(target).noun + " first? Unsaved changes here will be lost.")) return;
+      captureRelatedDrafts();
+      if (draftsForCurrentParent().length) {
+        showRelatedGuard("Unsaved related draft — save it, discard it, or keep editing first.");
+        return;
+      }
+      const uploadNote = pendingForCurrentEditor().length
+        ? " An upload is still in progress and its result will not be applied." : "";
+      if (!window.confirm("Leave this unsaved record and create a new " + byId(target).noun + " first? Unsaved changes here will be lost." + uploadNote)) return;
       switchResource(target);
       setNotice(target === "tos_versions"
         ? "Create and save the draft Terms version first, then return to add its sections."
@@ -2060,9 +2752,34 @@
     });
     // Auto-suggest ID/slug/section_key for new records until manually edited;
     // any editor input also recomputes dirty state (builders sync raw first).
+    const noteManualUploadFieldEdit = node => {
+      if (!node || node.closest("[data-related-form]")) return;
+      const field = node.dataset.cmsField;
+      const entry = pendingUploads.get(editorSession + "|main|" + field);
+      if (entry && entry.count > 0) {
+        // Newest intent wins: a manual URL / media pick supersedes the
+        // in-flight upload, whose result will be ignored on arrival.
+        entry.latestToken = ++uploadSeq;
+        entry.manual = true;
+        const status = $(`[data-upload-status="${field}"]`, $("#cmsEditorFields"));
+        if (status) {
+          status.dataset.uploadState = "uploading";
+          status.textContent = "Upload in progress — your manual URL will be kept and the upload result ignored. Save is disabled until it finishes.";
+        }
+      } else if (uploadedUnsaved.has(editorSession + "|" + field)
+        && uploadedUnsaved.get(editorSession + "|" + field) !== node.value) {
+        uploadedUnsaved.delete(editorSession + "|" + field);
+        const status = $(`[data-upload-status="${field}"]`, $("#cmsEditorFields"));
+        if (status) {
+          status.dataset.uploadState = "idle";
+          status.textContent = "URL edited manually — not saved yet.";
+        }
+      }
+    };
     $("#cmsEditor").addEventListener("input", event => {
-      if (event.target.closest?.("#cmsRelated")) relatedDirty = true;
+      if (event.target.closest?.("#cmsRelated")) captureRelatedDrafts();
       const node = event.target.closest?.("[data-cms-field]");
+      if (node) noteManualUploadFieldEdit(node);
       if (node) {
         const form = node.closest("[data-related-form]");
         const def = form ? byId(form.dataset.relatedForm) : activeDefinition();
@@ -2075,7 +2792,7 @@
       refreshDirty();
     });
     $("#cmsEditor").addEventListener("change", event => {
-      if (event.target.closest?.("#cmsRelated")) relatedDirty = true;
+      if (event.target.closest?.("#cmsRelated")) captureRelatedDrafts();
       refreshDirty();
     });
     $("#cmsRelated")?.addEventListener("click", relatedAction);
@@ -2086,14 +2803,56 @@
     $("#cmsSaveRecord")?.addEventListener("click", saveEditor);
     const saveButton = $("#cmsSaveRecord");
     if (saveButton) saveButton.textContent = "Save " + activeDefinition().noun;
-    $("#cmsRefresh").addEventListener("click", loadData);
+    $("#cmsRefresh").addEventListener("click", () => {
+      if (blockedWhileSaving()) return;
+      captureRelatedDrafts();
+      const hadDraft = draftsForCurrentParent().length > 0;
+      loadData({ keepList: true, preserveRelatedEditor: true }).then(ok => {
+        if (ok && hadDraft) {
+          setNotice("Refreshed — unsaved related draft kept, not saved. Save or discard it in the editor.", "info");
+        }
+      });
+    });
     $("#cmsSearch").addEventListener("input", renderRecords);
-    // One upload path for the Upload dropdown and the Works dropzone:
-    // MP3 preview (max 15 MB, works-preview) or cover image (max 10 MB).
+    // R-08: one tracked upload path for the file picker and drag-drop
+    // (Works MP3/cover, service thumbnail, producer avatar/banner).
+    // Pending state is per editor session + record + field; a sequence
+    // token makes the newest upload win; a result for a closed/switched
+    // editor is never applied to another record. The previous asset is
+    // never auto-deleted — it stays until the record itself is saved.
     async function handleCmsUpload(file, key, isAudio, category, scope) {
-      const status = $("[data-upload-status='" + key + "']", scope);
-      const field = $("[data-cms-field='" + key + "']", scope);
-      if (status) status.textContent = isAudio ? "Uploading MP3 preview…" : "Uploading cover…";
+      if (cmsSaving) { blockedWhileSaving(); return; }
+      const session = editorSession;
+      const resource = state.resource;
+      const identity = editorIdentity();
+      const relatedFormEl = scope?.closest?.("[data-related-form]");
+      const scopeId = relatedFormEl
+        ? "related:" + relatedFormEl.dataset.relatedForm + ":"
+          + (relatedForm ? String(relatedForm.keyValue) : "")
+        : "main";
+      const mapKey = session + "|" + scopeId + "|" + key;
+      let entry = pendingUploads.get(mapKey);
+      if (!entry) {
+        entry = { session, resource, identity, field: key, scopeId, count: 0,
+          latestToken: 0, appliedToken: 0, manual: false };
+        pendingUploads.set(mapKey, entry);
+      }
+      const token = ++uploadSeq;
+      entry.latestToken = token;
+      entry.manual = false;
+      entry.count += 1;
+      const statusIn = () => {
+        const root = scopeId === "main" ? $("#cmsEditorFields") : $("#cmsRelated");
+        return root ? $(`[data-upload-status="${key}"]`, root) : null;
+      };
+      const setStatus = (stateName, text) => {
+        const status = statusIn();
+        if (status) { status.dataset.uploadState = stateName; status.textContent = text; }
+      };
+      setStatus("uploading", (isAudio ? "Uploading MP3 preview…" : "Uploading image…")
+        + " Save is disabled until it finishes.");
+      applyUploadSaveLock();
+      refreshDirty();
       try {
         let url;
         if (isAudio) {
@@ -2103,53 +2862,107 @@
           if (typeof window.uploadAdminImage !== "function") throw new Error("Image upload is unavailable. Reload the admin dashboard.");
           url = await window.uploadAdminImage(file, category);
         }
+        const stillCurrent = session === editorSession && resource === state.resource
+          && document.body.classList.contains("cms-editor-open");
+        if (!stillCurrent) {
+          setNotice("An earlier upload finished but was not applied, because that editor was closed or switched.", "info");
+          return;
+        }
+        if (token !== entry.latestToken) {
+          // Superseded by a newer upload or a manual URL edit.
+          if (entry.appliedToken) {
+            setStatus("uploaded", "Uploaded — not saved yet. An earlier upload was ignored; the newest file is in the field. The previous file stays in place until you Save this record.");
+          } else if (entry.manual) {
+            setStatus("idle", "Upload finished and was ignored — your manual URL was kept. Not saved yet.");
+          }
+          return;
+        }
+        const root = scopeId === "main" ? $("#cmsEditorFields") : $("#cmsRelated");
+        const field = root ? $(`[data-cms-field="${key}"]`, root) : null;
         if (field) field.value = url;
-        if (status) status.textContent = "Uploaded, not live yet — save this record";
-        refreshDirty();
+        entry.appliedToken = token;
+        if (scopeId === "main") uploadedUnsaved.set(session + "|" + key, url);
+        setStatus("uploaded", entry.count > 1
+          ? "Uploaded — not saved yet. An earlier upload is still finishing and will be ignored; Save stays disabled until it finishes."
+          : "Uploaded — not saved yet. The previous file stays in place until you Save this record.");
       } catch (error) {
-        if (status) status.textContent = error.message;
-        setNotice(error.message, "error");
+        const stillCurrent = session === editorSession && resource === state.resource
+          && document.body.classList.contains("cms-editor-open");
+        if (!stillCurrent) {
+          setNotice("An earlier upload failed (" + error.message + ") and was not applied to this record.", "error");
+        } else if (token === entry.latestToken) {
+          // Failure: the previous URL is untouched.
+          setStatus("error", "Upload failed — previous URL kept. " + error.message);
+          setNotice(error.message, "error");
+        } else if (entry.appliedToken) {
+          setStatus("uploaded", "Uploaded — not saved yet. An earlier upload failed and was ignored; the newest file is in the field.");
+        }
+      } finally {
+        entry.count -= 1;
+        if (entry.count <= 0) pendingUploads.delete(mapKey);
+        if (session === editorSession) {
+          applyUploadSaveLock();
+          refreshDirty();
+        } else {
+          syncCmsFlags();
+        }
       }
     }
-    $("#cmsEditor").addEventListener("change", async event => {
+    $("#cmsEditor").addEventListener("change", event => {
       const input = event.target.closest("[data-cms-upload]");
       const file = input?.files?.[0];
       if (!file) return;
       const scope = input.closest("[data-related-form]") || $("#cmsEditorFields");
-      input.disabled = true;
-      try {
-        await handleCmsUpload(file, input.dataset.cmsUpload,
-          input.dataset.uploadKind === "audio", input.dataset.uploadCategory, scope);
-      } finally {
-        input.disabled = false;
-        input.value = "";
-      }
+      const key = input.dataset.cmsUpload;
+      const isAudio = input.dataset.uploadKind === "audio";
+      const category = input.dataset.uploadCategory;
+      input.value = ""; // picker stays usable for a newer upload (sequence wins)
+      handleCmsUpload(file, key, isAudio, category, scope);
     });
+    const dropTarget = event => event.target.closest("[data-works-dropzone], .cms-upload-field, .cms-works-url");
+    // F-3: only file drags are intercepted. Dragging selected text/URL into
+    // a URL input keeps the browser's native fill behaviour (no
+    // preventDefault before the Files check; dragover exposes types, not
+    // the file list, so check types first).
+    const dragHasFiles = event => [...(event.dataTransfer?.types || [])].includes("Files")
+      || (event.dataTransfer?.files?.length || 0) > 0;
     $("#cmsEditor").addEventListener("dragover", event => {
-      const drop = event.target.closest("[data-works-dropzone]");
-      if (!drop) return;
+      const drop = dropTarget(event);
+      if (!drop || !dragHasFiles(event)) return;
       event.preventDefault();
-      drop.classList.add("is-dragover");
+      if (!cmsSaving) drop.classList.add("is-dragover");
     });
     $("#cmsEditor").addEventListener("dragleave", event => {
-      const drop = event.target.closest("[data-works-dropzone]");
+      const drop = dropTarget(event);
       if (drop && !drop.contains(event.relatedTarget)) drop.classList.remove("is-dragover");
     });
     $("#cmsEditor").addEventListener("drop", event => {
-      const drop = event.target.closest("[data-works-dropzone]");
-      if (!drop) return;
+      const drop = dropTarget(event);
+      if (!drop || !dragHasFiles(event)) return;
       event.preventDefault();
       drop.classList.remove("is-dragover");
+      if (cmsSaving) { blockedWhileSaving(); return; }
       const file = event.dataTransfer?.files?.[0];
       if (!file) return;
-      const scope = $("#cmsEditorFields");
-      if (/\.mp3$/i.test(file.name) || file.type === "audio/mpeg") {
-        handleCmsUpload(file, "audio_url", true, null, scope);
-      } else if (/^image\/(jpeg|png|webp|avif)$/i.test(file.type)) {
-        handleCmsUpload(file, "cover_image_url", false, "portfolio", scope);
-      } else {
-        setNotice("Drop an MP3 preview (max 15 MB) or a cover image (JPG, PNG, WebP or AVIF, max 10 MB).", "error");
+      const isMp3 = /\.mp3$/i.test(file.name) || file.type === "audio/mpeg";
+      const isImage = /^image\/(jpeg|png|webp|avif)$/i.test(file.type);
+      if (drop.matches("[data-works-dropzone]")) {
+        const scope = $("#cmsEditorFields");
+        if (isMp3) handleCmsUpload(file, "audio_url", true, null, scope);
+        else if (isImage) handleCmsUpload(file, "cover_image_url", false, "portfolio", scope);
+        else setNotice("Drop an MP3 preview (max 15 MB) or a cover image (JPG, PNG, WebP or AVIF, max 10 MB).", "error");
+        return;
       }
+      const uploadInput = $("[data-cms-upload]", drop);
+      const fieldInput = $("[data-cms-field]", drop);
+      const key = uploadInput?.dataset.cmsUpload || fieldInput?.dataset.cmsField;
+      if (!key) return;
+      const wantsAudio = uploadInput?.dataset.uploadKind === "audio" || key === "audio_url";
+      if (wantsAudio && !isMp3) { setNotice("Drop an MP3 preview (max 15 MB) here.", "error"); return; }
+      if (!wantsAudio && !isImage) { setNotice("Drop a JPG, PNG, WebP or AVIF image (max 10 MB) here.", "error"); return; }
+      const scope = drop.closest("[data-related-form]") || $("#cmsEditorFields");
+      handleCmsUpload(file, key, wantsAudio,
+        uploadInput?.dataset.uploadCategory || "portfolio", scope);
     });
   }
 
@@ -2158,6 +2971,7 @@
     if (!root || root.dataset.initialized) return;
     root.dataset.initialized = "true";
     window.__pvCmsDirty = false;
+    syncCmsFlags();
     bindEvents();
     renderResources();
     document.addEventListener("admin-dashboard-loaded", () => {
