@@ -99,3 +99,22 @@ body.cms-editor-open .cms-editor-scrim{display:block;position:fixed;inset:0;back
 @media(prefers-reduced-motion:reduce){.s5-tab,.s5-viewtoggle button{transition:none}}
 /* Pickers must sit above the editor drawer. */
 .media-overlay,.cmd-overlay{z-index:160}
+
+/* R-08/R-09/R-10: upload state, stale list, related-draft banner */
+.cms-upload-status[data-upload-state="uploading"]{color:var(--accent);font-weight:700}
+.cms-upload-status[data-upload-state="uploading"]::before{content:"";display:inline-block;width:11px;height:11px;margin-right:7px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;vertical-align:-1px;animation:s5-upload-spin .8s linear infinite}
+.cms-upload-status[data-upload-state="uploaded"]{color:var(--warn);font-weight:700}
+.cms-upload-status[data-upload-state="saved"]{color:var(--ok,#2e9e6b);font-weight:700}
+.cms-upload-status[data-upload-state="error"]{color:var(--danger);font-weight:700}
+@keyframes s5-upload-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.cms-upload-status[data-upload-state="uploading"]::before{animation:none}}
+.cms-upload-field.is-dragover,.cms-works-url.is-dragover{outline:2px dashed var(--accent);outline-offset:3px;border-radius:10px}
+.cms-upload-field.is-locked,.cms-works-dropzone.is-locked{opacity:.55}
+.cms-stale-banner{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 13px;border:1px solid var(--warn);border-radius:12px;background:var(--surface);color:var(--text);font-size:.85rem}
+.cms-stale-banner .btn{min-height:44px;margin-left:auto}
+.cms-related-draft-banner{position:sticky;top:8px;z-index:5;box-shadow:var(--shadow);display:grid;gap:8px;padding:12px 14px;border:1px solid var(--warn);border-radius:12px;background:var(--surface);color:var(--text);font-size:.86rem;line-height:1.45}
+.cms-related-draft-actions{display:flex;gap:8px;flex-wrap:wrap}
+.cms-related-draft-actions .btn{min-height:44px}
+.cms-related-draft-note{margin:0 0 10px;color:var(--warn);font-size:.82rem;font-weight:700}
+.cms-draft-chip{display:inline-flex;padding:3px 8px;border-radius:999px;background:var(--accent-soft);color:var(--warn);font-size:.68rem;font-weight:800;white-space:nowrap}
+#cmsEditor .btn:disabled,#cmsRecords .btn:disabled{opacity:.55;cursor:not-allowed}
