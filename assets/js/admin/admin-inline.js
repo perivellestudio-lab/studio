@@ -1463,10 +1463,11 @@ function serviceCardHtml(r,index,packages,addons){
   +'</span></button>';
 }
 function renderServiceCards(){
+ /* Stage 5 (F-077): the catalogue cards are merged into the scannable
+    Services list (thumbnail, USD price, packages/add-ons, deliverables),
+    so the duplicated card strip stays hidden. */
  const wrap=$("#serviceCardsWrap");if(!wrap)return;
- const active=document.querySelector("[data-cms-resource].is-active");
- const show=(typeof cmsMode==="undefined"||cmsMode==="content")&&active&&active.dataset.cmsResource==="services";
- wrap.hidden=!show;if(!show)return;
+ wrap.hidden=true;return;
  const cms=cmsSnapshot();
  const services=Array.isArray(cms.services)?cms.services:[];
  const countBy=(rows,key)=>{const m={};(rows||[]).forEach(r=>{m[r[key]]=(m[r[key]]||0)+1});return m};
@@ -2226,12 +2227,12 @@ function setCmsMode(mode){
  $("#cmsTitle").textContent=legal?"Legal & Forms":"Works & Services";
  $("#cmsIntro").textContent=legal?"Rarely touched, kept out of daily content: Terms of Service versions and sections, commission forms and their versions. Published versions are immutable — create a new version to change wording or fields. Counts of 0 mean no CMS records exist yet: the public site then uses its built-in static commission form, and no CMS Terms are shown or required until you create and publish a version here.":"One content workspace: pick a view, pick a record, edit it beside the list. Credits, packages and add-ons are edited inline with their work or service — no ping-pong between collections.";
  $("#cmsPhaseLabel").textContent=legal?"SYSTEM · LEGAL & FORMS":"CONTENT WORKSPACE · 3-PANE";
- document.querySelectorAll("[data-cms-resource]").forEach(b=>{b.hidden=legal!==LEGAL_RESOURCES.includes(b.dataset.cmsResource)});
+ document.querySelectorAll("#cmsResourceNav [data-cms-resource]").forEach(b=>{b.hidden=legal!==LEGAL_RESOURCES.includes(b.dataset.cmsResource)});
  document.querySelectorAll(".cms-nav-group-label").forEach(l=>{const t=l.textContent.trim();l.hidden=legal?!(t==="Legal"||t==="Forms"):(t==="Legal"||t==="Forms")});
  const emptyNote=document.querySelector("#cmsEditorEmpty p");if(emptyNote)emptyNote.textContent=legal?"Choose a Terms version, section, form or form version from the list, or add a new one. Empty collections are expected until the first version is created — the public site uses its built-in static form meanwhile.":"Choose a work or service from the list, or add a new one. The editor stays here while you browse — credits, packages and add-ons edit inline below the record.";const sideLegal=document.querySelector("[data-goto-cms]");if(sideLegal)sideLegal.setAttribute("aria-selected",String(legal&&!panel.classList.contains("hidden")));
  const sideCms=document.querySelector('[data-tab="cms"]');if(sideCms&&legal&&!panel.classList.contains("hidden"))sideCms.setAttribute("aria-selected","false");
- const active=document.querySelector("[data-cms-resource].is-active");
- if(active&&active.hidden){const first=document.querySelector("[data-cms-resource]:not([hidden])");if(first)first.click()}
+ const active=document.querySelector("#cmsResourceNav [data-cms-resource].is-active");
+ if(active&&active.hidden){const first=document.querySelector("#cmsResourceNav [data-cms-resource]:not([hidden])");if(first)first.click()}
 }
 document.addEventListener("click",e=>{const go=e.target.closest("[data-site-go]");if(go&&!go.hasAttribute("aria-current"))gotoPage(go.dataset.siteGo)});
 if((location.hash||"").toLowerCase()==="#legal")setCmsMode("legal");
@@ -2253,7 +2254,26 @@ function gotoOrder(id){
  syncCommChrome();renderOrders();gotoPage("orders");
  setTimeout(()=>openCommDrawer(id),60);
 }
-function gotoCms(resource,search,editIndex){const legal=LEGAL_RESOURCES.includes(resource);const hash=legal?"legal":PAGES.cms[1];if(location.hash==="#"+hash)showPage("cms");else location.hash=hash;setCmsMode(legal?"legal":"content");setTimeout(()=>{const nav=document.querySelector('[data-cms-resource="'+resource+'"]');if(nav&&!nav.classList.contains("is-active"))nav.click();const box=$("#cmsSearch");if(box){box.value=editIndex!=null?"":(search||"");box.dispatchEvent(new Event("input",{bubbles:true}))}if(editIndex!=null)setTimeout(()=>{const btn=document.querySelector('[data-cms-edit="'+editIndex+'"]');if(btn&&!btn.disabled){btn.click();btn.scrollIntoView({behavior:"smooth",block:"center"})}},80)},60)}
+function gotoCms(resource,search,editIndex){
+ const legal=LEGAL_RESOURCES.includes(resource);const hash=legal?"legal":PAGES.cms[1];
+ if(location.hash==="#"+hash)showPage("cms");else location.hash=hash;
+ setCmsMode(legal?"legal":"content");
+ setTimeout(()=>{
+  const nav=document.querySelector('#cmsResourceNav [data-cms-resource="'+resource+'"]');
+  if(nav&&!nav.classList.contains("is-active"))nav.click();
+  if(nav&&!nav.classList.contains("is-active"))return; /* switch declined (dirty guard) */
+  /* R5-02: a jump must show its target even when Stage 5 filters/search on
+     the already-active resource hide it (Overview health / Ctrl K / pool). */
+  if(typeof window.__pvCmsResetFiltersForJump==="function")window.__pvCmsResetFiltersForJump();
+  const box=$("#cmsSearch");
+  if(box){box.value=editIndex!=null?"":(search||"");box.dispatchEvent(new Event("input",{bubbles:true}))}
+  if(editIndex!=null)setTimeout(()=>{
+   const btn=document.querySelector('[data-cms-edit="'+editIndex+'"]');
+   if(btn&&!btn.disabled){btn.click();btn.scrollIntoView({behavior:"smooth",block:"center"})}
+   else showToast("That record could not be found — refresh and try again.","error");
+  },80);
+ },60);
+}
 function gotoFreebie(title){gotoPage("freebies");setTimeout(()=>{const box=$("#freebieSearch");if(box){box.value=title||"";box.dispatchEvent(new Event("input",{bubbles:true}))}const row=[...document.querySelectorAll(".freebie-entry")].find(r=>r.style.display!=="none");if(row){row.classList.remove("is-collapsed");const t=row.querySelector("[data-toggle-freebie]");if(t){t.classList.add("is-open");t.setAttribute("aria-expanded","true")}row.scrollIntoView({block:"center"})}},60)}
 function gotoAudio(title){gotoPage("audio");const legacy=$("#legacyTracks");if(legacy)legacy.open=true;setTimeout(()=>{const box=$("#audioSearch");if(box){box.value=title||"";box.dispatchEvent(new Event("input",{bubbles:true}))}const row=[...document.querySelectorAll(".audio-track-row")].find(r=>r.style.display!=="none");if(row){row.classList.remove("is-collapsed");const t=row.querySelector("[data-toggle-audio]");if(t){t.classList.add("is-open");t.setAttribute("aria-expanded","true")}row.scrollIntoView({block:"center"})}},60)}
 function gotoIdentity(key){gotoPage("identity");setTimeout(()=>{const f=document.querySelector('[data-identity-field="'+key+'"]');if(!f)return;const g=f.closest("details");if(g)g.open=true;f.scrollIntoView({behavior:"smooth",block:"center"});f.focus()},80)}
@@ -2477,7 +2497,19 @@ showPage=function(key){pvShowPage(key);if(pvNavFocus){pvNavFocus=false;const pan
  window.addEventListener("beforeunload",e=>{if(dirtySources().length){e.preventDefault();e.returnValue=""}});
  document.addEventListener("click",e=>{
   const nav=e.target.closest("[data-tab],[data-goto-cms],[data-ov-filter],[data-ov-viewall],[data-ov-order],[data-ov-action],[data-ov-health]");
-  if(nav&&dirtySources().length&&!confirm("You have unsaved changes. Leave this page anyway?")){e.preventDefault();e.stopPropagation()}
+  if(!nav)return;
+  /* R-09: no page/record switch while a CMS write is in flight. */
+  if(window.__pvCmsSaving){e.preventDefault();e.stopPropagation();showToast("Wait for the current action to finish.","error");return}
+  /* R-10: an unsaved related draft is saved/discarded in the editor,
+     never auto-discarded by leaving the page (returning to CMS is fine). */
+  const cmsPanel=document.getElementById("cmsPanel");
+  if(window.__pvCmsRelatedDraft&&cmsPanel&&!cmsPanel.classList.contains("hidden")&&nav.dataset.tab!=="cms"){
+   e.preventDefault();e.stopPropagation();
+   showToast("Unsaved related draft — save it, discard it, or keep editing in the editor first.","error");return}
+  if(dirtySources().length){const msg=window.__pvCmsUploadPending
+   ?"An upload is still in progress for this record. Leave this page anyway? The upload result will not be applied to another record. Stay to wait for it, then save."
+   :"You have unsaved changes. Leave this page anyway?";
+   if(!confirm(msg)){e.preventDefault();e.stopPropagation()}}
  },true);
  document.addEventListener("admin-cms-dirty",syncDirtyBar);
  let dirtySyncScheduled=false;const scheduleDirtySync=()=>{if(dirtySyncScheduled)return;dirtySyncScheduled=true;setTimeout(()=>{dirtySyncScheduled=false;syncDirtyBar()},0)};
@@ -2505,11 +2537,9 @@ showPage=function(key){pvShowPage(key);if(pvNavFocus){pvNavFocus=false;const pan
     p.textContent="Files referenced by loaded content, plus uploads from this session. Unreferenced Storage files are not listed; nothing is moved or deleted here.";}});
   const pickTitle=q("#mediaOverlay h3");if(pickTitle)pickTitle.textContent="Pick from Used media";
   // Save labels
-  const labels={"#saveFreebies":"Save all freebies","#saveAudioPlayer":"Save bottom player","#saveLinks":"Save links","#cmsSaveRecord":"Save record"};
+  const labels={"#saveFreebies":"Save all freebies","#saveAudioPlayer":"Save bottom player","#saveLinks":"Save links"};
   Object.entries(labels).forEach(([sel,t])=>{const b=q(sel);if(b&&!/saving/i.test(b.textContent))b.textContent=t});
-  // One Cancel in CMS editor: keep bottom Cancel + Save, hide top duplicates
-  ["#cmsCancelEdit"].forEach(sel=>{const b=q(sel);if(b)b.hidden=true});
-  qa("#cmsEditor .cms-editor-head button").forEach(b=>{if(/^(close|cancel)$/i.test(b.textContent.trim()))b.hidden=true});
+  // Stage 5 drawer: top Close + bottom Cancel/Save all stay visible.
   // Panel minimize chrome off (main panels)
   qa(".panel-collapse-toggle").forEach(b=>{b.hidden=true;
    const panel=b.closest("section.panel");if(panel){panel.classList.remove("is-collapsed");
@@ -2544,18 +2574,7 @@ showPage=function(key){pvShowPage(key);if(pvNavFocus){pvNavFocus=false;const pan
   }
   const legalBox=q(".pv-legal-tasks");
   if(legalBox&&cms)legalBox.hidden=cms.dataset.cmsMode!=="legal";
-  // Services cards main, list demoted
-  const svc=q("#serviceCardsWrap");
-  if(svc&&!q("[data-pv-service-list]",svc)){
-   const t=mk("button","btn alt","Show services list");t.type="button";t.dataset.pvServiceList="1";
-   t.setAttribute("aria-expanded","false");
-   t.addEventListener("click",()=>{const hide=cms.classList.toggle("pv-hide-service-list");
-    t.textContent=hide?"Show services list":"Hide services list";t.setAttribute("aria-expanded",String(!hide))});
-   const head=q(".svc-cards-head",svc);if(head)head.appendChild(t);
-   const note=q(".svc-cards-head p",svc);
-   if(note)note.textContent="Pick a service card to edit it — packages and add-ons are inline in the editor. The full list is under Show services list.";
-  }
-  if(cms&&svc&&!svc.hidden&&!cms.dataset.pvSvcInit){cms.dataset.pvSvcInit="1";cms.classList.add("pv-hide-service-list")}
+  // Stage 5: services list is the single view (cards merged, F-077).
   // Stored-only links collapsed
   const grid=q("#linksPanel .settings-grid");
   if(grid&&!q(".pv-stored",grid)){
@@ -2576,7 +2595,7 @@ showPage=function(key){pvShowPage(key);if(pvNavFocus){pvNavFocus=false;const pan
  }
  document.addEventListener("click",e=>{
   const legal=e.target.closest("[data-pv-legal]");
-  if(legal){const b=q('[data-cms-resource="'+legal.dataset.pvLegal+'"]');if(b){b.hidden=false;b.click()}return}
+  if(legal){const b=q('#cmsResourceNav [data-cms-resource="'+legal.dataset.pvLegal+'"]');if(b){b.hidden=false;b.click()}return}
  });
  function wrapAdvanced(row,selectors){
   if(row.dataset.pvFiles)return;row.dataset.pvFiles="1";
@@ -2711,7 +2730,7 @@ showPage=function(key){pvShowPage(key);if(pvNavFocus){pvNavFocus=false;const pan
  }
  function processUploadText(){
   qa("[data-upload-status],[data-freebie-upload-status],[data-audio-upload-status],.media-scope").forEach(e=>{
-   if(/uploaded/i.test(e.textContent)&&!/not live/i.test(e.textContent)){
+   if(/uploaded/i.test(e.textContent)&&!/not live|not saved/i.test(e.textContent)){
     e.textContent=e.textContent.replace(/\s*Save[^.]*\.?/i,"")+" Uploaded, not live yet — save this page.";
     uploadPending=true;
    }});
