@@ -10,7 +10,7 @@ async function init(){setupPanelMinimize();try{const a=await api("/api/admin-aut
 $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();$("#loginButton").disabled=true;$("#loginMessage").textContent="Signing in…";try{await api("/api/admin-auth",{method:"POST",body:JSON.stringify({password:$("#password").value})});$("#password").value="";showAuth(false);await load()}catch(err){$("#loginMessage").textContent=err.message}finally{$("#loginButton").disabled=false}});
 async function signOut(){try{await api("/api/admin-auth?action=logout",{method:"POST",body:JSON.stringify({action:"logout"})})}finally{showAuth(true)}}$("#logoutTop").addEventListener("click",signOut);
 function setLoading(on){const dash=$("#dashboard");if(!dash)return;dash.setAttribute("aria-busy",String(on));let sk=$("#pvSkeleton");if(on&&!sk){sk=document.createElement("div");sk.id="pvSkeleton";sk.className="pv-skeleton";sk.setAttribute("role","status");sk.innerHTML="<p>Loading admin data\u2026</p><div class=\"pv-skel-row\"></div><div class=\"pv-skel-row\"></div><div class=\"pv-skel-row short\"></div>";const c=dash.querySelector(".content");if(c)c.prepend(sk)}if(!on&&sk)sk.remove()}
-async function load(){setLoading(true);ovLoadError="";ovLoading=true;renderOverview();try{const d=await api("/api/admin-data");if(!Array.isArray(d.orders))throw new Error("Dashboard data was incomplete. Press Refresh to try again.");orders=d.orders;orders.forEach(o=>{if(!knownOrderIds.has(o.request_id)){collapsedOrders.add(o.request_id);knownOrderIds.add(o.request_id)}});settings=d.settings||{};ovLoadedAt=new Date();orderDrafts.clear();suppressDraftCapture=true;renderStats();renderOrders();renderFreebies();renderLinks();renderCommissionStatus();renderIdentity();renderAudioTracks();renderPoolPanel(false);renderMedia();showPage(pageFromHash());document.dispatchEvent(new Event("admin-dashboard-loaded"))}catch(err){ovLoadError=err.message;renderOverview();const m=$("#globalMessage");if(m)m.textContent="Could not load commissions: "+err.message+(ovLoadedAt?" Showing the last loaded data — press Refresh to retry.":" Press Refresh to retry.");if(!orders.length){const rc=$("#ordersResultCount");if(rc)rc.textContent="Commissions failed to load — press Refresh."}}finally{ovLoading=false;renderOverview();setLoading(false)}}
+async function load(){setLoading(true);ovLoadError="";ovLoading=true;renderOverview();try{const d=await api("/api/admin-data");if(!Array.isArray(d.orders))throw new Error("Dashboard data was incomplete. Press Refresh to try again.");orders=d.orders;orders.forEach(o=>{if(!knownOrderIds.has(o.request_id)){collapsedOrders.add(o.request_id);knownOrderIds.add(o.request_id)}});settings=d.settings||{};ovLoadedAt=new Date();renderStats();renderOrders();renderFreebies();renderLinks();renderCommissionStatus();renderIdentity();renderAudioTracks();renderPoolPanel(false);renderMedia();showPage(pageFromHash());document.dispatchEvent(new Event("admin-dashboard-loaded"))}catch(err){ovLoadError=err.message;renderOverview();const m=$("#globalMessage");if(m)m.textContent="Could not load commissions: "+err.message+(ovLoadedAt?" Showing the last loaded data — press Refresh to retry.":" Press Refresh to retry.");if(!orders.length){const rc=$("#ordersResultCount");if(rc)rc.textContent="Commissions failed to load — press Refresh."}}finally{ovLoading=false;renderOverview();setLoading(false)}}
 /* Gate 4 Stage 3 — Overview (Concept D) over the existing loaded data.
    One render layer: this replaces the old Today inbox + stat cards +
    analytics panel, and pvSimplify no longer regroups anything here.
@@ -263,7 +263,10 @@ function parseUsd(v){const s=String(v??"").trim().replace(/[$,\s]/g,"").replace(
    Partially paid orders contribute nothing: their full quoted amount is not treated
    as unpaid and no remaining balance is estimated (no partial sum is known).
    Neither figure is verified revenue or a verified amount owed. */
-function quoteTotals(list){return list.reduce((t,o)=>{const v=parseUsd(o.quoted_price);if(v==null)return t;const p=payStatus(o);if(p==="Paid")t.paidQuotes+=v;else if(p==="Unpaid"&&!o.is_archived&&o.status!=="Cancelled")t.unpaidQuotes+=v;return t},{paidQuotes:0,unpaidQuotes:0})}
+/* totalQuoted (D-6): quoted USD on loaded requests with a quote > 0,
+   excluding Cancelled, archived and Refunded — a quotation total with a
+   clear label, never revenue. */
+function quoteTotals(list){return list.reduce((t,o)=>{const v=parseUsd(o.quoted_price);if(v==null)return t;const p=payStatus(o);if(p==="Paid")t.paidQuotes+=v;else if(p==="Unpaid"&&!o.is_archived&&o.status!=="Cancelled")t.unpaidQuotes+=v;if(v>0&&!o.is_archived&&o.status!=="Cancelled"&&p!=="Refunded"){t.totalQuoted+=v;t.totalQuotedCount++}return t},{paidQuotes:0,unpaidQuotes:0,totalQuoted:0,totalQuotedCount:0})}
 function fmtMoney(n){return "$"+Number(n||0).toLocaleString("en-US",{minimumFractionDigits:0,maximumFractionDigits:2})}function orderHeadMeta(o){const parts=[];if(deadlineOf(o))parts.push("Due "+fmtDate(o.brief.deadline));const q=o.quoted_price,b=o.brief?.budget;if(q!=null&&String(q).trim()!=="")parts.push("Quoted "+fmtUsd(q));else if(b!=null&&String(b).trim()!=="")parts.push("Budget "+fmtUsd(b));const ps=payStatus(o);if(ps!=="Unpaid")parts.push(ps);return parts.length?'<p class="order-head-meta'+(isOverdue(o)?' is-overdue':'')+'">'+esc(parts.join(" · "))+'</p>':""}let overviewFilter=null;
 const COMM_PAGE_SIZE=25;
 function commPageFor(list,id){const idx=list.findIndex(o=>o.request_id===id);return idx<0?1:Math.floor(idx/COMM_PAGE_SIZE)+1}
@@ -274,18 +277,16 @@ function commPageFor(list,id){const idx=list.findIndex(o=>o.request_id===id);ret
 function applyOverviewFilter(kind,openId){
  if(!OV_PREDICATES[kind])return;
  commView="table";commBucket="all";
- $("#searchOrders").value="";$("#filterStatus").value="";$("#filterArchive").value="active";
+ clearCommFilterInputs();
  overviewFilter={kind,label:OV_LABELS[kind]};
- commPage=openId?commPageFor(orders.filter(OV_PREDICATES[kind]),openId):1;
- if(openId)collapsedOrders.delete(openId);
+ /* Sort the predicate list the same way the table will, so the opened
+    order lands on its real page; without openId pagination resets to 1. */
+ commPage=openId?commPageFor(filteredOrders(),openId):1;
  syncCommChrome();renderOrders();
  if(location.hash==="#orders")showPage("orders");else location.hash="orders";
- if(openId)setTimeout(()=>{const row=document.querySelector('#orders tr.order-row[data-id="'+CSS.escape(openId)+'"]');
-  if(row){row.classList.add("is-flash");row.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});
-   const btn=row.querySelector("[data-collapse]");if(btn)btn.focus({preventScroll:true});
-   setTimeout(()=>row.classList.remove("is-flash"),2200)}},60);
+ if(openId)setTimeout(()=>openCommDrawer(openId),60);
 }
-function refreshAdminData(){captureOrderDrafts();if(orderDrafts.size&&!confirm("You have unsaved order changes. Refresh anyway and lose them?"))return;orderDrafts.clear();load()}
+function refreshAdminData(){if(isCommDrawerDirty()&&!confirm("You have unsaved commission changes. Refresh anyway and lose them?"))return;if(drawerState.id)closeCommDrawer(true);load()}
 document.addEventListener("click",e=>{
  const stat=e.target.closest("[data-ov-filter],[data-ov-viewall]");
  if(stat){applyOverviewFilter(stat.dataset.ovFilter||stat.dataset.ovViewall);return}
@@ -313,98 +314,328 @@ document.addEventListener("click",e=>{
 $("#ovRefresh").addEventListener("click",refreshAdminData);
 $("#ovRetry").addEventListener("click",refreshAdminData);
 $("#overviewStatusCard").addEventListener("click",()=>{if(location.hash==="#status")showPage("status");else location.hash="status"});
-$("#overviewFilterClear").addEventListener("click",()=>{overviewFilter=null;$("#searchOrders").value="";$("#filterStatus").value="";$("#filterArchive").value="active";commBucket="all";commPage=1;syncCommChrome();renderOrders()});
-["searchOrders","filterStatus","filterArchive"].forEach(id=>document.getElementById(id).addEventListener("input",()=>{if(overviewFilter){overviewFilter=null;const chip=$("#overviewFilterChip");if(chip)chip.hidden=true}commPage=1;renderOrders()}));
-const orderDrafts=new Map();let suppressDraftCapture=false;
-function orderFieldValues(o){return{status:o.status,payment_status:payStatus(o),quoted_price:o.quoted_price||"",quotation_note:o.quotation_note||"",preview_url:o.preview_url||"",delivery_url:o.delivery_url||"",production_updates:(o.production_updates||[]).map(u=>typeof u==="string"?u:u.text||"").join("\n"),admin_note:o.admin_note||""}}
-function captureOrderDrafts(){const byId=new Map(orders.map(o=>[o.request_id,o]));document.querySelectorAll("#orders tr.order-detail").forEach(row=>{const o=byId.get(row.dataset.id);if(!o)return;const base=orderFieldValues(o),draft={};let dirty=false;row.querySelectorAll("[data-field]").forEach(el=>{draft[el.dataset.field]=el.value;if(el.value!==String(base[el.dataset.field]??""))dirty=true});if(dirty)orderDrafts.set(row.dataset.id,draft);else orderDrafts.delete(row.dataset.id)})}
-function statusGroup(st){return{"Awaiting Review":"review","Quotation Sent":"quote","Awaiting Payment":"quote","In Production":"production","Revision":"waiting","Waiting for client response":"waiting","Demo ready — Awaiting feedback":"waiting","Preparing final delivery":"delivery","Completed":"done","On Hold":"hold","Cancelled":"cancelled"}[st]||"production"}
-function filteredOrders(){const q=$("#searchOrders").value.toLowerCase(),status=$("#filterStatus").value,archive=$("#filterArchive").value;return orders.filter(o=>(commView!=="table"||commBucket==="all"||inCommBucket(o,commBucket))&&(!overviewFilter||OV_PREDICATES[overviewFilter.kind](o))&&(!status||o.status===status)&&(archive==="all"||(archive==="archived"?!!o.is_archived:!o.is_archived))&&(!q||[o.request_id,o.brief?.name,o.brief?.contact,o.brief?.type,o.brief?.license,o.brief?.moodBpm,o.brief?.budget,o.status,o.brief?.deadline||"",deadlineOf(o)?fmtDate(o.brief.deadline):"",Object.values(o.answers||{}).join(" ")].join(" ").toLowerCase().includes(q)))}
-function renderOrders(){if(suppressDraftCapture)suppressDraftCapture=false;else captureOrderDrafts();const chip=$("#overviewFilterChip");if(chip){chip.hidden=!overviewFilter;if(overviewFilter)$("#overviewFilterText").textContent="Overview filter: "+overviewFilter.label}const list=filteredOrders();const pages=Math.max(1,Math.ceil(list.length/COMM_PAGE_SIZE));if(commPage>pages)commPage=pages;if(commPage<1)commPage=1;const pageItems=list.slice((commPage-1)*COMM_PAGE_SIZE,commPage*COMM_PAGE_SIZE);const rc=$("#ordersResultCount");if(rc)rc.textContent=commView==="stats"?("Stats cover "+orders.length+" loaded requests"):commView==="table"?("Showing "+pageItems.length+" of "+list.length+" matching · "+orders.length+" loaded requests"+" · Page "+commPage+" of "+pages):("Showing "+list.length+" matching of "+orders.length+" loaded requests");renderCommQueueCounts();if(commView==="board")renderCommBoard(list);else if(commView==="stats")renderCommStats();if(commView!=="table"){const t=$("#orders");if(t)t.innerHTML="";return}$("#orders").innerHTML=list.length?'<div class="orders-table-wrap" role="region" aria-label="Commission requests table, scroll sideways on small screens" tabindex="0"><table class="orders-table"><thead><tr><th scope="col">Request</th><th scope="col">Client</th><th scope="col">Service</th><th scope="col">Status</th><th scope="col">Payment</th><th scope="col">Quoted</th><th scope="col">Due</th><th scope="col"><span class="eyebrow">Detail</span></th></tr></thead><tbody>'+pageItems.map(o=>{const collapsed=collapsedOrders.has(o.request_id),dirty=orderDrafts.has(o.request_id),quoted=(o.quoted_price!=null&&String(o.quoted_price).trim()!=="")?fmtUsd(o.quoted_price):((o.brief?.budget!=null&&String(o.brief.budget).trim()!=="")?"Budget "+fmtUsd(o.brief.budget):"—");return '<tr class="order-row" data-id="'+esc(o.request_id)+'"><td><span class="order-req">'+esc(o.request_id)+'</span>'+(o.status==="Awaiting Review"?'<span class="new-order-badge">NEW</span>':"")+(dirty?'<span class="dirty-badge" data-dirty-badge>Unsaved</span>':"")+'</td><td><span class="order-client">'+esc(o.brief?.name||"Client details not available")+'</span><span class="order-contact">'+esc(o.brief?.contact||"")+'</span></td><td>'+esc(o.brief?.type||"—")+'</td><td><span class="pill" data-status="'+esc(o.status)+'" data-status-group="'+statusGroup(o.status)+'">'+esc(o.status)+'</span>'+(isOverdue(o)?' <span class="pill overdue-badge">Overdue</span>':"")+'</td><td><span class="pill" data-payment="'+esc(payStatus(o))+'">'+esc(payStatus(o))+'</span></td><td class="num">'+esc(quoted)+'</td><td class="num order-due'+(isOverdue(o)?' is-overdue':'')+'">'+esc(o.brief?.deadline?fmtDate(o.brief.deadline):"—")+'</td><td><button type="button" class="btn alt collapse-btn'+(collapsed?'':' is-open')+'" data-collapse aria-label="'+(collapsed?'Expand order':'Minimize order')+'" title="'+(collapsed?'Expand':'Minimize')+'" aria-expanded="'+(!collapsed)+'">'+'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg>'+'</button></td></tr><tr class="order-detail order'+(collapsed?' hidden':'')+'" data-id="'+esc(o.request_id)+'"><td colspan="8"><div class="order-body"><div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button class="btn alt" data-copy-id>Copy Request ID</button><a class="btn alt" href="/?id='+encodeURIComponent(o.request_id)+'#track" target="_blank" rel="noopener noreferrer">Open tracking ↗</a><button class="btn alt" data-archive>'+(o.is_archived?'Unarchive':'Archive')+'</button><button class="btn danger" data-delete-order>Delete</button></div><div class="order-section-label">Client brief</div><div class="brief">'+briefGroup("Project",[briefField("Genre / mood / BPM",o.brief?.moodBpm),briefField("Duration / deliverables",o.brief?.duration),briefField("License",o.brief?.license)])+briefGroup("Schedule & budget",[briefField("Deadline",o.brief?.deadline?fmtDate(o.brief?.deadline):""),briefField("Budget (USD)",o.brief?.budget),briefField("Submitted",new Date(o.created_at).toLocaleString())])+briefGroup("Creative brief",[briefField("Project concept",o.brief?.character,true),briefField("References",o.brief?.reference,true),briefField("Additional notes",o.brief?.extra,true)])+'</div>'+renderCmsSubmissionDetails(o)+'<div class="panel order-timeline-panel is-collapsed" style="box-shadow:none"><div class="order-timeline-head"><strong>Order timeline</strong><button type="button" class="btn alt timeline-toggle" data-timeline-toggle aria-label="Expand timeline" title="Expand timeline" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg></button></div><div class="hint order-timeline-content" style="margin-top:8px">'+renderTimeline(o.timeline)+'</div></div><div class="order-section-label">Update order</div><div class="brief-group-label">Quotation</div><div class="edit-grid"><div><label>Status</label><select data-field="status" aria-label="Status">'+statuses.map(s=>'<option '+(o.status===s?"selected":"")+'>'+s+'</option>').join("")+'</select></div><div><label>Payment status</label><select data-field="payment_status" aria-label="Payment status">'+paymentStatuses.map(s=>'<option '+(payStatus(o)===s?"selected":"")+'>'+s+'</option>').join("")+'</select></div><div><label>Quoted price (USD)</label><input data-field="quoted_price" aria-label="Quoted price (USD)" value="'+esc(o.quoted_price||"")+'" placeholder="e.g. $60"></div><div class="wide"><label>Quotation details (shown to client)</label><textarea data-field="quotation_note" aria-label="Quotation details (shown to client)" placeholder="Scope, deliverables, revision count, payment terms…">'+esc(o.quotation_note||"")+'</textarea></div></div><div class="brief-group-label">Delivery</div><div class="edit-grid"><div><label>Preview link</label><input data-field="preview_url" aria-label="Preview link" value="'+esc(o.preview_url||"")+'" placeholder="https://..."></div><div><label>Final delivery link</label><input data-field="delivery_url" aria-label="Final delivery link" value="'+esc(o.delivery_url||"")+'" placeholder="https://..."></div><div class="wide"><label>Production progress updates (one public update per line)</label><textarea data-field="production_updates" aria-label="Production progress updates (one public update per line)" placeholder="Composition started&#10;Arrangement in progress&#10;Mixing and mastering">'+esc((o.production_updates||[]).map(update=>typeof update==="string"?update:update.text||"").join("\n"))+'</textarea><p class="hint">These updates appear on the client’s Track page. Keep each line short and informative.</p></div></div><div class="brief-group-label">Internal notes</div><div class="edit-grid"><div class="wide"><label>Private admin note (not shown to client)</label><textarea data-field="admin_note" aria-label="Private admin note (not shown to client)">'+esc(o.admin_note||"")+'</textarea></div></div><div class="save-row"><span class="dirty-note" data-dirty-note hidden>Unsaved changes — save before leaving this order.</span><button class="btn" data-save-order>Save order changes</button></div></td></tr>'}).join("")+'</tbody></table></div>'+(pages>1?'<div class="ov3-pager"><span>Page '+commPage+' of '+pages+' · '+list.length+' matching</span><span class="ov3-pager-sp"></span><button type="button" class="btn alt" data-comm-page="prev" '+(commPage<=1?'disabled':'')+'>← Previous</button><button type="button" class="btn alt" data-comm-page="next" '+(commPage>=pages?'disabled':'')+'>Next →</button></div>':''):'<div class="empty">No commission requests match this filter.</div>';
- // restore drafts + dirty notes
- orderDrafts.forEach((draft,id)=>{const row=document.querySelector('#orders tr.order-detail[data-id="'+CSS.escape(id)+'"]');if(!row)return;Object.entries(draft).forEach(([f,v])=>{const el=row.querySelector('[data-field="'+f+'"]');if(el)el.value=v});const note=row.querySelector("[data-dirty-note]");if(note)note.hidden=false})}
-/* VGen board graft 2026-12-17 — Commissions Board/Table/Stats + Services cards.
-   Read-only triage over existing statuses; editing stays in Table/CMS editor.
-   No drag (bucket -> exact status would be ambiguous), no waitlist, no public
-   queue, no wallet/milestones: those need backend decisions, not a reskin. */
-const COMM_BUCKETS=[["attention","Attention"],["waiting","Waiting client"],["progress","In progress"],["paused","Paused"],["done","Completed"]];
-let commView="board",commBucket="all",commPage=1;
-function commBucketOf(o){
- if(o.status==="Awaiting Review")return "attention";
- if(["Quotation Sent","Awaiting Payment","Waiting for client response","Demo ready — Awaiting feedback"].includes(o.status))return "waiting";
- if(["In Production","Revision","Preparing final delivery"].includes(o.status))return "progress";
- if(o.status==="On Hold")return "paused";
- if(o.status==="Completed")return "done";
- return null; /* Cancelled: Table/All + status filter only, never merged into Paused */
-}
+/* Gate 4 Stage 4 — Commissions (Concept D) over the existing loaded data.
+   One render layer: Table (default) / Board / Stats read the same filtered
+   list and the same D-2 predicates as Overview; editing happens only in
+   the drawer, which saves through the existing PATCH payloads unchanged.
+   Next Action (D-1 hybrid): the row/card button only opens the drawer at
+   the relevant section; an explicit fill button inside the drawer fills
+   status/payment, and nothing is stored until Save changes. Quote stays
+   visible to the client whenever one is stored (D-5, existing behaviour,
+   no toggle). "Today" is the Asia/Jakarta calendar day (D-11). */
+let commView="table",commBucket="all",commPage=1,commSort="deadline";
+const COMM_WAITING=["Quotation Sent","Awaiting Payment","Waiting for client response","Demo ready — Awaiting feedback"];
+const COMM_PROGRESS=["In Production","Revision","Preparing final delivery"];
+const COMM_QUEUES=[["all","All"],["needs","Needs action"],["waiting","Waiting client"],["progress","In progress"],["paused","Paused"],["completed","Completed"],["archived","Archived"],["cancelled","Cancelled"]];
 function inCommBucket(o,bucket){
- return bucket==="attention"?(!o.is_archived&&(o.status==="Awaiting Review"||isOverdue(o))):commBucketOf(o)===bucket;
+ if(!o)return false;
+ switch(bucket){
+  case "all":return !o.is_archived;
+  case "needs":return needsActionOrder(o);
+  case "waiting":return !o.is_archived&&COMM_WAITING.includes(o.status);
+  case "progress":return !o.is_archived&&COMM_PROGRESS.includes(o.status);
+  case "paused":return !o.is_archived&&o.status==="On Hold";
+  case "completed":return !o.is_archived&&o.status==="Completed";
+  case "archived":return !!o.is_archived;
+  case "cancelled":return !o.is_archived&&o.status==="Cancelled";
+  default:return !o.is_archived;
+ }
 }
-function commQueueBase(){
- const q=($("#searchOrders")?$("#searchOrders").value:"").toLowerCase();
- const archive=$("#filterArchive")?$("#filterArchive").value:"active";
- return orders.filter(o=>(archive==="all"||(archive==="archived"?!!o.is_archived:!o.is_archived))
-  &&(!q||[o.request_id,o.brief?.name,o.brief?.contact,o.brief?.type].join(" ").toLowerCase().includes(q)));
+function commOrder(id){return orders.find(o=>o.request_id===id)||null}
+const COMM_AUTO_NOTES={"Awaiting Review":"Request received","Quotation Sent":"Check Discord","Awaiting Payment":"Payment required","Waiting for client response":"Waiting for client response","In Production":"Work in progress","Demo ready — Awaiting feedback":"Demo ready — Awaiting feedback","Revision":"Adjustments in progress","Preparing final delivery":"Preparing final delivery","Completed":"Final files ready","On Hold":"Temporarily paused","Cancelled":"Request cancelled"};
+const COMM_NEXT={
+ "Awaiting Review":[["Review & quote","Fill status: Quotation Sent","status","Quotation Sent","sec-quotation"]],
+ "Quotation Sent":[["Follow up","Fill status: Awaiting Payment","status","Awaiting Payment","sec-quotation"]],
+ "Awaiting Payment":[["Check payment","Fill status: In Production","status","In Production","sec-payment"]],
+ "In Production":[["Send preview","Fill status: Demo ready — Awaiting feedback","status","Demo ready — Awaiting feedback","sec-production"]],
+ "Demo ready — Awaiting feedback":[["Revision requested","Fill status: Revision","status","Revision","sec-production"],["Approved","Fill status: Preparing final delivery","status","Preparing final delivery","sec-production"]],
+ "Revision":[["Send revision","Fill status: Demo ready — Awaiting feedback","status","Demo ready — Awaiting feedback","sec-production"]],
+ "Waiting for client response":[["Nudge client","Fill status: In Production","status","In Production","sec-client"]],
+ "Preparing final delivery":[["Deliver finals","Fill status: Completed","status","Completed","sec-production"]],
+ "On Hold":[["Resume check","Fill status: In Production","status","In Production","sec-production"]]
+};
+function commNextActions(o){
+ if(!o||o.is_archived||o.status==="Completed"||o.status==="Cancelled")return[];
+ const list=(COMM_NEXT[o.status]||[]).map(a=>({label:a[0],fillLabel:a[1],field:a[2],value:a[3],section:a[4]}));
+ if(payStatus(o)!=="Paid"&&payStatus(o)!=="Refunded")
+  list.push({label:"Mark paid",fillLabel:"Fill payment: Paid",field:"payment_status",value:"Paid",section:"sec-payment"});
+ return list;
+}
+/* D-7 quote validation: new input is numeric USD (optional $, thousands
+   commas, at most 2 decimals, never negative). Empty stays empty and "0"
+   stays zero — they are different stored values. A legacy value that does
+   not parse is shown as stored and may be saved back unchanged; it is
+   never silently rewritten, and changing it requires a valid number. */
+function validateQuote(value,original){
+ const v=String(value??"").trim(),orig=String(original??"").trim();
+ if(v===orig)return{ok:true,value:String(original??"")};
+ if(v==="")return{ok:true,value:""};
+ if(/^-/.test(v)||/^-\$/.test(v))return{ok:false,error:"Quoted price cannot be negative."};
+ if(!/^\$?(\d{1,3}(,\d{3})+|\d+)(\.\d{1,2})?$/.test(v))
+  return{ok:false,error:"Enter a numeric USD amount, e.g. 150 or 150.50 (no text, at most 2 decimals)."};
+ return{ok:true,value:v.replace(/[$,]/g,"")};
+}
+function isHttpsUrl(v){
+ try{const u=new URL(String(v).trim());return u.protocol==="https:"&&!!u.hostname}catch(e){return false}
+}
+/* F-05: a new or changed preview/delivery link must be HTTPS. A legacy
+   non-HTTPS link already stored is kept exactly as-is when unchanged —
+   it is flagged in the drawer, never deleted or rewritten by a save. */
+function validateLinkField(value,original,label){
+ const v=String(value??"").trim(),orig=String(original??"").trim();
+ if(v===orig)return{ok:true,value:String(original??"")};
+ if(v==="")return{ok:true,value:""};
+ if(!isHttpsUrl(v))return{ok:false,error:label+" must be a valid https:// link."};
+ return{ok:true,value:v};
+}
+function commSearchText(o){
+ const b=o.brief||{};
+ return [o.request_id,o.id,o.order_id,o.legacy_id,b.name,b.contact,b.type,b.license,b.moodBpm,
+  b.duration,b.character,b.reference,b.extra,b.budget,o.status,payStatus(o),o.quoted_price,
+  b.deadline||"",deadlineOf(o)?fmtDate(b.deadline):"",o.quotation_note,
+  (o.production_updates||[]).map(u=>typeof u==="string"?u:u.text||"").join(" "),
+  Object.values(o.answers||{}).join(" ")].join(" ").toLowerCase();
+}
+function commFilterValues(){
+ return{q:($("#searchOrders")?$("#searchOrders").value:"").trim().toLowerCase(),
+  status:$("#filterStatus")?$("#filterStatus").value:"",
+  payment:$("#filterPayment")?$("#filterPayment").value:"",
+  deadline:$("#filterDeadline")?$("#filterDeadline").value:""};
+}
+function filteredOrders(){
+ const f=commFilterValues(),today=jakartaToday().serial;
+ const list=orders.filter(o=>{
+  if(overviewFilter){if(!OV_PREDICATES[overviewFilter.kind](o))return false}
+  else if(!inCommBucket(o,commBucket))return false;
+  if(f.status&&o.status!==f.status)return false;
+  if(f.payment&&payStatus(o)!==f.payment)return false;
+  if(f.deadline){
+   const p=deadlineOf(o);
+   if(f.deadline==="overdue"&&!isOverdue(o))return false;
+   if(f.deadline==="soon"&&!(p&&p.serial>=today&&p.serial<=today+7&&!o.is_archived&&o.status!=="Completed"&&o.status!=="Cancelled"))return false;
+   if(f.deadline==="none"&&p)return false;
+  }
+  if(f.q&&!commSearchText(o).includes(f.q))return false;
+  return true;
+ });
+ const byNewest=(a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||""));
+ list.sort((a,b)=>{
+  if(commSort==="client")return String(a.brief?.name||"").localeCompare(String(b.brief?.name||""))||byNewest(a,b);
+  if(commSort==="newest")return byNewest(a,b);
+  if(commSort==="quote-desc"||commSort==="quote-asc"){
+   const qa=parseUsd(a.quoted_price),qb=parseUsd(b.quoted_price);
+   if(qa==null&&qb==null)return byNewest(a,b);
+   if(qa==null)return 1;if(qb==null)return -1;
+   return (commSort==="quote-desc"?qb-qa:qa-qb)||byNewest(a,b);
+  }
+  const da=deadlineOf(a),db=deadlineOf(b);
+  if(da&&db)return da.serial-db.serial||byNewest(a,b);
+  if(da)return -1;if(db)return 1;
+  return byNewest(a,b);
+ });
+ return list;
 }
 function renderCommQueueCounts(){
- const base=commQueueBase();
  document.querySelectorAll("[data-comm-count]").forEach(el=>{
-  const b=el.dataset.commCount;
-  el.textContent=b==="all"?base.length:base.filter(o=>inCommBucket(o,b)).length;
+  el.textContent=orders.filter(o=>inCommBucket(o,el.dataset.commCount)).length;
  });
+}
+function commQuoteCell(o){
+ const raw=o.quoted_price;
+ if(raw!=null&&String(raw).trim()!==""){
+  const v=parseUsd(raw);
+  return v==null?esc(String(raw).trim())+' <span class="cm4-legacy" title="Legacy value, not a plain USD number">legacy</span>':esc(fmtMoney(v));
+ }
+ if(o.brief?.budget!=null&&String(o.brief.budget).trim()!=="")
+  return '<span class="cm4-muted">Budget '+esc(fmtUsd(o.brief.budget))+'</span>';
+ return '<span class="cm4-muted">—</span>';
+}
+function commDeadlineCell(o){
+ const p=deadlineOf(o);
+ if(!p){
+  const raw=String(o.brief?.deadline??"").trim();
+  return '<span class="cm4-muted">'+(raw?"No valid deadline":"No deadline")+'</span>';
+ }
+ if(o.is_archived||o.status==="Completed"||o.status==="Cancelled")return esc(fmtDate(o.brief.deadline));
+ return esc(fmtDate(o.brief.deadline))+' <span class="cm4-sub'+(isOverdue(o)?" is-overdue":"")+'">'+esc(relDeadline(o))+"</span>";
+}
+function statusGroup(st){return{"Awaiting Review":"review","Quotation Sent":"quote","Awaiting Payment":"quote","In Production":"production","Revision":"waiting","Waiting for client response":"waiting","Demo ready — Awaiting feedback":"waiting","Preparing final delivery":"delivery","Completed":"done","On Hold":"hold","Cancelled":"cancelled"}[st]||"production"}
+function commPills(o){
+ return '<span class="pill" data-status="'+esc(o.status)+'" data-status-group="'+statusGroup(o.status)+'">'+esc(o.status)+"</span>"
+  +(isOverdue(o)?' <span class="pill overdue-badge">Overdue</span>':"")
+  +(o.is_archived?' <span class="pill">Archived</span>':"");
+}
+function commNextButton(o){
+ const acts=commNextActions(o);
+ if(!acts.length)return"";
+ return '<button type="button" class="cm4-next" data-comm-next="'+esc(o.request_id)+'" data-comm-next-section="'+esc(acts[0].section)+'">'+esc(acts[0].label)+" →</button>";
+}
+function commDetailHtml(o){
+ const cell=(label,value)=>'<div><b>'+esc(label)+"</b>"+esc(value||"—")+"</div>";
+ const rawDeadline=String(o.brief?.deadline??"").trim();
+ return '<div class="cm4-detail-grid">'
+  +cell("Discord / contact",o.brief?.contact)
+  +cell("License",o.brief?.license)
+  +cell("Genre / mood / BPM",o.brief?.moodBpm)
+  +cell("Duration / deliverables",o.brief?.duration)
+  +cell("Budget (USD)",o.brief?.budget)
+  +cell("Submitted",o.created_at?fmtTimestampJakarta(o.created_at):"")
+  +cell("Preferred deadline",deadlineOf(o)?fmtDate(o.brief.deadline)+" ("+relDeadline(o)+")":rawDeadline?"No valid deadline (stored: "+rawDeadline+")":"No deadline")
+  +cell("Project concept",o.brief?.character)
+  +'</div><div class="cm4-detail-actions">'
+  +'<button type="button" class="btn alt" data-comm-open="'+esc(o.request_id)+'">Open full detail</button>'
+  +'<button type="button" class="btn alt" data-comm-copy="'+esc(o.request_id)+'" data-comm-copy-label="Request ID">Copy Request ID</button>'
+  +(o.brief?.contact?'<button type="button" class="btn alt" data-comm-copy="'+esc(o.brief.contact)+'" data-comm-copy-label="Discord / contact">Copy Discord</button>':"")
+  +"</div>";
+}
+function renderCommTable(list){
+ const pages=Math.max(1,Math.ceil(list.length/COMM_PAGE_SIZE));
+ if(commPage>pages)commPage=pages;if(commPage<1)commPage=1;
+ const pageItems=list.slice((commPage-1)*COMM_PAGE_SIZE,commPage*COMM_PAGE_SIZE);
+ if(!list.length){
+  const anyLoaded=orders.length>0;
+  return '<div class="cm4-empty"><b>'+(anyLoaded?"No commissions match":"No commissions yet")+"</b><p>"
+   +(anyLoaded?"Try clearing the search or filters — archived requests only appear in the Archived queue."
+              :"New requests from the website commission form will appear here.")+"</p>"
+   +(anyLoaded?'<button type="button" class="btn alt" data-comm-clear>Clear search &amp; filters</button>':"")+"</div>";
+ }
+ const rows=pageItems.map(o=>{
+  const expanded=!collapsedOrders.has(o.request_id);
+  const name=o.brief?.name||"Client details not available";
+  return '<tr class="order-row" data-id="'+esc(o.request_id)+'">'
+   +'<td class="cm4-col-client"><button type="button" class="cm4-client" data-comm-open="'+esc(o.request_id)+'">'+esc(name)+"</button>"
+   +(o.status==="Awaiting Review"&&!o.is_archived?'<span class="new-order-badge">NEW</span>':"")
+   +(isCommDrawerDirty()&&drawerState.id===o.request_id?'<span class="dirty-badge">Unsaved</span>':"")
+   +'<span class="cm4-req">'+esc(o.request_id)+'</span><span class="cm4-mobile-deadline">'+commDeadlineCell(o)+"</span></td>"
+   +'<td class="cm4-col-service">'+esc(o.brief?.type||"—")+"</td>"
+   +'<td class="cm4-col-status">'+commPills(o)+"</td>"
+   +'<td class="cm4-col-payment"><span class="pill" data-payment="'+esc(payStatus(o))+'">'+esc(payStatus(o))+"</span></td>"
+   +'<td class="num cm4-col-quote">'+commQuoteCell(o)+"</td>"
+   +'<td class="cm4-col-deadline'+(isOverdue(o)?" is-overdue":"")+'">'+commDeadlineCell(o)+"</td>"
+   +'<td class="cm4-col-action"><span class="cm4-rowact">'+commNextButton(o)
+   +'<button type="button" class="cm4-iconbtn" data-collapse aria-expanded="'+expanded+'" aria-label="'+(expanded?"Collapse":"Expand")+" details for "+esc(name)+'"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg></button>'
+   +'<button type="button" class="cm4-iconbtn" data-comm-menu="'+esc(o.request_id)+'" aria-haspopup="menu" aria-expanded="false" aria-label="More actions for '+esc(name)+'"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="4" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="10" cy="16" r="1.6"/></svg></button>'
+   +"</span></td></tr>"
+   +(expanded?'<tr class="order-detail" data-id="'+esc(o.request_id)+'"><td colspan="7">'+commDetailHtml(o)+"</td></tr>":"");
+ }).join("");
+ return '<div class="orders-table-wrap cm4-table-wrap" role="region" aria-label="Commission requests table, scroll sideways on small screens" tabindex="0">'
+  +'<table class="orders-table cm4-table"><thead><tr><th scope="col">Client &amp; Request ID</th><th scope="col">Service</th><th scope="col">Status</th><th scope="col">Payment</th><th scope="col">Quoted</th><th scope="col">Deadline</th><th scope="col" class="cm4-th-action">Action</th></tr></thead><tbody>'
+  +rows+"</tbody></table></div>"
+  +(pages>1?'<div class="ov3-pager cm4-pager"><span>Page '+commPage+" of "+pages+" · "+list.length+' matching</span><span class="ov3-pager-sp"></span>'
+   +'<button type="button" class="btn alt" data-comm-page="prev"'+(commPage<=1?" disabled":"")+'>← Previous</button>'
+   +'<button type="button" class="btn alt" data-comm-page="next"'+(commPage>=pages?" disabled":"")+'>Next →</button></div>':"");
 }
 function commCardHtml(o){
  const name=o.brief?.name||"Client details not available";
- const quoted=(o.quoted_price!=null&&String(o.quoted_price).trim()!=="")?("Quoted "+fmtUsd(o.quoted_price))
-  :((o.brief?.budget!=null&&String(o.brief.budget).trim()!=="")?("Budget "+fmtUsd(o.brief.budget)):"Quoted —");
- const due=deadlineOf(o)?("Deadline "+fmtDate(o.brief.deadline)):"No deadline set";
- return '<button type="button" class="comm-card" data-comm-open="'+esc(o.request_id)+'" aria-label="Open commission '+esc(name)+" "+esc(o.request_id)+' in Table">'
-  +'<span class="comm-client"><span class="comm-avatar" aria-hidden="true">'+esc(String(name).trim().charAt(0).toUpperCase()||"✦")+'</span>'
-  +'<span><b>'+esc(name)+'</b><small>'+esc(o.request_id)+(o.brief?.contact?" · "+esc(o.brief.contact):"")+'</small></span></span>'
-  +'<span class="comm-service">'+esc(o.brief?.type||"Commission")+'</span>'
-  +'<span class="comm-meta"><span class="'+(isOverdue(o)?"is-overdue":"")+'">'+esc(due)+(isOverdue(o)?" · Overdue":"")+'</span><span>'+esc(quoted)+'</span></span>'
-  +'<span class="comm-pills"><span class="pill" data-status="'+esc(o.status)+'" data-status-group="'+statusGroup(o.status)+'">'+esc(o.status)+'</span>'
-  +'<span class="pill" data-payment="'+esc(payStatus(o))+'">'+esc(payStatus(o))+'</span>'
-  +(o.is_archived?'<span class="pill">Archived</span>':"")
-  +(orderDrafts.has(o.request_id)?'<span class="dirty-badge">Unsaved</span>':"")
-  +'</span></button>';
+ return '<article class="comm-card cm4-card" data-id="'+esc(o.request_id)+'">'
+  +'<button type="button" class="cm4-card-main" data-comm-open="'+esc(o.request_id)+'" aria-label="Open commission '+esc(name)+" "+esc(o.request_id)+'">'
+  +'<span class="comm-client"><span class="comm-avatar" aria-hidden="true">'+esc(String(name).trim().charAt(0).toUpperCase()||"✦")+"</span>"
+  +"<span><b>"+esc(name)+"</b><small>"+esc(o.request_id)+(o.brief?.contact?" · "+esc(o.brief.contact):"")+"</small></span></span>"
+  +'<span class="comm-service">'+esc(o.brief?.type||"Commission")+"</span>"
+  +'<span class="comm-meta"><span class="'+(isOverdue(o)?"is-overdue":"")+'">'+(deadlineOf(o)?"Deadline "+esc(fmtDate(o.brief.deadline))+((o.is_archived||o.status==="Completed"||o.status==="Cancelled")?"":" · "+esc(relDeadline(o))):"No deadline")+"</span>"
+  +"<span>"+commQuoteCell(o)+"</span></span>"
+  +'<span class="comm-pills">'+commPills(o)+' <span class="pill" data-payment="'+esc(payStatus(o))+'">'+esc(payStatus(o))+"</span></span>"
+  +"</button>"
+  +(commNextActions(o).length?'<span class="cm4-card-next">'+commNextButton(o)+"</span>":"")
+  +"</article>";
 }
 function renderCommBoard(list){
  const wrap=$("#commBoard");if(!wrap)return;
- const cancelled=list.filter(o=>o.status==="Cancelled").length;
- wrap.innerHTML='<div class="comm-board" role="region" aria-label="Commissions board, scroll sideways on small screens">'
-  +COMM_BUCKETS.map(([key,label])=>{
+ if(!list.length){
+  wrap.innerHTML='<div class="cm4-empty"><b>'+(orders.length?"No commissions match":"No commissions yet")+"</b><p>Try clearing the search or filters.</p>"
+   +(orders.length?'<button type="button" class="btn alt" data-comm-clear>Clear search &amp; filters</button>':"")+"</div>";
+  return;
+ }
+ let cols=[["needs","Needs action"],["waiting","Waiting client"],["progress","In progress"],["paused","Paused"],["completed","Completed"]];
+ if(commBucket==="archived")cols=[["archived","Archived"]];
+ else if(commBucket==="cancelled")cols=[["cancelled","Cancelled"]];
+ else if(list.some(o=>o.is_archived))cols.push(["archived","Archived"]);
+ const cancelled=list.filter(o=>o.status==="Cancelled"&&!o.is_archived).length;
+ wrap.innerHTML='<p class="comm-board-note cm4-board-note">Grouped by queue. Needs action overlaps the status columns (an overdue order appears in both). Open a card to edit in the drawer — cards are not dragged, so status never changes by accident.'
+  +(cancelled&&commBucket!=="cancelled"?' <button type="button" class="cm4-link" data-comm-goto-queue="cancelled">Cancelled ('+cancelled+") — view in Table</button>":"")
+  +'</p><div class="comm-board cm4-board" role="region" aria-label="Commissions board, scroll sideways on small screens">'
+  +cols.map(([key,label])=>{
     const cards=list.filter(o=>inCommBucket(o,key));
+    const shown=cards.slice(0,30);
     return '<section class="comm-col'+(commBucket===key?" is-target":"")+'" data-col="'+key+'" aria-label="'+label+'">'
-     +'<div class="comm-colhead"><span><span class="comm-dot" aria-hidden="true"></span>'+label+'</span><span class="comm-count">'+cards.length+'</span></div>'
-     +(cards.length?cards.map(commCardHtml).join(""):'<div class="comm-empty">Nothing here.</div>')
-     +'</section>';
-   }).join("")
-  +'</div><p class="comm-board-note">Attention overlaps the other columns: it is Awaiting Review plus anything overdue, derived from the deadline — not a stored status. Cards open in Table for editing; there is no drag-to-move, because a bucket is several existing statuses.'
-  +(cancelled?' '+cancelled+' cancelled commission'+(cancelled===1?" is":"s are")+' not shown on the Board — find '+(cancelled===1?"it":"them")+' in Table under All.':"")
-  +'</p>';
+     +'<div class="comm-colhead"><span><span class="comm-dot" aria-hidden="true"></span>'+label+'</span><span class="comm-count">'+cards.length+"</span></div>"
+     +(shown.length?shown.map(commCardHtml).join("")
+       +(cards.length>shown.length?'<div class="comm-empty">+ '+(cards.length-shown.length)+" more — refine the search or use Table view</div>":"")
+       :'<div class="comm-empty">Nothing here.</div>')
+     +"</section>";
+   }).join("")+"</div>";
 }
 function renderCommStats(){
  const wrap=$("#commStats");if(!wrap)return;
- const active=orders.filter(o=>!o.is_archived&&!["Completed","Cancelled"].includes(o.status));
- const attention=orders.filter(needsActionOrder);const production=orders.filter(inProductionOrder).length;const overdue=orders.filter(isOverdue).length;
- const quotes=quoteTotals(orders);
- const completed=orders.filter(o=>o.status==="Completed").length;
- const cancelled=orders.filter(o=>o.status==="Cancelled").length;
- const cap=orders.length>=200
-  ?"Showing the 200 newest requests — older requests are not counted here."
-  :"Figures cover the "+orders.length+" loaded requests (the API returns the 200 newest at most).";
- wrap.innerHTML='<div class="comm-stats">'
-   +'<div class="comm-stat"><b>'+active.length+'</b><span>Active commissions — not archived, not Completed, not Cancelled.</span></div>'
-  +'<div class="comm-stat"><b>'+attention.length+'</b><span>Needs action — Awaiting Review or overdue, excl. archived. Overlaps Active.</span></div>'
-  +'<div class="comm-stat"><b>'+production+'</b><span>In production — In Production, Revision, or Preparing final delivery, excl. archived.</span></div>'
-  +'<div class="comm-stat"><b>'+overdue+'</b><span>Overdue — valid deadline before today (Asia/Jakarta), excl. archived, Completed and Cancelled.</span></div>'
-  +'<div class="comm-stat"><b>'+fmtMoney(quotes.unpaidQuotes)+'</b><span>Unpaid quotes — outstanding estimate: quoted USD from loaded Unpaid requests, Cancelled and archived excluded; partially paid not in the amount. Not actual revenue or a verified amount owed. Same calculation as Overview.</span></div>'
-  +'<div class="comm-stat"><b>'+completed+'</b><span>Completed in the loaded set, incl. archived.</span></div>'
-  +'</div><div class="comm-breakdown" aria-label="Queue breakdown">'
-  +COMM_BUCKETS.map(([key,label])=>'<div><span>'+label+(key==="attention"?" (derived, overlaps)":"")+'</span><b>'+orders.filter(o=>!o.is_archived&&o.status!=="Cancelled"&&inCommBucket(o,key)).length+'</b></div>').join("")
-  +'<div><span>Cancelled (loaded set, Table only)</span><b>'+cancelled+'</b></div>'
-  +'</div><p class="comm-board-note" style="margin-top:10px">'+cap+' No response-time, on-time or rating figures: the loaded data cannot support them honestly.</p>';
+ const s=overviewStats(),quotes=quoteTotals(orders);
+ const completed=orders.filter(o=>o.status==="Completed"&&!o.is_archived).length;
+ const cancelled=orders.filter(o=>o.status==="Cancelled"&&!o.is_archived).length;
+ const archived=orders.filter(o=>o.is_archived).length;
+ const partial=orders.filter(o=>payStatus(o)==="Partially paid"&&!o.is_archived&&o.status!=="Cancelled").length;
+ const paidCount=orders.filter(o=>payStatus(o)==="Paid").length;
+ const card=(n,label,def)=>'<div class="comm-stat"><b>'+n+"</b><span><strong>"+label+"</strong> — "+def+"</span></div>";
+ wrap.innerHTML='<p class="cm4-stats-scope">Scope: all '+orders.length+" loaded requests (the API returns the 200 newest at most); search and filters do not change Stats. "
+  +"The same D-2 definitions as Overview. Quotes are not revenue: no figure here is money received or a verified amount owed.</p>"
+  +'<div class="comm-stats">'
+  +card(s.active,"Active commissions","not archived, not Completed, not Cancelled.")
+  +card(s.needs,"Needs action","Awaiting Review or overdue, excl. archived. Overlaps Active.")
+  +card(s.production,"In production","In Production, Revision, or Preparing final delivery, excl. archived.")
+  +card(s.overdue,"Overdue","valid deadline before today (Asia/Jakarta), excl. archived, Completed and Cancelled.")
+  +card(fmtMoney(quotes.totalQuoted),"Total quoted","quoted USD on "+quotes.totalQuotedCount+" loaded requests with a quote, excl. Cancelled, archived and Refunded. A quotation total, not revenue.")
+  +card(fmtMoney(quotes.paidQuotes),"Paid quotes (loaded)","quoted USD on "+paidCount+" loaded requests marked Paid. Not actual revenue received.")
+  +card(fmtMoney(quotes.unpaidQuotes),"Unpaid quotes — outstanding estimate","quoted USD from loaded Unpaid requests, Cancelled and archived excluded; partially paid not in the amount. Same calculation as Overview.")
+  +card(partial,"Partially paid","requests counted only — the partial amount is not stored, so no outstanding figure is invented.")
+  +card(completed,"Completed","in the loaded set, excl. archived.")
+  +card(cancelled,"Cancelled","in the loaded set, excl. archived.")
+  +"</div>"
+  +'<div class="comm-breakdown" aria-label="Queue breakdown">'
+  +COMM_QUEUES.slice(1).map(([key,label])=>"<div><span>"+label+(key==="needs"?" (derived, overlaps)":"")+"</span><b>"+orders.filter(o=>inCommBucket(o,key)).length+"</b></div>").join("")
+  +"</div>"
+  +'<p class="comm-board-note" style="margin-top:10px">'+(orders.length>=200
+    ?"Cap reached: showing the 200 newest requests — older requests are not counted here."
+    :"Figures cover the "+orders.length+" loaded requests; older requests beyond the 200 cap would not be counted.")
+  +" No response-time, on-time or rating figures: the loaded data cannot support them honestly.</p>";
+}
+function commActiveFilterChips(){
+ const f=commFilterValues(),chips=[];
+ if(overviewFilter)chips.push(["Overview: "+overviewFilter.label,"overview"]);
+ if(f.q)chips.push(["Search: "+$("#searchOrders").value.trim(),"q"]);
+ if(f.status)chips.push(["Status: "+f.status,"status"]);
+ if(f.payment)chips.push(["Payment: "+f.payment,"payment"]);
+ if(f.deadline)chips.push(["Deadline: "+({overdue:"Overdue",soon:"Due within 7 days",none:"No valid deadline"}[f.deadline]||f.deadline),"deadline"]);
+ return chips;
+}
+function renderOrders(){
+ const chip=$("#overviewFilterChip");
+ if(chip){chip.hidden=!overviewFilter;if(overviewFilter)$("#overviewFilterText").textContent="Overview filter: "+overviewFilter.label}
+ const list=filteredOrders();
+ /* L-2: clamp before the result count, so archive/delete shrinking the
+    list below the current page cannot leave a stale "Page N of M". */
+ const commPages=Math.max(1,Math.ceil(list.length/COMM_PAGE_SIZE));
+ if(commPage>commPages)commPage=commPages;if(commPage<1)commPage=1;
+ renderCommQueueCounts();
+ const chips=commActiveFilterChips(),chipRow=$("#commFilterChips");
+ if(chipRow){
+  chipRow.hidden=!chips.length;
+  chipRow.innerHTML=chips.map(([label,key])=>'<span class="cm4-fchip">'+esc(label)
+   +'<button type="button" data-comm-clear-one="'+key+'" aria-label="Remove filter '+esc(label)+'">×</button></span>').join("")
+   +(chips.length?'<button type="button" class="cm4-link" data-comm-clear>Clear filters</button>':"");
+ }
+ const cap=$("#commCapNote");
+ if(cap)cap.textContent=orders.length>=200
+  ?"Cap reached: the API returns the 200 newest requests at most — older requests are not loaded, searched, or counted."
+  :"Loaded "+orders.length+" requests (the API returns the 200 newest at most).";
+ const rc=$("#ordersResultCount");
+ if(rc){
+  const queueLabel=(COMM_QUEUES.find(q=>q[0]===commBucket)||[])[1]||"All";
+  rc.textContent=commView==="stats"?("Stats cover "+orders.length+" loaded requests")
+   :commView==="table"?("Showing "+Math.min(COMM_PAGE_SIZE,Math.max(0,list.length-(commPage-1)*COMM_PAGE_SIZE))+" of "+list.length+" matching · "+orders.length+" loaded requests · Page "+commPage+" of "+Math.max(1,Math.ceil(list.length/COMM_PAGE_SIZE)))
+   :("Showing "+list.length+" matching of "+orders.length+" loaded requests"+(overviewFilter?" · "+overviewFilter.label:" in "+queueLabel));
+ }
+ if(commView==="board")renderCommBoard(list);
+ else if(commView==="stats")renderCommStats();
+ const table=$("#orders");
+ if(table)table.innerHTML=commView==="table"?renderCommTable(list):"";
 }
 function syncCommChrome(){
  document.querySelectorAll("[data-comm-view]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.commView===commView)));
@@ -413,59 +644,497 @@ function syncCommChrome(){
  if(board)board.hidden=commView!=="board";
  if(table)table.hidden=commView!=="table";
  if(stats)stats.hidden=commView!=="stats";
- const queue=$("#commQueue");if(queue)queue.hidden=commView==="stats";
  const filters=$("#ordersFilters");if(filters)filters.hidden=commView==="stats";
  const chip=$("#overviewFilterChip");if(chip&&commView==="stats")chip.hidden=true;
  ["expandAllOrders","collapseAllOrders"].forEach(id=>{const el=document.getElementById(id);if(el)el.hidden=commView!=="table"});
  const csv=$("#exportCsv");if(csv)csv.hidden=commView==="stats";
  const note=$("#commViewNote");
  if(note)note.textContent=commView==="board"
-  ?"Read-only triage over existing statuses. Open a card to edit in Table."
+  ?"Compact queue cards. Open a card to edit in the drawer; no drag-to-move."
   :commView==="table"
-  ?"The existing editor, filtered by the queue tab above. Cancelled lives under All."
+  ?"Table first: open a row for the full drawer editor. Needs action = Awaiting Review + overdue."
   :"Loaded-set figures with definitions. Filters do not change Stats.";
 }
-function setCommView(view){commView=view;commPage=1;syncCommChrome();renderOrders()}
-function openCommCard(id){
- const list=filteredOrders();
- commView="table";commBucket="all";collapsedOrders.delete(id);
- commPage=commPageFor(list,id);syncCommChrome();renderOrders();
- setTimeout(()=>{
-  const row=document.querySelector('#orders tr.order-row[data-id="'+CSS.escape(id)+'"]');
-  if(!row){gotoOrder(id);return}
-  row.classList.add("is-flash");
-  row.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});
-  const btn=row.querySelector("[data-collapse]");if(btn)btn.focus({preventScroll:true});
-  setTimeout(()=>row.classList.remove("is-flash"),2200);
- },60);
+function setCommView(view){commView=view;commPage=1;closeCommMenu();syncCommChrome();renderOrders()}
+function clearCommFilterInputs(){
+ ["searchOrders","filterStatus","filterPayment","filterDeadline"].forEach(id=>{const el=document.getElementById(id);if(el)el.value=""});
 }
-$("#orders").addEventListener("click",e=>{
- const pager=e.target.closest("[data-comm-page]");if(!pager||pager.disabled)return;
- commPage+=pager.dataset.commPage==="next"?1:-1;renderOrders();
- const again=document.querySelector('[data-comm-page="'+pager.dataset.commPage+'"]');
- if(again&&!again.disabled)again.focus({preventScroll:true});
+function clearCommFilters(){
+ overviewFilter=null;commBucket="all";commPage=1;clearCommFilterInputs();
+ closeCommMenu();syncCommChrome();renderOrders();
+}
+function commFilterChanged(){
+ if(overviewFilter)overviewFilter=null;
+ commPage=1;closeCommMenu();renderOrders();
+}
+/* ---- row action menu ---- */
+let commMenuFor=null,commMenuBtn=null;
+function closeCommMenu(){
+ const menu=$("#commMenu");if(menu)menu.hidden=true;
+ if(commMenuBtn)commMenuBtn.setAttribute("aria-expanded","false");
+ commMenuFor=null;commMenuBtn=null;
+}
+function openCommMenu(id,btn){
+ const o=commOrder(id),menu=$("#commMenu");if(!o||!menu)return;
+ if(commMenuFor===id){closeCommMenu();return}
+ commMenuFor=id;commMenuBtn=btn;btn.setAttribute("aria-expanded","true");
+ menu.innerHTML='<button type="button" role="menuitem" data-comm-menu-act="open">Open full detail</button>'
+  +'<button type="button" role="menuitem" data-comm-menu-act="copy-id">Copy Request ID</button>'
+  +(o.brief?.contact?'<button type="button" role="menuitem" data-comm-menu-act="copy-contact">Copy Discord / contact</button>':"")
+  +'<a role="menuitem" href="/?id='+encodeURIComponent(o.request_id)+'#track" target="_blank" rel="noopener noreferrer">Open tracking ↗</a>'
+  +'<button type="button" role="menuitem" data-comm-menu-act="archive">'+(o.is_archived?"Unarchive":"Archive")+"</button>"
+  +'<button type="button" role="menuitem" class="is-danger" data-comm-menu-act="delete">Delete permanently…</button>';
+ menu.hidden=false;
+ const r=btn.getBoundingClientRect(),mw=menu.offsetWidth;
+ menu.style.top=(r.bottom+6+window.scrollY)+"px";
+ menu.style.left=Math.max(8,Math.min(r.right-mw+window.scrollX,window.scrollX+document.documentElement.clientWidth-mw-8))+"px";
+ const first=menu.querySelector("[role=menuitem]");if(first)first.focus();
+}
+async function commCopy(text,label){
+ try{await navigator.clipboard.writeText(text);showToast(label+" copied.")}
+ catch(e){showToast("Could not copy "+label+".","error")}
+}
+/* ---- confirm modal (delete / discard / archive-dirty) ---- */
+let commConfirmResolve=null,commConfirmReturnFocus=null;
+function commConfirm(title,body,confirmLabel,danger){
+ return new Promise(resolve=>{
+  commConfirmResolve=resolve;commConfirmReturnFocus=document.activeElement;
+  const root=$("#commConfirmRoot");
+  root.innerHTML='<div class="cm4-scrim" data-comm-confirm-scrim></div>'
+   +'<div class="cm4-modal" role="alertdialog" aria-modal="true" aria-labelledby="cm4ConfirmTitle" aria-describedby="cm4ConfirmBody">'
+   +'<h3 id="cm4ConfirmTitle">'+esc(title)+'</h3><p id="cm4ConfirmBody">'+esc(body)+"</p>"
+   +'<div class="cm4-modal-actions"><button type="button" class="btn alt" data-comm-confirm="cancel">Cancel</button>'
+   +'<button type="button" class="btn '+(danger?"danger":"")+'" data-comm-confirm="ok">'+esc(confirmLabel)+"</button></div></div>";
+  root.hidden=false;
+  const cancel=root.querySelector('[data-comm-confirm="cancel"]');if(cancel)cancel.focus();
+ });
+}
+function closeCommConfirm(result){
+ const root=$("#commConfirmRoot");if(root){root.hidden=true;root.innerHTML=""}
+ const resolve=commConfirmResolve;commConfirmResolve=null;
+ if(commConfirmReturnFocus&&commConfirmReturnFocus.focus)commConfirmReturnFocus.focus({preventScroll:true});
+ commConfirmReturnFocus=null;
+ if(resolve)resolve(result);
+}
+/* ---- drawer ---- */
+const drawerState={id:null,original:null,dirty:false,saving:false,returnFocus:null};
+function isCommDrawerDirty(){return !!(drawerState.id&&drawerState.dirty)}
+function drawerFieldValues(o){
+ return{status:o.status,payment_status:payStatus(o),quoted_price:o.quoted_price??"",
+  quotation_note:o.quotation_note||"",preview_url:o.preview_url||"",delivery_url:o.delivery_url||"",
+  production_updates:(o.production_updates||[]).map(u=>typeof u==="string"?u:u.text||"").join("\n"),
+  admin_note:o.admin_note||""};
+}
+function drawerDraft(){
+ const root=$("#commDrawerRoot"),draft={};
+ if(!root)return draft;
+ root.querySelectorAll("[data-field]").forEach(el=>{draft[el.dataset.field]=el.value});
+ return draft;
+}
+function syncDrawerDirty(){
+ if(!drawerState.id)return;
+ const draft=drawerDraft(),orig=drawerState.original||{};
+ drawerState.dirty=Object.keys(orig).some(k=>String(draft[k]??"")!==String(orig[k]??""));
+ const note=$("#cm4DrawerUnsaved");if(note)note.hidden=!drawerState.dirty;
+ const badge=$("#cm4PreviewBadge");
+ if(badge){badge.textContent=drawerState.dirty?"Unsaved preview":"Saved";badge.className="cm4-badge "+(drawerState.dirty?"is-warn":"is-ok")}
+}
+function clientPreviewHtml(o,draft){
+ const status=draft.status||o.status;
+ const rawQuote=String(draft.quoted_price??"").trim();
+ const quoteValue=parseUsd(rawQuote);
+ const quoteLine=rawQuote===""?""
+  :'<p class="cm4-preview-quote">Quoted price: <b>'+esc(quoteValue==null?rawQuote:fmtMoney(quoteValue))+"</b></p>";
+ const linkLine=(url,label)=>{
+  const v=String(url??"").trim();if(!v)return"";
+  return isHttpsUrl(v)
+   ?'<p><a href="'+esc(v)+'" target="_blank" rel="noopener noreferrer">'+label+"</a></p>"
+   :'<p class="cm4-muted">'+label+" set (legacy non-HTTPS link, kept as stored)</p>";
+ };
+ const updates=String(draft.production_updates||"").split("\n").map(s=>s.trim()).filter(Boolean);
+ return '<div class="cm4-preview-card" aria-label="Live client preview">'
+  +'<div class="cm4-preview-top"><span>Track your commission</span><span id="cm4PreviewBadge" class="cm4-badge '+(drawerState.dirty?"is-warn":"is-ok")+'">'+(drawerState.dirty?"Unsaved preview":"Saved")+"</span></div>"
+  +'<div class="cm4-preview-service">'+esc(o.brief?.type||"Commission")+"</div>"
+  +"<div>"+commPills({...o,status,is_archived:false})+"</div>"
+  +'<p class="cm4-muted">'+esc(COMM_AUTO_NOTES[status]||status)+"</p>"
+  +quoteLine
+  +(String(draft.quotation_note||"").trim()?'<p>'+esc(draft.quotation_note)+"</p>":"")
+  +linkLine(draft.preview_url,"Listen to preview")
+  +linkLine(draft.delivery_url,"Download final files")
+  +(updates.length?'<div class="cm4-preview-updates"><b>Production updates</b><ul>'+updates.map(u=>"<li>"+esc(u)+"</li>").join("")+"</ul></div>":"")
+  +'<p class="cm4-muted">Request <span class="cm4-mono">'+esc(o.request_id)+"</span></p></div>"
+  +'<p class="cm4-hint">This preview follows your unsaved edits. The saved record — and what the client sees on Track Order — only changes when you Save. The quoted price is shown to the client whenever one is stored. Private notes never appear here.</p>';
+}
+function updateClientPreview(){
+ const o=commOrder(drawerState.id);if(!o)return;
+ const host=$("#cm4ClientPreview");if(host)host.innerHTML=clientPreviewHtml(o,drawerDraft());
+ const noteEl=$("#cm4StatusAutoNote");
+ if(noteEl){const st=drawerDraft().status;noteEl.textContent=COMM_AUTO_NOTES[st]||st||""}
+ syncDrawerDirty();
+}
+function drawerKv(label,valueHtml){
+ return valueHtml?'<div class="cm4-kv"><dt>'+esc(label)+"</dt><dd>"+valueHtml+"</dd></div>":"";
+}
+function openCommDrawer(id,section){
+ const o=commOrder(id);if(!o)return;
+ if(drawerState.saving)return; /* an in-flight save owns the drawer (L-1) */
+ if(drawerState.id===id&&drawerState.dirty){
+  /* M-1: reopening the same commission (e.g. via Ctrl-K) must never
+     re-render over unsaved edits — just scroll/focus the section. */
+  closeCommMenu();
+  const el=section&&document.getElementById(section);
+  if(el){el.scrollIntoView({block:"start"});
+   const f=el.querySelector("input,select,textarea,button");
+   if(f)setTimeout(()=>f.focus({preventScroll:true}),60);}
+  return;
+ }
+ if(drawerState.id&&drawerState.id!==id&&drawerState.dirty){
+  commConfirm("Discard unsaved edits?","This commission has edits that have not been saved. Opening another commission discards them.","Discard edits",true)
+   .then(ok=>{if(ok){drawerState.dirty=false;openCommDrawer(id,section)}});
+  return;
+ }
+ closeCommMenu();
+ if(!drawerState.id)drawerState.returnFocus=document.activeElement;
+ drawerState.id=id;drawerState.original=drawerFieldValues(o);drawerState.dirty=false;drawerState.saving=false;
+ const orig=drawerState.original;
+ const name=o.brief?.name||"Client details not available";
+ const rawDeadline=String(o.brief?.deadline??"").trim();
+ const deadlineHtml=deadlineOf(o)?esc(fmtDate(o.brief.deadline))+' <span class="'+(isOverdue(o)?"is-overdue":"cm4-muted")+'">('+esc(relDeadline(o))+")</span>"
+  :'<span class="cm4-muted">'+(rawDeadline?"No valid deadline set by the client (stored: "+esc(rawDeadline)+")":"No deadline set by the client")+"</span>";
+ const statusOptions=statuses.includes(o.status)?statuses:[o.status,...statuses];
+ const paymentOptions=paymentStatuses.includes(orig.payment_status)?paymentStatuses:[orig.payment_status,...paymentStatuses];
+ const quoteLegacy=String(orig.quoted_price).trim()!==""&&parseUsd(orig.quoted_price)==null;
+ const previewLegacy=String(orig.preview_url).trim()!==""&&!isHttpsUrl(orig.preview_url);
+ const deliveryLegacy=String(orig.delivery_url).trim()!==""&&!isHttpsUrl(orig.delivery_url);
+ const acts=commNextActions(o);
+ const root=$("#commDrawerRoot");
+ root.innerHTML='<div class="cm4-scrim" data-comm-drawer-scrim></div>'
+  +'<aside class="cm4-drawer" role="dialog" aria-modal="true" tabindex="-1" aria-label="Commission detail '+esc(o.request_id)+'">'
+  +'<div class="cm4-drawer-h"><div class="cm4-drawer-title"><h3>'+esc(name)
+  +(o.status==="Awaiting Review"&&!o.is_archived?'<span class="new-order-badge">NEW</span>':"")+"</h3>"
+  +'<div class="cm4-drawer-sub"><span class="cm4-mono">'+esc(o.request_id)+"</span>"
+  +'<button type="button" class="cm4-copy" data-comm-copy="'+esc(o.request_id)+'" data-comm-copy-label="Request ID">Copy ID</button>'
+  +commPills(o)+"</div></div>"
+  +'<button type="button" class="cm4-iconbtn cm4-drawer-close" data-comm-drawer-close aria-label="Close detail">×</button></div>'
+  +'<div class="cm4-drawer-b" id="cm4DrawerBody">'
+  +(acts.length?'<section class="cm4-dsec cm4-next-box"><h4>Next action</h4>'
+    +'<p class="cm4-hint">Explicit fill only — this fills the field below and marks the drawer unsaved. Nothing is stored or sent until you press Save changes.</p>'
+    +'<div class="cm4-next-actions">'+acts.map((a,i)=>'<button type="button" class="btn alt" data-comm-fill="'+i+'">'+esc(a.fillLabel)+"</button>").join("")+"</div></section>":"")
+  +'<section class="cm4-dsec" id="sec-client"><h4>Client</h4><dl class="cm4-kvs">'
+  +drawerKv("Discord / contact",o.brief?.contact?esc(o.brief.contact)+' <button type="button" class="cm4-copy" data-comm-copy="'+esc(o.brief.contact)+'" data-comm-copy-label="Discord / contact">Copy</button>':"")
+  +drawerKv("Request ID",'<span class="cm4-mono">'+esc(o.request_id)+"</span>")
+  +drawerKv("Submitted",o.created_at?esc(fmtTimestampJakarta(o.created_at)):"")
+  +"</dl></section>"
+  +'<section class="cm4-dsec"><h4>Project brief</h4><dl class="cm4-kvs">'
+  +drawerKv("Service",esc(o.brief?.type||""))
+  +drawerKv("License",esc(o.brief?.license||""))
+  +drawerKv("Genre / mood / BPM",esc(o.brief?.moodBpm||""))
+  +drawerKv("Duration / deliverables",esc(o.brief?.duration||""))
+  +drawerKv("Project concept",esc(o.brief?.character||""))
+  +drawerKv("References",esc(o.brief?.reference||""))
+  +drawerKv("Client notes",esc(o.brief?.extra||""))
+  +drawerKv("Preferred deadline",deadlineHtml)
+  +'</dl><p class="cm4-hint">Brief and preferred deadline come from the client form and are read-only here.</p>'
+  +renderCmsSubmissionDetails(o)+"</section>"
+  +'<section class="cm4-dsec" id="sec-quotation"><h4>Quotation</h4><dl class="cm4-kvs">'
+  +drawerKv("Client budget (USD)",esc(o.brief?.budget||"—"))
+  +"</dl>"
+  +'<div class="cm4-field"><label for="cm4Quote">Quoted price (USD)</label>'
+  +'<input id="cm4Quote" data-field="quoted_price" inputmode="decimal" value="'+esc(orig.quoted_price)+'" placeholder="Not quoted yet, e.g. 150">'
+  +(quoteLegacy?'<p class="cm4-warn">Legacy value stored as “'+esc(String(orig.quoted_price).trim())+'” — it is kept exactly as-is unless you replace it with a numeric USD amount or clear it.</p>':"")
+  +'<p class="cm4-hint">Empty = no quote yet. 0 is stored as a zero quote. Shown to the client on Track Order whenever stored.</p>'
+  +'<p class="cm4-error" data-comm-error="quoted_price" hidden></p></div>'
+  +'<div class="cm4-field"><label for="cm4QuotationNote">Quotation details (shown to client)</label>'
+  +'<textarea id="cm4QuotationNote" data-field="quotation_note" placeholder="Scope, deliverables, revision count, payment terms…">'+esc(orig.quotation_note)+"</textarea></div></section>"
+  +'<section class="cm4-dsec" id="sec-payment"><h4>Payment</h4>'
+  +'<div class="cm4-field"><label for="cm4Payment">Payment status</label><select id="cm4Payment" data-field="payment_status">'
+  +paymentOptions.map(s=>'<option'+(orig.payment_status===s?" selected":"")+">"+esc(s)+"</option>").join("")
+  +'</select><p class="cm4-hint">Partially paid stores no partial amount, so no outstanding figure is calculated anywhere.</p></div></section>'
+  +'<section class="cm4-dsec" id="sec-production"><h4>Production</h4>'
+  +'<div class="cm4-field"><label for="cm4Status">Status</label><select id="cm4Status" data-field="status">'
+  +statusOptions.map(s=>'<option'+(orig.status===s?" selected":"")+">"+esc(s)+"</option>").join("")
+  +'</select><p class="cm4-hint">Manual status jump: every existing status is selectable. Client-facing note (automatic): <span id="cm4StatusAutoNote">'+esc(COMM_AUTO_NOTES[orig.status]||orig.status)+"</span></p></div>"
+  +(o.status_note?'<dl class="cm4-kvs">'+drawerKv("Stored status note",esc(o.status_note))+"</dl>":"")
+  +'<div class="cm4-field"><label for="cm4PreviewUrl">Preview link (HTTPS)</label>'
+  +'<input id="cm4PreviewUrl" data-field="preview_url" value="'+esc(orig.preview_url)+'" placeholder="https://…">'
+  +(previewLegacy?'<p class="cm4-warn">Legacy non-HTTPS link kept exactly as stored. A changed link must use https://.</p>':"")
+  +'<p class="cm4-error" data-comm-error="preview_url" hidden></p></div>'
+  +'<div class="cm4-field"><label for="cm4DeliveryUrl">Final delivery link (HTTPS)</label>'
+  +'<input id="cm4DeliveryUrl" data-field="delivery_url" value="'+esc(orig.delivery_url)+'" placeholder="https://…">'
+  +(deliveryLegacy?'<p class="cm4-warn">Legacy non-HTTPS link kept exactly as stored. A changed link must use https://.</p>':"")
+  +'<p class="cm4-error" data-comm-error="delivery_url" hidden></p></div>'
+  +'<div class="cm4-field"><label for="cm4Updates">Production updates (shown to client, one per line)</label>'
+  +'<textarea id="cm4Updates" data-field="production_updates" placeholder="Composition started&#10;Arrangement in progress">'+esc(orig.production_updates)+"</textarea></div>"
+  +'<div class="cm4-field"><label for="cm4AdminNote">Private admin note (not shown to client)</label>'
+  +'<textarea id="cm4AdminNote" data-field="admin_note" placeholder="Never shown to the client">'+esc(orig.admin_note)+"</textarea></div></section>"
+  +'<section class="cm4-dsec" id="sec-preview"><h4>Client preview — Track Order (draft)</h4><div id="cm4ClientPreview"></div></section>'
+  +'<section class="cm4-dsec"><h4>History</h4><div class="cm4-history">'+renderTimeline(o.timeline)+"</div>"
+  +'<p class="cm4-hint">Stored record only. Saving a status here does not add a timeline entry — timeline append is a separate backend change, not faked here.</p></section>'
+  +'<section class="cm4-dsec"><h4>Record</h4><div class="cm4-record-actions">'
+  +'<a class="btn alt" href="/?id='+encodeURIComponent(o.request_id)+'#track" target="_blank" rel="noopener noreferrer">Open Track Order ↗</a>'
+  +'<button type="button" class="btn alt" data-comm-archive="'+esc(o.request_id)+'">'+(o.is_archived?"Unarchive":"Archive")+"</button></div>"
+  +'<div class="cm4-danger-zone"><button type="button" class="btn danger" data-comm-delete="'+esc(o.request_id)+'">Delete permanently…</button>'
+  +'<span class="cm4-hint">Separate from Archive. Cannot be undone.</span></div></section>'
+  +"</div>"
+  +'<div class="cm4-drawer-f"><span class="cm4-unsaved" id="cm4DrawerUnsaved" hidden><span class="cm4-dot"></span>Unsaved changes</span>'
+  +'<span class="cm4-save-error" id="cm4SaveError" role="alert" hidden></span><span class="cm4-sp"></span>'
+  +'<button type="button" class="btn alt" data-comm-drawer-close>Cancel</button>'
+  +'<button type="button" class="btn" id="cm4DrawerSave" data-comm-save>Save changes</button></div>'
+  +"</aside>";
+ root.hidden=false;
+ document.body.classList.add("cm4-drawer-open");
+ updateClientPreview();
+ const drawer=root.querySelector(".cm4-drawer");
+ if(section){
+  const el=document.getElementById(section);
+  if(el){el.scrollIntoView({block:"start"});
+   const focusable=el.querySelector("input,select,textarea,button");
+   if(focusable)setTimeout(()=>focusable.focus({preventScroll:true}),60);
+   return}
+ }
+ if(drawer)drawer.focus({preventScroll:true});
+}
+function closeCommDrawer(force){
+ const root=$("#commDrawerRoot");
+ if(root){root.hidden=true;root.innerHTML=""}
+ document.body.classList.remove("cm4-drawer-open");
+ const ret=drawerState.returnFocus;
+ drawerState.id=null;drawerState.original=null;drawerState.dirty=false;drawerState.saving=false;drawerState.returnFocus=null;
+ if(!force&&ret&&ret.focus)ret.focus({preventScroll:true});
+}
+async function requestCloseCommDrawer(){
+ if(drawerState.saving)return;
+ if(drawerState.dirty){
+  const ok=await commConfirm("Discard unsaved edits?","This commission has edits that have not been saved. Closing now discards them. Cancel keeps editing.","Discard edits",true);
+  if(!ok)return;
+ }
+ closeCommDrawer();
+ renderOrders();
+}
+function setDrawerFieldError(field,error){
+ const el=document.querySelector('[data-comm-error="'+field+'"]');
+ if(el){el.textContent=error||"";el.hidden=!error}
+ const input=document.querySelector('#commDrawerRoot [data-field="'+field+'"]');
+ if(input){input.setAttribute("aria-invalid",error?"true":"false");if(error)input.focus()}
+}
+function setDrawerSaving(on){
+ const root=$("#commDrawerRoot");if(!root)return;
+ root.querySelectorAll("button,input,select,textarea").forEach(el=>{el.disabled=on});
+ const drawer=root.querySelector(".cm4-drawer");
+ if(drawer)drawer.setAttribute("aria-busy",String(on));
+}
+async function saveCommDrawer(){
+ if(!drawerState.id||drawerState.saving)return;
+ const o=commOrder(drawerState.id);if(!o)return;
+ const draft=drawerDraft(),orig=drawerState.original||{};
+ const quote=validateQuote(draft.quoted_price,orig.quoted_price);
+ const preview=validateLinkField(draft.preview_url,orig.preview_url,"Preview link");
+ const delivery=validateLinkField(draft.delivery_url,orig.delivery_url,"Final delivery link");
+ setDrawerFieldError("quoted_price",quote.ok?"":quote.error);
+ setDrawerFieldError("preview_url",preview.ok?"":preview.error);
+ setDrawerFieldError("delivery_url",delivery.ok?"":delivery.error);
+ if(!quote.ok||!preview.ok||!delivery.ok){
+  showToast("Fix the highlighted fields — nothing was saved.","error");return;
+ }
+ const payload={kind:"order",requestId:drawerState.id,status:draft.status,
+  payment_status:draft.payment_status,quoted_price:quote.value,
+  quotation_note:draft.quotation_note,preview_url:preview.value,
+  delivery_url:delivery.value,production_updates:draft.production_updates,
+  admin_note:draft.admin_note};
+ drawerState.saving=true;
+ const btn=$("#cm4DrawerSave"),errBox=$("#cm4SaveError");
+ /* L-1: lock every drawer field/action while the PATCH is in flight, so
+    an edit made mid-save cannot be silently discarded on success. */
+ setDrawerSaving(true);
+ if(btn)btn.textContent="Saving…";
+ if(errBox)errBox.hidden=true;
+ try{
+  await api("/api/admin-data",{method:"PATCH",body:JSON.stringify(payload)});
+  drawerState.dirty=false;
+  closeCommDrawer(true);
+  $("#globalMessage").textContent="Order changes saved.";
+  await load();
+  showToast("Order changes saved.");
+ }catch(err){
+  /* Failure keeps the drawer and every draft value; Save re-enables for retry. */
+  drawerState.saving=false;
+  setDrawerSaving(false);
+  if(btn)btn.textContent="Save changes";
+  if(errBox){errBox.textContent="Save failed: "+err.message+" Your edits are still here — press Save changes to retry.";errBox.hidden=false}
+  $("#globalMessage").textContent=err.message;
+  showToast("Save failed — edits kept. "+err.message,"error");
+ }
+}
+async function archiveCommOrder(id){
+ const o=commOrder(id);if(!o)return;
+ if(drawerState.id===id&&drawerState.dirty){
+  const ok=await commConfirm("Archive with unsaved edits?","This commission has edits that have not been saved. Archiving now discards them. Cancel keeps editing.","Archive and discard edits",true);
+  if(!ok)return;
+ }
+ closeCommMenu();
+ try{
+  await api("/api/admin-data",{method:"PATCH",body:JSON.stringify({kind:"archive",requestId:id,archived:!o.is_archived})});
+  if(drawerState.id===id){drawerState.dirty=false;closeCommDrawer(true)}
+  $("#globalMessage").textContent="Archive setting updated.";
+  await load();
+  showToast(o.is_archived?"Commission unarchived.":"Commission archived.");
+ }catch(err){$("#globalMessage").textContent=err.message;showToast(err.message,"error")}
+}
+async function deleteCommOrder(id){
+ const o=commOrder(id);if(!o)return;
+ const name=o.brief?.name||"Client details not available";
+ const ok=await commConfirm("Delete this commission permanently?",
+  "Request "+id+" ("+name+") will be deleted forever. This is not Archive and cannot be undone.",
+  "Delete permanently",true);
+ if(!ok)return;
+ closeCommMenu();
+ try{
+  await api("/api/admin-data",{method:"PATCH",body:JSON.stringify({kind:"delete-order",requestId:id,confirm:true})});
+  collapsedOrders.delete(id);
+  if(drawerState.id===id){drawerState.dirty=false;closeCommDrawer(true)}
+  $("#globalMessage").textContent="Commission deleted.";
+  await load();
+  showToast("Commission deleted permanently.");
+ }catch(err){$("#globalMessage").textContent=err.message;showToast(err.message,"error")}
+}
+function openCommCard(id,section){openCommDrawer(id,section)}
+/* ---- commissions events (one delegated layer) ---- */
+$("#overviewFilterClear").addEventListener("click",clearCommFilters);
+["searchOrders","filterStatus","filterPayment","filterDeadline"].forEach(id=>{
+ const el=document.getElementById(id);if(el)el.addEventListener("input",commFilterChanged);
 });
+const commSortEl=$("#commSort");
+if(commSortEl)commSortEl.addEventListener("change",()=>{commSort=commSortEl.value;commPage=1;renderOrders()});
 $("#commViews").addEventListener("click",e=>{
  const b=e.target.closest("[data-comm-view]");if(b&&b.dataset.commView!==commView)setCommView(b.dataset.commView);
 });
 $("#commQueue").addEventListener("click",e=>{
  const b=e.target.closest("[data-comm-bucket]");if(!b)return;
- commBucket=b.dataset.commBucket;commPage=1;syncCommChrome();renderOrders();
+ if(overviewFilter)overviewFilter=null;
+ commBucket=b.dataset.commBucket;commPage=1;closeCommMenu();syncCommChrome();renderOrders();
  if(commView==="board"&&commBucket!=="all"){
   const col=document.querySelector('.comm-col[data-col="'+commBucket+'"]');
   if(col)col.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",inline:"start",block:"nearest"});
  }
 });
-$("#commBoard").addEventListener("click",e=>{
- const card=e.target.closest("[data-comm-open]");if(card)openCommCard(card.dataset.commOpen);
+document.addEventListener("click",e=>{
+ const menu=$("#commMenu");
+ if(menu&&!menu.hidden&&!e.target.closest("#commMenu")&&!e.target.closest("[data-comm-menu]"))closeCommMenu();
+});
+$("#commMenu").addEventListener("click",e=>{
+ const menuAct=e.target.closest("[data-comm-menu-act]");
+ if(!menuAct||!commMenuFor)return;
+ const id=commMenuFor,o=commOrder(id),act=menuAct.dataset.commMenuAct;
+ if(act==="open"){closeCommMenu();openCommDrawer(id)}
+ else if(act==="copy-id"){closeCommMenu();commCopy(id,"Request ID")}
+ else if(act==="copy-contact"){closeCommMenu();if(o)commCopy(o.brief?.contact||"","Discord / contact")}
+ else if(act==="archive")archiveCommOrder(id);
+ else if(act==="delete")deleteCommOrder(id);
+});
+$("#ordersPanel").addEventListener("click",e=>{
+ const pager=e.target.closest("[data-comm-page]");
+ if(pager){if(pager.disabled)return;commPage+=pager.dataset.commPage==="next"?1:-1;renderOrders();
+  const again=document.querySelector('[data-comm-page="'+pager.dataset.commPage+'"]');
+  if(again&&!again.disabled)again.focus({preventScroll:true});return}
+ const clearOne=e.target.closest("[data-comm-clear-one]");
+ if(clearOne){
+  const key=clearOne.dataset.commClearOne;
+  if(key==="overview")overviewFilter=null;
+  else{const id={q:"searchOrders",status:"filterStatus",payment:"filterPayment",deadline:"filterDeadline"}[key];
+   const el=document.getElementById(id);if(el)el.value=""}
+  commPage=1;syncCommChrome();renderOrders();return}
+ if(e.target.closest("[data-comm-clear]")){clearCommFilters();return}
+ const gotoQueue=e.target.closest("[data-comm-goto-queue]");
+ if(gotoQueue){overviewFilter=null;commBucket=gotoQueue.dataset.commGotoQueue;commView="table";commPage=1;syncCommChrome();renderOrders();return}
+ const copy=e.target.closest("[data-comm-copy]");
+ if(copy){commCopy(copy.dataset.commCopy,copy.dataset.commCopyLabel||"Value");return}
+ const menuBtn=e.target.closest("[data-comm-menu]");
+ if(menuBtn){openCommMenu(menuBtn.dataset.commMenu,menuBtn);return}
+ const next=e.target.closest("[data-comm-next]");
+ if(next){openCommDrawer(next.dataset.commNext,next.dataset.commNextSection);return}
+ const collapse=e.target.closest("[data-collapse]");
+ if(collapse){
+  const row=collapse.closest("tr.order-row");if(!row)return;
+  if(collapsedOrders.has(row.dataset.id))collapsedOrders.delete(row.dataset.id);
+  else collapsedOrders.add(row.dataset.id);
+  renderOrders();
+  const again=document.querySelector('#orders tr.order-row[data-id="'+CSS.escape(row.dataset.id)+'"] [data-collapse]');
+  if(again)again.focus({preventScroll:true});
+  return}
+ const open=e.target.closest("[data-comm-open]");
+ if(open){openCommDrawer(open.dataset.commOpen);return}
+ const row=e.target.closest("#orders tr.order-row");
+ if(row&&!e.target.closest("button,a,select,input,textarea"))openCommDrawer(row.dataset.id);
+});
+$("#commDrawerRoot").addEventListener("click",e=>{
+ if(e.target.closest("[data-comm-drawer-scrim]")){requestCloseCommDrawer();return}
+ if(e.target.closest("[data-comm-drawer-close]")){requestCloseCommDrawer();return}
+ const copy=e.target.closest("[data-comm-copy]");
+ if(copy){commCopy(copy.dataset.commCopy,copy.dataset.commCopyLabel||"Value");return}
+ const fill=e.target.closest("[data-comm-fill]");
+ if(fill){
+  const o=commOrder(drawerState.id);if(!o)return;
+  const act=commNextActions(o)[Number(fill.dataset.commFill)];if(!act)return;
+  const el=document.querySelector('#commDrawerRoot [data-field="'+act.field+'"]');
+  if(el){el.value=act.value;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}))}
+  updateClientPreview();
+  const section=document.getElementById(act.section);
+  if(section)section.scrollIntoView({block:"start"});
+  if(el)setTimeout(()=>el.focus({preventScroll:true}),60);
+  showToast(act.fillLabel+" — filled only. Press Save changes to apply.");
+  return}
+ const archive=e.target.closest("[data-comm-archive]");
+ if(archive){archiveCommOrder(archive.dataset.commArchive);return}
+ const del=e.target.closest("[data-comm-delete]");
+ if(del){deleteCommOrder(del.dataset.commDelete);return}
+ if(e.target.closest("[data-comm-save]"))saveCommDrawer();
+});
+$("#commDrawerRoot").addEventListener("input",e=>{
+ if(e.target.matches("[data-field]"))updateClientPreview();
+});
+$("#commDrawerRoot").addEventListener("change",e=>{
+ if(e.target.matches("[data-field]"))updateClientPreview();
+});
+$("#commConfirmRoot").addEventListener("click",e=>{
+ if(e.target.closest("[data-comm-confirm-scrim]")){closeCommConfirm(false);return}
+ const btn=e.target.closest("[data-comm-confirm]");
+ if(btn)closeCommConfirm(btn.dataset.commConfirm==="ok");
 });
 document.addEventListener("keydown",e=>{
+ const confirmRoot=$("#commConfirmRoot");
+ if(confirmRoot&&!confirmRoot.hidden){
+  if(e.key==="Escape"){e.preventDefault();closeCommConfirm(false);return}
+  if(e.key==="Tab"){
+   const btns=[...confirmRoot.querySelectorAll("button")];
+   const i=btns.indexOf(document.activeElement);
+   e.preventDefault();
+   btns[(i+(e.shiftKey?-1:1)+btns.length)%btns.length].focus();
+  }
+  return;
+ }
+ if(drawerState.id){
+  if(e.key==="Escape"){e.preventDefault();requestCloseCommDrawer();return}
+  if(e.key==="Tab"){
+   const drawer=document.querySelector(".cm4-drawer");
+   if(drawer){
+    const focusable=[...drawer.querySelectorAll('button:not([disabled]),a[href],input,select,textarea,[tabindex="-1"]')]
+     .filter(el=>el.offsetParent!==null||el===drawer);
+    if(focusable.length){
+     const i=focusable.indexOf(document.activeElement);
+     if(e.shiftKey&&(i<=0)){e.preventDefault();focusable[focusable.length-1].focus()}
+     else if(!e.shiftKey&&i===focusable.length-1){e.preventDefault();focusable[0].focus()}
+    }
+   }
+  }
+  return;
+ }
+ if(e.key==="Escape"&&commMenuFor){closeCommMenu();return}
  const inBoard=e.target.closest&&e.target.closest("#commBoard");
  const inQueue=e.target.closest&&e.target.closest("#commQueue");
  const inViews=e.target.closest&&e.target.closest("#commViews");
  if(!inBoard&&!inQueue&&!inViews)return;
  if(!["ArrowDown","ArrowUp","ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;
- const selector=inBoard?"#commBoard .comm-card":inQueue?"#commQueue [data-comm-bucket]":"#commViews [data-comm-view]";
+ const selector=inBoard?"#commBoard .cm4-card-main, #commBoard .cm4-next":inQueue?"#commQueue [data-comm-bucket]":"#commViews [data-comm-view]";
  const items=[...document.querySelectorAll(selector)].filter(x=>x.offsetParent!==null&&!x.disabled);
  const i=items.indexOf(document.activeElement);if(i<0||!items.length)return;
  e.preventDefault();
@@ -473,6 +1142,22 @@ document.addEventListener("keydown",e=>{
  const n=e.key==="Home"?0:e.key==="End"?items.length-1:Math.min(items.length-1,Math.max(0,i+step));
  items[n].focus();
 });
+$("#exportCsv").addEventListener("click",()=>{
+ const rows=filteredOrders();
+ const cols=["request_id","name","contact","service","license","status","payment_status","quoted_price","created_at","deadline","budget","preview_url","delivery_url","status_note","quotation_note","admin_note","cms_answers","terms_version"];
+ const cell=v=>{let t=String(v??"");if(/^\s*[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
+ const csv=[cols.join(","),...rows.map(o=>[o.request_id,o.brief?.name,o.brief?.contact,o.brief?.type,o.brief?.license,o.status,payStatus(o),o.quoted_price,o.created_at,o.brief?.deadline,o.brief?.budget,o.preview_url,o.delivery_url,o.status_note,o.quotation_note,o.admin_note,JSON.stringify(o.answers||{}),o.submission_snapshot?.terms?("v"+o.submission_snapshot.terms.version_number+" "+o.submission_snapshot.terms.title):""].map(cell).join(","))].join("\r\n");
+ const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="perivelle-commissions.csv";a.click();URL.revokeObjectURL(url);
+});
+$("#refresh").addEventListener("click",refreshAdminData);
+$("#expandAllOrders").addEventListener("click",()=>{
+ document.querySelectorAll("#orders tr.order-row").forEach(row=>collapsedOrders.delete(row.dataset.id));renderOrders();
+});
+$("#collapseAllOrders").addEventListener("click",()=>{
+ document.querySelectorAll("#orders tr.order-row").forEach(row=>collapsedOrders.add(row.dataset.id));renderOrders();
+});
+
 /* Services visual cards: a catalogue view over the same CMS service records.
    Picking a card opens the existing editor (packages/add-ons inline there);
    no field, payload or endpoint changes. No waitlist state is invented —
@@ -519,12 +1204,8 @@ document.addEventListener("click",e=>{
  },60);
 });
 document.addEventListener("admin-cms-loaded",renderServiceCards);
-syncCommChrome();renderCommQueueCounts();renderCommBoard([]);renderCommStats();
+syncCommChrome();renderOrders();
 
-$("#orders").addEventListener("click",async e=>{const card=e.target.closest("[data-id]");if(!card)return;const timelineToggle=e.target.closest("[data-timeline-toggle]");if(timelineToggle){const timelinePanel=timelineToggle.closest(".order-timeline-panel");const isCollapsed=timelinePanel.classList.toggle("is-collapsed");timelineToggle.classList.toggle("is-open",!isCollapsed);timelineToggle.setAttribute("aria-label",isCollapsed?"Expand timeline":"Minimize timeline");timelineToggle.title=isCollapsed?"Expand timeline":"Minimize timeline";timelineToggle.setAttribute("aria-expanded",String(!isCollapsed));return}const collapse=e.target.closest("[data-collapse]");if(collapse){const detail=document.querySelector('#orders tr.order-detail[data-id="'+CSS.escape(card.dataset.id)+'"]');const isCollapsed=detail?detail.classList.toggle("hidden"):true;if(isCollapsed)collapsedOrders.add(card.dataset.id);else collapsedOrders.delete(card.dataset.id);collapse.classList.toggle("is-open",!isCollapsed);collapse.setAttribute("aria-label",isCollapsed?"Expand order":"Minimize order");collapse.title=isCollapsed?"Expand":"Minimize";collapse.setAttribute("aria-expanded",String(!isCollapsed));return}const copy=e.target.closest("[data-copy-id]");if(copy){try{await navigator.clipboard.writeText(card.dataset.id);$("#globalMessage").textContent="Request ID copied."}catch{$("#globalMessage").textContent="Could not copy Request ID."}return}const archive=e.target.closest("[data-archive]");if(archive){captureOrderDrafts();if(orderDrafts.has(card.dataset.id)&&!confirm("This order has unsaved changes. Archive anyway and lose them?"))return;orderDrafts.delete(card.dataset.id);archive.disabled=true;try{await api("/api/admin-data",{method:"PATCH",body:JSON.stringify({kind:"archive",requestId:card.dataset.id,archived:!orders.find(o=>o.request_id===card.dataset.id)?.is_archived})});$("#globalMessage").textContent="Archive setting updated.";await load();showToast("Archive changes saved.")}catch(err){$("#globalMessage").textContent=err.message}finally{archive.disabled=false}return}const del=e.target.closest("[data-delete-order]");if(del){if(!confirm("Delete this commission permanently?\n\n"+card.dataset.id+"\n\nThis cannot be undone. Archive keeps the record; Delete removes it."))return;orderDrafts.delete(card.dataset.id);collapsedOrders.delete(card.dataset.id);del.disabled=true;del.textContent="Deleting…";try{await api("/api/admin-data",{method:"PATCH",body:JSON.stringify({kind:"delete-order",requestId:card.dataset.id,confirm:true})});$("#globalMessage").textContent="Commission deleted.";await load();showToast("Commission deleted permanently.")}catch(err){$("#globalMessage").textContent=err.message;del.disabled=false;del.textContent="Delete"}return}const b=e.target.closest("[data-save-order]");if(!b)return;const payload={kind:"order",requestId:card.dataset.id};card.querySelectorAll("[data-field]").forEach(el=>payload[el.dataset.field]=el.value);b.disabled=true;b.textContent="Saving…";try{await api("/api/admin-data",{method:"PATCH",body:JSON.stringify(payload)});orderDrafts.delete(card.dataset.id);$("#globalMessage").textContent="Order changes saved.";await load();showToast("Order changes saved.")}catch(err){$("#globalMessage").textContent=err.message}finally{b.disabled=false;b.textContent="Save order changes"}});
-$("#orders").addEventListener("input",e=>{const row=e.target.closest("tr.order-detail");if(!row||!e.target.matches("[data-field]"))return;captureOrderDrafts();const dirty=orderDrafts.has(row.dataset.id);const note=row.querySelector("[data-dirty-note]");if(note)note.hidden=!dirty;const head=document.querySelector('#orders tr.order-row[data-id="'+CSS.escape(row.dataset.id)+'"]');if(head){let badge=head.querySelector("[data-dirty-badge]");if(dirty&&!badge){badge=document.createElement("span");badge.className="dirty-badge";badge.dataset.dirtyBadge="";badge.textContent="Unsaved";head.cells[0].appendChild(badge)}if(!dirty&&badge)badge.remove()}});
-window.addEventListener("beforeunload",e=>{captureOrderDrafts();if(orderDrafts.size){e.preventDefault();e.returnValue=""}});
-$("#exportCsv").addEventListener("click",()=>{const q=$("#searchOrders").value.toLowerCase(),status=$("#filterStatus").value,archive=$("#filterArchive").value;const rows=filteredOrders();const cols=["request_id","name","contact","service","license","status","quoted_price","created_at","deadline","budget","preview_url","delivery_url","status_note","quotation_note","admin_note","cms_answers","terms_version"];const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const csv=[cols.join(","),...rows.map(o=>[o.request_id,o.brief?.name,o.brief?.contact,o.brief?.type,o.brief?.license,o.status,o.quoted_price,o.created_at,o.brief?.deadline,o.brief?.budget,o.preview_url,o.delivery_url,o.status_note,o.quotation_note,o.admin_note,JSON.stringify(o.answers||{}),o.submission_snapshot?.terms?("v"+o.submission_snapshot.terms.version_number+" "+o.submission_snapshot.terms.title):""].map(cell).join(","))].join("\r\n");const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="perivelle-commissions.csv";a.click();URL.revokeObjectURL(url)});$("#refresh").addEventListener("click",refreshAdminData);$("#expandAllOrders").addEventListener("click",()=>{document.querySelectorAll("#orders tr.order-row").forEach(card=>collapsedOrders.delete(card.dataset.id));renderOrders()});$("#collapseAllOrders").addEventListener("click",()=>{document.querySelectorAll("#orders tr.order-row").forEach(card=>collapsedOrders.add(card.dataset.id));renderOrders()});
 async function uploadAdminImage(file,category,slot){if(!file)return "";if(!/^image\/(jpeg|png|webp|avif)$/i.test(file.type))throw new Error("Use JPG, PNG, WebP, or AVIF images.");if(file.size>10*1024*1024)throw new Error("Images must not exceed 10 MB.");const signed=await api("/api/admin-upload",{method:"POST",body:JSON.stringify({assetType:"image",category,slot:slot||undefined,fileName:file.name,fileSize:file.size,mimeType:file.type})}),upload=await fetch(signed.uploadUrl,{method:"PUT",headers:{"Content-Type":file.type},body:file});if(!upload.ok)throw new Error("Image upload failed.");return signed.publicUrl}
 async function uploadAdminAudio(file,purpose){if(!file)return "";const worksPreview=purpose==="works-preview",maxSize=worksPreview?15*1024*1024:50*1024*1024,mime=(file.type||"").toLowerCase();if(!/\.mp3$/i.test(file.name)||(mime&&mime!=="audio/mpeg"&&mime!=="audio/mp3"))throw new Error(worksPreview?"Works previews must be MP3 files (.mp3).":"Use an MP3 audio file.");if(!file.size||file.size>maxSize)throw new Error(worksPreview?"Works preview MP3s must be between 1 byte and 15 MB. Export a smaller preview MP3 instead of uploading a master file.":"MP3 files must be between 1 byte and 50 MB.");const signed=await api("/api/admin-upload",{method:"POST",body:JSON.stringify({assetType:"audio-player",purpose:worksPreview?"works-preview":undefined,fileName:file.name,fileSize:file.size,mimeType:mime||"audio/mpeg"})}),upload=await fetch(signed.uploadUrl,{method:"PUT",headers:{"Content-Type":mime||"audio/mpeg"},body:file});if(!upload.ok)throw new Error("MP3 upload to Supabase Storage failed (HTTP "+upload.status+").");return signed.publicUrl}
 /* Bottom Player shuffle pool — mirrors the public frontend exactly
@@ -1275,20 +1956,20 @@ if((location.hash||"").toLowerCase()==="#legal")setCmsMode("legal");
 function gotoPage(key){if(key==="cms")setCmsMode("content");const hash=PAGES[key][1];if(location.hash==="#"+hash)showPage(key);else location.hash=hash}
 function gotoOrder(id){
  const order=orders.find(o=>o.request_id===id);
- commView="table";commBucket="all";collapsedOrders.delete(id);
+ commView="table";
  if(overviewFilter&&order&&OV_PREDICATES[overviewFilter.kind](order)){
   /* Keep the Overview filter the owner came from: clear only the
-     conflicting search/status/archive, land on the order's page.
-     Closing the editor afterwards leaves this filter untouched. */
-  $("#searchOrders").value="";$("#filterStatus").value="";$("#filterArchive").value="active";
-  commPage=commPageFor(orders.filter(OV_PREDICATES[overviewFilter.kind]),id);
+     conflicting search/status/payment/deadline, land on the order's page.
+     Closing the drawer afterwards leaves this filter untouched. */
+  clearCommFilterInputs();commBucket="all";
+  commPage=commPageFor(filteredOrders(),id);
  }else{
-  overviewFilter=null;$("#searchOrders").value=id;$("#filterStatus").value="";$("#filterArchive").value="all";commPage=1;
+  overviewFilter=null;clearCommFilterInputs();
+  commBucket=order&&order.is_archived?"archived":"all";
+  $("#searchOrders").value=id;commPage=1;
  }
  syncCommChrome();renderOrders();gotoPage("orders");
- setTimeout(()=>{const row=document.querySelector('#orders tr.order-row[data-id="'+CSS.escape(id)+'"]');
-  if(row){row.classList.add("is-flash");row.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});
-   setTimeout(()=>row.classList.remove("is-flash"),2200)}},60);
+ setTimeout(()=>openCommDrawer(id),60);
 }
 function gotoCms(resource,search,editIndex){const legal=LEGAL_RESOURCES.includes(resource);const hash=legal?"legal":PAGES.cms[1];if(location.hash==="#"+hash)showPage("cms");else location.hash=hash;setCmsMode(legal?"legal":"content");setTimeout(()=>{const nav=document.querySelector('[data-cms-resource="'+resource+'"]');if(nav&&!nav.classList.contains("is-active"))nav.click();const box=$("#cmsSearch");if(box){box.value=editIndex!=null?"":(search||"");box.dispatchEvent(new Event("input",{bubbles:true}))}if(editIndex!=null)setTimeout(()=>{const btn=document.querySelector('[data-cms-edit="'+editIndex+'"]');if(btn&&!btn.disabled){btn.click();btn.scrollIntoView({behavior:"smooth",block:"center"})}},80)},60)}
 function gotoFreebie(title){gotoPage("freebies");setTimeout(()=>{const box=$("#freebieSearch");if(box){box.value=title||"";box.dispatchEvent(new Event("input",{bubbles:true}))}const row=[...document.querySelectorAll(".freebie-entry")].find(r=>r.style.display!=="none");if(row){row.classList.remove("is-collapsed");const t=row.querySelector("[data-toggle-freebie]");if(t){t.classList.add("is-open");t.setAttribute("aria-expanded","true")}row.scrollIntoView({block:"center"})}},60)}
@@ -1326,7 +2007,10 @@ function renderCmd(){
  $("#cmdResults").innerHTML=html||'<div class="cmd-empty">No match in loaded data. Orders cover the 200 newest at most; CMS records load with the dashboard.</div>';
  const active=$("#cmdResults").querySelector('[data-cmd-item="'+cmdActive+'"]');if(active)active.scrollIntoView({block:"nearest"});
 }
-function openCmd(){if($("#dashboard").classList.contains("hidden"))return;cmdReturnFocus=document.activeElement;$("#cmdOverlay").hidden=false;$("#cmdInput").value="";cmdActive=0;renderCmd();$("#cmdInput").focus()}
+function openCmd(){/* M-1: the palette (z-index 120) sits below the drawer scrim (130) and
+   confirm modal (150/160) — never open it blind behind either. */
+ if(drawerState.id)return;const cr=$("#commConfirmRoot");if(cr&&!cr.hidden)return;
+ if($("#dashboard").classList.contains("hidden"))return;cmdReturnFocus=document.activeElement;$("#cmdOverlay").hidden=false;$("#cmdInput").value="";cmdActive=0;renderCmd();$("#cmdInput").focus()}
 function closeCmd(){$("#cmdOverlay").hidden=true;if(cmdReturnFocus&&cmdReturnFocus.focus)cmdReturnFocus.focus()}
 function runCmd(i){const it=cmdItems[i];if(!it)return;closeCmd();it.go()}
 $("#cmdOpen").addEventListener("click",openCmd);
@@ -1482,27 +2166,9 @@ showPage=function(key){pvShowPage(key);if(pvNavFocus){pvNavFocus=false;const pan
  const q=(s,r=document)=>r.querySelector(s),qa=(s,r=document)=>[...r.querySelectorAll(s)];
  const mk=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
  let uploadPending=false,processing=false;
- const NEXT={
-  "Awaiting Review":[["Send quotation → Quotation Sent","status","Quotation Sent"]],
-  "Quotation Sent":[["Ask payment → Awaiting Payment","status","Awaiting Payment"]],
-  "Awaiting Payment":[["Start production → In Production","status","In Production"]],
-  "In Production":[["Demo ready → Awaiting feedback","status","Demo ready — Awaiting feedback"]],
-  "Demo ready — Awaiting feedback":[["Revision requested → Revision","status","Revision"],["Approved → Preparing final delivery","status","Preparing final delivery"]],
-  "Revision":[["Demo ready → Awaiting feedback","status","Demo ready — Awaiting feedback"]],
-  "Waiting for client response":[["Client replied → In Production","status","In Production"]],
-  "Preparing final delivery":[["Delivered → Completed","status","Completed"]],
-  "On Hold":[["Resume → In Production","status","In Production"]]
- };
- function nextActions(o){
-  const list=[...(NEXT[o.status]||[])];
-  if(!["Completed","Cancelled"].includes(o.status)&&payStatus(o)!=="Paid"&&payStatus(o)!=="Refunded")
-   list.push(["Mark paid","payment_status","Paid"]);
-  return list;
- }
  function dirtySources(){
   const out=[];
-  try{captureOrderDrafts()}catch(e){}
-  if(typeof orderDrafts!=="undefined"&&orderDrafts.size)out.push({label:orderDrafts.size+" commission(s)",save:()=>q("[data-save-order]")});
+  if(typeof isCommDrawerDirty==="function"&&isCommDrawerDirty())out.push({label:"1 commission (drawer)",save:()=>q("#cm4DrawerSave")});
   [["freebieDirty","Freebies","#saveFreebies"],["audioDirty","Bottom player","#saveAudioPlayer"],
    ["identityDirty","Site identity","#saveIdentity"],["linksDirty","Studio links","#saveLinks"],
    ["statusDirty","Commission status","#saveCommissionStatus"]].forEach(([id,label,sel])=>{
@@ -1544,13 +2210,6 @@ showPage=function(key){pvShowPage(key);if(pvNavFocus){pvNavFocus=false;const pan
   const body=mk("div","pv-more-body");d.append(s,body);return[d,body];
  }
  function staticTransforms(){
-  // Human labels
-  const att=q('[data-comm-bucket="attention"]');
-  if(att&&!att.dataset.pvDone){att.dataset.pvDone="1";
-   att.childNodes[0].textContent="Needs action ";
-   att.title="Review baru + overdue. Bisa juga muncul di kolom lain.";}
-  qa("#ordersPanel > div p, #ordersPanel p").forEach(p=>{
-   if(/Attention is derived/.test(p.textContent))p.textContent="Queue first: use Next action on a card, or open it in Table for full editing. Needs action = new reviews + overdue; it can overlap other columns.";});
   const mediaNav=qa("#sidebar .side-item").find(b=>/Media Library/.test(b.textContent));
   if(mediaNav)qa("*",mediaNav).forEach(n=>{if(n.childNodes.length===1&&/Media Library/.test(n.textContent))n.textContent=n.textContent.replace("Media Library","Used media")});
   if(mediaNav&&/Media Library/.test(mediaNav.textContent))
@@ -1573,14 +2232,6 @@ showPage=function(key){pvShowPage(key);if(pvNavFocus){pvNavFocus=false;const pan
   qa(".panel-collapse-toggle").forEach(b=>{b.hidden=true;
    const panel=b.closest("section.panel");if(panel){panel.classList.remove("is-collapsed");
     const body=q(".panel-content",panel);if(body)body.hidden=false;}});
-  // More filters (Commissions)
-  const filters=q("#ordersFilters");
-  if(filters&&!q(".pv-more-filters",filters)){
-   const[d,body]=detailsWrap("More filters","pv-more-filters");
-   ["#filterStatus","#filterArchive"].forEach(sel=>{const i=q(sel);if(i&&i.parentElement)body.appendChild(i.parentElement)});
-   ["#expandAllOrders","#collapseAllOrders","#exportCsv"].forEach(sel=>{const b=q(sel);if(b)body.appendChild(b)});
-   filters.appendChild(d);
-  }
   // View menus for expand/collapse lists
   [["#freebiesPanel","#freebieExpandAll","#freebieCollapseAll"],["#audioPanel","#audioExpandAll","#audioCollapseAll"]].forEach(([panel,a,b])=>{
    const p=q(panel);if(!p||q(".pv-view-menu",p))return;
@@ -1644,69 +2295,7 @@ showPage=function(key){pvShowPage(key);if(pvNavFocus){pvNavFocus=false;const pan
  document.addEventListener("click",e=>{
   const legal=e.target.closest("[data-pv-legal]");
   if(legal){const b=q('[data-cms-resource="'+legal.dataset.pvLegal+'"]');if(b){b.hidden=false;b.click()}return}
-  const next=e.target.closest("[data-pv-next]");
-  if(next){
-   const id=next.dataset.pvNext,field=next.dataset.pvField,value=next.dataset.pvValue;
-   const apply=()=>{
-    const row=q('#orders tr.order-detail[data-id="'+CSS.escape(id)+'"]');
-    if(!row)return;
-    const sel=row.querySelector('[data-field="'+field+'"]');
-    if(sel){sel.value=value;sel.dispatchEvent(new Event("input",{bubbles:true}));
-     sel.dispatchEvent(new Event("change",{bubbles:true}));}
-    const note=row.querySelector("[data-dirty-note]");if(note)note.hidden=false;
-    const save=row.querySelector("[data-save-order]");
-    if(save){save.textContent="Save commission";save.scrollIntoView({behavior:"smooth",block:"center"});save.focus()}
-    syncDirtyBar();
-   };
-   if(next.closest("#commBoard")){openCommCard(id);setTimeout(apply,140)}
-   else apply();
-   return;
-  }
-  const cancelled=e.target.closest("[data-pv-cancelled]");
-  if(cancelled){
-   commBucket="all";overviewFilter=null;
-   const s=q("#searchOrders");if(s)s.value="";
-   const a=q("#filterArchive");if(a)a.value="active";
-   setCommView("table");
-   const f=q("#filterStatus");if(f){f.value="Cancelled";f.dispatchEvent(new Event("input",{bubbles:true}))}
-   const more=q(".pv-more-filters");if(more)more.open=true;
-  }
  });
- function processBoard(){
-  qa("#commBoard .comm-card:not([data-pv-next-done])").forEach(card=>{
-   card.dataset.pvNextDone="1";
-   const o=orders.find(x=>x.request_id===card.dataset.commOpen);if(!o)return;
-   const acts=nextActions(o);if(!acts.length)return;
-   const wrap=mk("div","pv-next");wrap.appendChild(mk("span","pv-next-label","Next action"));
-   acts.forEach(([label,field,value])=>{
-    const b=mk("button","btn alt",label);b.type="button";
-    b.dataset.pvNext=o.request_id;b.dataset.pvField=field;b.dataset.pvValue=value;
-    wrap.appendChild(b);});
-   card.after(wrap);
-  });
-  const note=q(".comm-board-note");
-  if(note&&!note.dataset.pvDone){note.dataset.pvDone="1";
-   note.textContent="Needs action overlaps other columns: new reviews + overdue, derived from the deadline — not a stored status. Next action only fills the status/payment; press Save commission to apply. ";
-   const cancelled=orders.filter(o=>o.status==="Cancelled"&&!o.is_archived).length;
-   if(cancelled){const b=mk("button","btn alt","Cancelled ("+cancelled+")");b.type="button";
-    b.dataset.pvCancelled="1";note.appendChild(b);}}
-  qa("#commBoard .comm-col[data-col='attention'] .comm-colhead span:first-child").forEach(s=>{
-   if(/Attention/.test(s.textContent))s.childNodes.forEach(n=>{if(n.nodeType===3)n.textContent=n.textContent.replace("Attention","Needs action")});});
- }
- function processOrdersTable(){
-  qa("#orders tr.order-detail:not([data-pv-next-done])").forEach(row=>{
-   row.dataset.pvNextDone="1";
-   const o=orders.find(x=>x.request_id===row.dataset.id);if(!o)return;
-   const save=row.querySelector("[data-save-order]");if(save)save.textContent="Save commission";
-   const acts=nextActions(o);if(!acts.length)return;
-   const label=[...row.querySelectorAll(".order-section-label")].find(x=>/Update order/.test(x.textContent));
-   const wrap=mk("div","pv-next");wrap.appendChild(mk("span","pv-next-label","Next action — fills the fields below, save to apply"));
-   acts.forEach(([text,field,value])=>{
-    const b=mk("button","btn alt",text);b.type="button";
-    b.dataset.pvNext=o.request_id;b.dataset.pvField=field;b.dataset.pvValue=value;wrap.appendChild(b);});
-   if(label)label.after(wrap);
-  });
- }
  function wrapAdvanced(row,selectors){
   if(row.dataset.pvFiles)return;row.dataset.pvFiles="1";
   const nodes=[];
@@ -1851,7 +2440,7 @@ showPage=function(key){pvShowPage(key);if(pvNavFocus){pvNavFocus=false;const pan
   // Disconnect while transforming: processAll writes textContent/DOM itself,
   // and observing those writes retriggered processAll every frame (idle loop).
   if(simplifyObserver)simplifyObserver.disconnect();
-  try{staticTransforms();processBoard();processOrdersTable();
+  try{staticTransforms();
    processFreebies();processAudio();processIdentity();processMedia();processUploadText();syncDirtyBar();}
   catch(e){console.warn("pvSimplify",e)}
   finally{processing=false;
