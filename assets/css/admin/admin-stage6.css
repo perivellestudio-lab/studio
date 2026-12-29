@@ -1,0 +1,104 @@
+/* Gate 4 Stage 6 — Freebies, Media Library & Audio Player (Concept D).
+   Tokens from admin-tokens.css only; dark + light; no new palette.
+   Scoped to #freebiesPanel, #mediaPanel, #audioPanel, media picker. */
+
+.s6-toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:10px 0 4px}
+.s6-filter{display:grid;gap:4px;font-size:.72rem;font-weight:700;color:var(--text2)}
+.s6-filter select{min-height:44px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--input);color:var(--text);font:500 .85rem Inter,system-ui,sans-serif;max-width:100%}
+.s6-note{margin:6px 0 0;color:var(--text2);font-size:.82rem;line-height:1.5;max-width:72ch}
+.s6-note b{color:var(--text)}
+.s6-viewtoggle{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.s6-viewtoggle button{border:0;background:var(--surface);color:var(--text2);font:600 .85rem Inter,system-ui,sans-serif;min-height:44px;padding:8px 14px;cursor:pointer}
+.s6-viewtoggle button.is-active{background:var(--accent-soft);color:var(--text)}
+.s6-toolbar .btn,.s6-retry{min-height:44px}
+.s6-filter select:focus-visible,.s6-viewtoggle button:focus-visible,.s6-move:focus-visible,
+.s6-play:focus-visible,.s6-retry:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Freebies / legacy rows: visual sort via CSS order, manual order = DOM order */
+#freebieRows.s6-rows,#audioTrackRows.s6-rows{display:grid}
+.s6-row-info{display:block;color:var(--text2);font-size:.78rem;line-height:1.45;overflow-wrap:anywhere}
+.s6-row-info .is-warn{color:var(--warn);font-weight:700}
+.s6-move-wrap{display:inline-flex;gap:4px;flex:0 0 auto}
+.s6-move{min-width:44px;min-height:44px;padding:0 8px}
+.s6-move:disabled{opacity:.45;cursor:not-allowed}
+#freebiesPanel .btn:disabled,#audioPanel .btn:disabled,#mediaPanel .btn:disabled{opacity:.55;cursor:not-allowed}
+#freebiesPanel .freebie-admin-grid input,#freebiesPanel .freebie-admin-grid select,
+#freebiesPanel .freebie-admin-grid textarea{min-height:44px}
+.s6-empty{padding:18px;border:1px dashed var(--border);border-radius:12px;color:var(--text2);font-size:.88rem;line-height:1.55;background:var(--surface)}
+.s6-save-error{flex-basis:100%;color:var(--danger);font-size:.85rem;font-weight:700}
+.s6-save-error[hidden]{display:none}
+
+/* Upload states (R-08 pattern): real progress only, spinner = indeterminate */
+[data-s6-upload-state="uploading"]{color:var(--accent);font-weight:700}
+[data-s6-upload-state="uploading"]::before{content:"";display:inline-block;width:11px;height:11px;margin-right:7px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;vertical-align:-1px;animation:s6-spin .8s linear infinite}
+[data-s6-upload-state="uploaded"]{color:var(--warn);font-weight:700}
+[data-s6-upload-state="saved"]{color:var(--ok);font-weight:700}
+[data-s6-upload-state="error"]{color:var(--danger);font-weight:700}
+@keyframes s6-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){[data-s6-upload-state="uploading"]::before{animation:none}}
+.s6-retry{margin-left:8px;padding:4px 12px}
+.s6-upload-status{margin:8px 0 0;color:var(--text2);font-size:.85rem;line-height:1.5}
+.s6-upload-status:empty{display:none}
+#mediaPanel.s6-dragover{outline:2px dashed var(--accent);outline-offset:4px;border-radius:14px}
+.media-upload.is-disabled{opacity:.55;pointer-events:none}
+
+/* Media Library grid / list */
+#mediaGrid.s6-list{grid-template-columns:1fr}
+#mediaGrid.s6-list .media-card{flex-direction:row;align-items:center}
+#mediaGrid.s6-list .media-thumb{flex:0 0 84px;width:84px;aspect-ratio:1}
+#mediaGrid.s6-list .media-body{flex:1;min-width:0}
+.media-card .media-name{overflow-wrap:anywhere}
+.s6-media-size{color:var(--ph);font-size:.76rem}
+.s6-play{min-width:44px;min-height:44px}
+.s6-play.is-playing{background:var(--accent-soft);color:var(--text);border-color:var(--accent)}
+.playlist-play.is-playing{background:var(--accent-soft);color:var(--text);border-color:var(--accent)}
+
+/* Audio Player pool */
+.pool-health{margin:4px 0 0;color:var(--text2);font-size:.83rem;line-height:1.55}
+.pool-health .is-warn{color:var(--warn);font-weight:700}
+.pool-cover{flex:0 0 auto;width:48px;height:48px;border-radius:10px;overflow:hidden;display:grid;place-content:center;background:var(--accent-soft);color:var(--accent);font:800 1rem Sora,Inter,sans-serif;position:relative}
+.pool-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pool-artist{color:var(--text2);font-size:.8rem}
+.pool-availability{color:var(--text2);font-size:.8rem}
+.pool-availability.is-missing{color:var(--warn);font-weight:700}
+
+@media(max-width:768px){
+  .s6-filter{flex:1 1 150px}
+  .s6-filter select{width:100%}
+  .s6-viewtoggle{margin-left:0}
+  #mediaGrid.s6-list .media-card{flex-wrap:wrap}
+  #mediaGrid.s6-list .media-actions{width:100%}
+  .pool-row .s6-play{margin-left:0}
+}
+@media(max-width:430px){
+  .freebie-entry-head,.audio-track-head{flex-wrap:wrap}
+  .s6-move-wrap{order:5}
+  #mediaGrid.s6-list .media-thumb{flex-basis:64px;width:64px}
+}
+
+/* Row head: meta takes remaining width, info wraps instead of truncating */
+.freebie-entry-head .entry-meta,.audio-track-head .entry-meta{flex:1 1 auto;min-width:0}
+.s6-row-info{white-space:normal}
+.entry-meta .pv-row-summary{white-space:nowrap}
+/* Media actions wrap: play/copy/open on one row, Use-in full row below */
+.media-actions{display:flex;flex-wrap:wrap;gap:6px}
+.media-actions .btn{white-space:nowrap}
+.media-actions .pv-media-use{display:flex;gap:6px;flex:1 1 100%;min-width:0}
+.media-actions .pv-media-use select{flex:1 1 auto;min-width:0;min-height:44px;padding:8px 10px;
+  border:1px solid var(--border);border-radius:10px;background:var(--input);color:var(--text);
+  font:500 .85rem Inter,system-ui,sans-serif}
+@media(max-width:768px){
+  #freebiesPanel .sticky-save-bar,#audioPanel .sticky-save-bar{bottom:84px;padding:10px 12px}
+  #freebiesPanel .sticky-save-bar .dirty-state,#audioPanel .sticky-save-bar .dirty-state{flex-basis:auto;margin-right:auto}
+}
+.media-actions .btn{flex:1 1 auto}
+.media-actions .s6-play{flex:0 0 44px}
+.media-actions .pv-media-use{flex-wrap:nowrap;margin-top:0}
+.media-actions .pv-media-use select{min-width:0}
+.media-actions .pv-media-use .btn{flex:0 0 auto}
+.freebie-entry-head .entry-meta small.s6-row-info,.audio-track-head .entry-meta small.s6-row-info{
+  white-space:normal;overflow:visible;text-overflow:clip}
+@media(max-width:768px){
+  .freebie-entry-head .entry-meta,.audio-track-head .entry-meta{grid-template-columns:minmax(0,1fr)}
+  .freebie-entry-head .entry-meta .pv-row-summary,.audio-track-head .entry-meta .pv-row-summary{grid-column:1}
+}
