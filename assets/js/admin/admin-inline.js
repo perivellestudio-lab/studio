@@ -2497,7 +2497,19 @@ showPage=function(key){pvShowPage(key);if(pvNavFocus){pvNavFocus=false;const pan
  window.addEventListener("beforeunload",e=>{if(dirtySources().length){e.preventDefault();e.returnValue=""}});
  document.addEventListener("click",e=>{
   const nav=e.target.closest("[data-tab],[data-goto-cms],[data-ov-filter],[data-ov-viewall],[data-ov-order],[data-ov-action],[data-ov-health]");
-  if(nav&&dirtySources().length&&!confirm("You have unsaved changes. Leave this page anyway?")){e.preventDefault();e.stopPropagation()}
+  if(!nav)return;
+  /* R-09: no page/record switch while a CMS write is in flight. */
+  if(window.__pvCmsSaving){e.preventDefault();e.stopPropagation();showToast("Wait for the current action to finish.","error");return}
+  /* R-10: an unsaved related draft is saved/discarded in the editor,
+     never auto-discarded by leaving the page (returning to CMS is fine). */
+  const cmsPanel=document.getElementById("cmsPanel");
+  if(window.__pvCmsRelatedDraft&&cmsPanel&&!cmsPanel.classList.contains("hidden")&&nav.dataset.tab!=="cms"){
+   e.preventDefault();e.stopPropagation();
+   showToast("Unsaved related draft — save it, discard it, or keep editing in the editor first.","error");return}
+  if(dirtySources().length){const msg=window.__pvCmsUploadPending
+   ?"An upload is still in progress for this record. Leave this page anyway? The upload result will not be applied to another record. Stay to wait for it, then save."
+   :"You have unsaved changes. Leave this page anyway?";
+   if(!confirm(msg)){e.preventDefault();e.stopPropagation()}}
  },true);
  document.addEventListener("admin-cms-dirty",syncDirtyBar);
  let dirtySyncScheduled=false;const scheduleDirtySync=()=>{if(dirtySyncScheduled)return;dirtySyncScheduled=true;setTimeout(()=>{dirtySyncScheduled=false;syncDirtyBar()},0)};
@@ -2718,7 +2730,7 @@ showPage=function(key){pvShowPage(key);if(pvNavFocus){pvNavFocus=false;const pan
  }
  function processUploadText(){
   qa("[data-upload-status],[data-freebie-upload-status],[data-audio-upload-status],.media-scope").forEach(e=>{
-   if(/uploaded/i.test(e.textContent)&&!/not live/i.test(e.textContent)){
+   if(/uploaded/i.test(e.textContent)&&!/not live|not saved/i.test(e.textContent)){
     e.textContent=e.textContent.replace(/\s*Save[^.]*\.?/i,"")+" Uploaded, not live yet — save this page.";
     uploadPending=true;
    }});
