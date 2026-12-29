@@ -12,7 +12,22 @@
      change when the owner explicitly picks/types a replacement.
    - F-084 Most edited: counts of identity fields actually changed and
      saved in this browser (localStorage), recorded from Stage 7 on.
-     No seeded, random or server statistics; honest empty state. */
+     No seeded, random or server statistics; honest empty state.
+   - R14/R15: slots are a whole number 0-99 on every path and a batch
+     pick needs month+year; invalid/empty/partial states block Save
+     with a finish-or-cancel message, never silently saving the old
+     value. R16: unchanged legacy non-HTTPS values are named and
+     warned about before Save, sent verbatim only on confirm.
+   - Round 2: reveal/focus works under identity search + Most Edited
+     filters; a saved status outside the 4 options is retained
+     verbatim (preview = payload) until explicitly replaced; numeric-
+     looking custom slots variants error instead of passing as custom
+     words; renaming a legacy custom link's label is warn-and-keep.
+   - Round 3: punctuation variants of numeric custom slots text
+     ("1.5 slots available!", "5 slots available.") error too; a saved
+     legacy text is still retained verbatim. Mobile dirty-bar/Save
+     overlap is fixed in admin-stage7.css. Empty saved status "" is
+     baseline behaviour, deliberately unchanged this round. */
 (function () {
   "use strict";
   const q = (s, r) => (r || document).querySelector(s);
@@ -83,6 +98,63 @@
     }
   }
 
+  /* Cards a reveal has forced visible (legacy/changed-http field under
+     the search filter or Most Edited). applyMostEdited() runs from the
+     mutation observer, so without this exemption it would re-hide the
+     revealed card in the next frame and focus would be lost again.
+     Cleared when Most Edited is freshly toggled on. */
+  const revealedIdentityCards = new Set();
+  /* R16/M-1: reveal a field and focus it, so a warning never points at
+     a hidden field — including when the identity search filter set
+     style.display="none" on the card AND its group, or Most Edited set
+     group.hidden/card.hidden. Clear every such ancestor state, open
+     every ancestor section/details, then scroll + focus. */
+  function revealField(input, focus) {
+    if (!input) return;
+    const card = input.closest("[data-identity-card]");
+    if (card) {
+      revealedIdentityCards.add(card);
+      card.hidden = false;
+      const noResults = q("#identityNoResults");
+      if (noResults) noResults.style.display = "none";
+    }
+    let el = input;
+    while (el && el !== document.body) {
+      if (el.style && el.style.display === "none") el.style.display = "";
+      if (el.matches && el.matches("[data-identity-group]")) {
+        el.hidden = false;
+        el.open = true;
+      } else if (el.tagName === "DETAILS") el.open = true;
+      el = el.parentElement;
+    }
+    if (input.hidden) input.hidden = false;
+    if (focus) {
+      input.scrollIntoView({ block: "center" });
+      input.focus({ preventScroll: true });
+    }
+  }
+  /* R16: unchanged legacy values are warned about BEFORE Save, named
+     field by field, with the section opened and the first field
+     focused. They are sent exactly as saved if the owner confirms —
+     never auto-deleted, never rewritten http -> https. The server
+     stays the final check and may still reject; the draft is kept
+     either way. Cancelling sends no PATCH. */
+  function confirmLegacySave(items, kind) {
+    if (!items.length) return true;
+    items.forEach((it) => revealField(it.input, false));
+    revealField(items[0].input, true);
+    const lines = items.map((it) => "- " + it.name + " (\u201C" + it.value + "\u201D) " + it.issue).join("\n");
+    const ok = window.confirm("Warning before saving — these saved " + kind + " are in an old format:\n" +
+      lines + "\n\nSimple reason: browsers treat http:// as insecure, so new or changed " + kind +
+      " must use https:// (and email must be a valid address). If you save, these values are sent " +
+      "exactly as they are — not deleted and not changed to https automatically. The server is " +
+      "the final check and may reject this save; your draft is kept if it does.\n\nSave anyway?");
+    /* The dialog takes focus; on cancel put it back on the first legacy
+       field (revealed above, even if it was filtered out). */
+    if (!ok) revealField(items[0].input, true);
+    return ok;
+  }
+
   /* ================= Availability ================= */
   const STATUS_META = {
     "Open": { desc: "Accepting new commissions", icon: '<path d="m4.5 12.5 5 5 10-11"/>' },
@@ -123,6 +195,102 @@
   }
   const canonicalSlots = (n) => (n === 1 ? "1 slot available" : n + " slots available");
   let lastBatchText = null, lastSlotsText = null, slotsError = "";
+  function savedCommission() {
+    const s = typeof settings !== "undefined" ? settings.commission_status : null;
+    return s && typeof s === "object" ? s : {};
+  }
+  /* R14: slots validation is derived from the current DOM on every sync
+     and again before Save — never from a stale error flag. Empty,
+     zero and legacy/custom text are three different states: empty is
+     valid only when the slots text itself is empty/custom (clearing
+     the number while canonical text remains blocks Save instead of
+     silently saving the old value), 0 is a real value, and an
+     unchanged legacy text is retained verbatim. */
+  function slotsValidation() {
+    const num = q("#s7SlotsNum"), slots = q("#commissionSlots");
+    if (!num || !slots) return {};
+    const raw = num.value.trim(), text = slots.value.trim();
+    const saved = String(savedCommission().slots || "").trim();
+    const parsed = parseSlots(text);
+    /* L-1: numeric-looking variants are errors, never silent custom
+       text — comma decimals ("1,5 slots available", a plausible
+       Indonesian typo), no space ("1.5slots"), a leading sign
+       ("+5 slots available") and exponent form ("1e2 slots
+       available") included. Round 3: punctuation around the same
+       numeric phrase counts too — "1.5 slots available!",
+       "5 slots available.", "(1.5 slots available)", "1.5!" — a
+       trailing !/. must not turn a numeric typo into custom words.
+       A saved legacy text is still retained verbatim below
+       (text === saved); only an edited/new variant blocks. Words
+       that are not numeric ("Only via DM!", "100 places left")
+       stay valid custom text. */
+    const numericInvalid =
+      /^[(\[{"'“‘]?\s*[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?(?:[\s\-_]*slots?(?:[\s\-_]+available)?)?\s*(?:[.!?;,:~…*+\/\\|@#%^&=<>-]+[)\]}"'”’]?|[)\]}"'”’])?$/i.test(text) &&
+      parsed.num == null;
+    if (numericInvalid && text !== saved) {
+      return { kind: "custom", el: slots, error: "Slots text \u201C" + text +
+        "\u201D is not a whole number from 0 to 99 (write it like \u201C5 slots available\u201D). " +
+        "Type a whole number above, or write custom text that is not a number. Nothing was saved." };
+    }
+    if (raw !== "") {
+      if (!/^\d+$/.test(raw) || Number(raw) > 99) {
+        return { kind: "invalid", el: num, error: "Slots must be a whole number from 0 to 99 " +
+          "(no decimals). Fix the number \u2014 + and \u2212 will not change an invalid value, " +
+          "and the current slots text was not changed." };
+      }
+      if (parsed.num !== Number(raw)) {
+        return { kind: "mismatch", el: num, error: "The slots number (" + raw + ") does not match " +
+          "the slots text \u201C" + (text || "empty") + "\u201D yet. Retype the number or use " +
+          "+ / \u2212 to apply a number, or restore the number that matches the text. " +
+          "Saving is blocked so neither value is saved silently." };
+      }
+      return {};
+    }
+    if (parsed.num != null) {
+      return { kind: "empty", el: num, error: "Slots is empty, but the current text is \u201C" + text +
+        "\u201D. Type a whole number from 0 to 99 (0 is allowed and does not change the status), " +
+        "or clear Custom slots text if you really want no slots text. Saving is blocked so " +
+        "the old value is not saved silently." };
+    }
+    return {};
+  }
+  /* R15: a batch pick is complete only when month AND year are picked
+     and match the batch text. A partial pick (month only, year only,
+     or both cleared while text remains) blocks Save with a
+     finish-or-cancel message instead of silently saving the old
+     batch. Pickers that match the text \u2014 including a saved
+     month-only "December Batch" or custom text with empty pickers \u2014
+     are untouched and retained verbatim. */
+  function batchValidation() {
+    const monthSel = q("#s7BatchMonth"), yearSel = q("#s7BatchYear"), batch = q("#commissionBatch");
+    if (!monthSel || !yearSel || !batch) return {};
+    const month = monthSel.value, year = yearSel.value, text = batch.value.trim();
+    const parsed = parseBatch(text);
+    if (month === parsed.month && year === parsed.year) return {};
+    if (month && year) {
+      return { kind: "mismatch", el: monthSel, cancel: true, error: "Batch pickers show " + month +
+        " " + year + ", but the batch text is \u201C" + (text || "empty") + "\u201D. Pick the " +
+        "month and year again to apply them, or cancel the batch change. Saving is blocked " +
+        "so neither value is saved silently." };
+    }
+    if (!month && !year) {
+      return { kind: "cleared", el: monthSel, cancel: true, error: "Batch month and year were " +
+        "cleared, but the batch text is still \u201C" + text + "\u201D. Pick a month and year, " +
+        "cancel the batch change to restore it, or clear Custom batch text if you really " +
+        "want no batch. Saving is blocked so the old batch is not saved silently." };
+    }
+    const missing = month ? "year" : "month";
+    return { kind: "partial", el: month ? yearSel : monthSel, cancel: true,
+      error: "Batch is incomplete: " + (month ? month + " is picked but no year is picked"
+        : "year " + year + " is picked but no month is picked") + ". Pick a " + missing +
+        " to finish, or cancel the batch change. Saving is blocked \u2014 the current batch " +
+        "text \u201C" + (text || "empty") + "\u201D will not be saved as if this pick were finished." };
+  }
+  function availabilityValidation() {
+    const batch = batchValidation();
+    if (batch.error) return batch;
+    return slotsValidation();
+  }
 
   function buildAvailability() {
     const panel = q("#commissionStatusPanel");
@@ -186,11 +354,30 @@
     const batchLegacy = document.createElement("p");
     batchLegacy.className = "s7-legacy"; batchLegacy.id = "s7BatchLegacy"; batchLegacy.hidden = true;
     batchRow.after(batchLegacy);
+    const batchMonthOnly = document.createElement("p");
+    batchMonthOnly.className = "s7-legacy"; batchMonthOnly.id = "s7BatchMonthOnly";
+    batchMonthOnly.hidden = true;
+    batchLegacy.after(batchMonthOnly);
+    const batchError = document.createElement("p");
+    batchError.className = "s7-field-error"; batchError.id = "s7BatchError";
+    batchError.setAttribute("role", "alert"); batchError.hidden = true;
+    batchMonthOnly.after(batchError);
+    const batchCancel = document.createElement("button");
+    batchCancel.type = "button"; batchCancel.className = "btn alt s7-batch-cancel";
+    batchCancel.id = "s7BatchCancel"; batchCancel.textContent = "Cancel batch change";
+    batchCancel.hidden = true;
+    batchCancel.addEventListener("click", () => {
+      /* Restore the pickers from the untouched batch text. */
+      lastBatchText = null;
+      syncAvailability();
+      q("#s7BatchMonth", panel).focus();
+    });
+    batchError.after(batchCancel);
     const batchDetails = document.createElement("details");
     batchDetails.className = "s7-custom-text";
     batchDetails.innerHTML = '<summary>Custom batch text</summary>' +
       '<label for="commissionBatch">Batch text shown on Home</label>';
-    batchLegacy.after(batchDetails);
+    batchCancel.after(batchDetails);
     batchDetails.appendChild(batch);
     const batchNote = document.createElement("p");
     batchNote.className = "s7-note";
@@ -296,26 +483,97 @@
   }
   function stepSlots(delta) {
     const num = q("#s7SlotsNum");
+    /* R14: + / − never operate on an invalid or cleared value (the old
+       bug turned 1.5 + plus into "2.5 slots available" and cleared
+       the error). The error stays until the owner fixes the number. */
+    const v = slotsValidation();
+    if (v.error && v.kind !== "mismatch") {
+      syncAvailability();
+      num.focus();
+      return;
+    }
     const parsed = parseSlots(q("#commissionSlots").value);
-    let base = num.value === "" ? parsed.num : Number(num.value);
-    if (base == null || !Number.isFinite(base)) base = delta > 0 ? 0 : 1;
+    const raw = num.value.trim();
+    let base = raw !== "" ? Number(raw) : parsed.num;
+    if (base == null) base = delta > 0 ? 0 : 1; // empty/legacy: plus -> 1, minus -> 0
     const next = Math.min(99, Math.max(0, base + delta));
-    slotsError = "";
+    if (next === parsed.num && raw === String(next)) { syncAvailability(); return; }
     if (writeSlotsNumber(next)) num.value = String(next);
+    else num.value = parsed.num == null ? "" : String(parsed.num);
     syncAvailability();
   }
   function applySlotsNumber() {
     const num = q("#s7SlotsNum");
     const raw = num.value.trim();
-    if (raw === "") { slotsError = ""; syncAvailability(); return; }
+    /* Empty/invalid: derived validation in syncAvailability shows the
+       error and blocks Save; the slots text is left untouched. */
+    if (raw === "" || !/^\d+$/.test(raw) || Number(raw) > 99) { syncAvailability(); return; }
     const n = Number(raw);
-    if (!Number.isInteger(n) || n < 0 || n > 99) {
-      slotsError = "Slots must be a whole number from 0 to 99. The saved text was not changed.";
-      syncAvailability(); return;
+    if (parseSlots(q("#commissionSlots").value).num === n) { syncAvailability(); return; }
+    if (!writeSlotsNumber(n)) {
+      const parsed = parseSlots(q("#commissionSlots").value);
+      num.value = parsed.num == null ? "" : String(parsed.num);
     }
-    slotsError = "";
-    if (!writeSlotsNumber(n)) num.value = parseSlots(q("#commissionSlots").value).num ?? "";
     syncAvailability();
+  }
+  /* FAIL 1: a saved status outside the 4 options (e.g. "Open soon")
+     must not vanish. renderCommissionStatus() assigns it to the
+     <select>, which silently drops to "" — and a slots/batch-only
+     Save then sent status:"" while the preview claimed "Open".
+     Keep the legacy value verbatim instead: a real <option> in the
+     select (so statusFormValue()/preview read exactly the payload)
+     plus a checked radio button naming it as kept as-is. It is only
+     replaced when the owner explicitly picks one of the 4 statuses;
+     picking the legacy button again restores it before Save. Once a
+     known status is saved, the legacy option/button are removed. */
+  function ensureLegacyStatus(panel, select) {
+    const rawStatus = savedCommission().status;
+    const savedStatus = rawStatus == null ? "" : String(rawStatus);
+    const legacy = savedStatus !== "" &&
+      ![...select.options].some((o) => !o.dataset.s7LegacyStatus && o.value === savedStatus)
+      ? savedStatus : "";
+    let opt = q("option[data-s7-legacy-status]", select);
+    let btn = q("[data-s7-legacy-status-btn]", panel);
+    /* Capture before mutating: appending an <option> to a select whose
+       value dropped to "" makes the browser auto-select the first
+       option ("Open"), which would look like an explicit pick. */
+    const beforeValue = select.value;
+    if (!legacy) {
+      if (opt) opt.remove();
+      if (btn) btn.remove();
+      return;
+    }
+    const previous = btn ? btn.dataset.s7Status : "";
+    if (!opt) {
+      opt = document.createElement("option");
+      opt.dataset.s7LegacyStatus = "1";
+      select.appendChild(opt);
+    }
+    if (opt.value !== legacy) { opt.value = legacy; opt.textContent = legacy; }
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "s7-status-btn s7-status-legacy";
+      btn.dataset.s7LegacyStatusBtn = "1";
+      btn.setAttribute("role", "radio");
+      btn.setAttribute("aria-checked", "false");
+      btn.addEventListener("click", () => setStatus(btn.dataset.s7Status, true));
+      const group = q(".s7-status-group", panel);
+      if (group) group.appendChild(btn);
+    }
+    if (btn.dataset.s7Status !== legacy) {
+      btn.dataset.s7Status = legacy;
+      btn.innerHTML = '<span class="s7-ico">' + statusIcon(legacy) + "</span><span>" +
+        escHtml(legacy) + "<small>Saved status kept as-is — pick another status only " +
+        "if you want to replace it</small></span>";
+    }
+    /* Restore the select when render dropped it to "" (or the saved
+       legacy value itself changed under a still-legacy form). An
+       explicit known pick is left alone — that is the owner editing. */
+    if (beforeValue === "" || (previous && beforeValue === previous && previous !== legacy)) {
+      select.value = legacy;
+      if (typeof syncStatusPreview === "function") syncStatusPreview();
+    }
   }
   function syncAvailability() {
     const panel = q("#commissionStatusPanel");
@@ -323,10 +581,11 @@
     const select = q("#commissionAvailability", panel);
     const batch = q("#commissionBatch", panel);
     const slots = q("#commissionSlots", panel);
+    ensureLegacyStatus(panel, select);
     const statusBtns = qa(".s7-status-btn", panel);
-    /* A saved legacy status outside the 4 options leaves the select
-       empty and nothing checked; keep the group keyboard-reachable by
-       giving the first button the roving tab stop then. */
+    /* A saved legacy status gets its own checked button above; if
+       nothing is checked (should not happen), keep the group
+       keyboard-reachable via the first button's roving tab stop. */
     const anyChecked = statusBtns.some((b) => b.dataset.s7Status === select.value);
     statusBtns.forEach((b, i) => {
       const on = b.dataset.s7Status === select.value;
@@ -355,7 +614,16 @@
       if (p.legacy && legacy.dataset.s7For !== batch.value) {
         legacy.dataset.s7For = batch.value;
         legacy.innerHTML = "<b>Custom batch kept as-is:</b> “" + escHtml(batch.value.trim()) +
-        "”. Pick a month and year only if you want to replace it.";
+          "”. Pick a month and year only if you want to replace it.";
+      }
+      const monthOnly = q("#s7BatchMonthOnly", panel);
+      const isMonthOnly = !!(p.month && !p.year);
+      if (monthOnly && monthOnly.hidden === isMonthOnly) monthOnly.hidden = !isMonthOnly;
+      if (monthOnly && isMonthOnly && monthOnly.dataset.s7For !== batch.value) {
+        monthOnly.dataset.s7For = batch.value;
+        monthOnly.innerHTML = "<b>Month-only batch kept as-is:</b> “" + escHtml(batch.value.trim()) +
+          "” has no year. Saving other changes keeps this exact text; pick a year " +
+          "only if you want to add one.";
       }
     }
     if (slots.value !== lastSlotsText) {
@@ -373,14 +641,41 @@
     }
     const num = q("#s7SlotsNum", panel);
     const parsed = parseSlots(slots.value);
-    const current = num.value === "" ? parsed.num : Number(num.value);
+    /* Derived R14/R15 validation, refreshed on every sync so an error
+       can neither go stale nor be cleared by + / − or a picker. */
+    const slotsVal = slotsValidation();
+    const batchVal = batchValidation();
+    slotsError = slotsVal.error || "";
+    const rawNum = num.value.trim();
+    const validNum = /^\d+$/.test(rawNum) && Number(rawNum) <= 99 ? Number(rawNum) : null;
     const minus = q("#s7SlotsMinus", panel), plus = q("#s7SlotsPlus", panel);
-    if (minus.disabled !== (current === 0)) minus.disabled = current === 0;
-    if (plus.disabled !== (current === 99)) plus.disabled = current === 99;
-    setFieldMsg(num, "error", slotsError);
-    setText(q("#s7SlotsShown", panel), slots.value.trim()
-      ? "Shown on Home as: “" + slots.value.trim() + "”"
-      : "Shown on Home as: “Check back for available slots” (fallback, slots empty)");
+    /* Disabled only at a valid bound; invalid/empty keeps the buttons
+       clickable so the click can re-assert the error, not fix it. */
+    if (minus.disabled !== (validNum === 0)) minus.disabled = validNum === 0;
+    if (plus.disabled !== (validNum === 99)) plus.disabled = validNum === 99;
+    setFieldMsg(num, "error", slotsVal.error || "");
+    setFieldMsg(slots, "error", slotsVal.kind === "custom" ? slotsVal.error : "");
+    const batchErrEl = q("#s7BatchError", panel);
+    if (batchErrEl) {
+      if (batchErrEl.hidden === !!batchVal.error) batchErrEl.hidden = !batchVal.error;
+      if (batchVal.error) setText(batchErrEl, batchVal.error);
+    }
+    const batchCancel = q("#s7BatchCancel", panel);
+    if (batchCancel && batchCancel.hidden === !!batchVal.error) batchCancel.hidden = !batchVal.error;
+    [q("#s7BatchMonth", panel), q("#s7BatchYear", panel)].forEach((sel) => {
+      if (!sel) return;
+      if (batchVal.error && batchVal.el === sel) setAttr(sel, "aria-invalid", "true");
+      else if (sel.hasAttribute("aria-invalid")) sel.removeAttribute("aria-invalid");
+    });
+    const availError = batchVal.error || slotsVal.error || "";
+    setText(q("#s7SlotsShown", panel), slotsVal.error
+      ? "Cannot save yet — current slots text “" + (slots.value.trim() || "empty") +
+        "” is unchanged and will not be saved until this is fixed."
+      : slots.value.trim()
+        ? "Shown on Home as: “" + slots.value.trim() + "”" +
+          (parsed.num === 0 ? " (zero is a real value; it does not change the status automatically)" : "")
+        : "Shown on Home as: “Check back for available slots” (fallback, slots empty — " +
+          "empty is different from 0)");
     /* Saved vs unsaved preview, against the saved settings source.
        No commission_status saved yet is its own state: the form default
        ("Open") must not be presented as saved/live. */
@@ -391,22 +686,42 @@
     const form = { status: select.value, batch: batch.value.trim(), slots: slots.value.trim() };
     const savedForm = { status: saved.status || "Open", batch: String(saved.batch || "").trim(),
       slots: String(saved.slots || "").trim() };
-    const dirty = JSON.stringify(form) !== JSON.stringify(savedForm);
+    const dirty = JSON.stringify(form) !== JSON.stringify(savedForm) || !!availError;
     const badge = q("#s7PreviewState", panel);
     if (badge) {
       const cls = "s7-preview-state " + (dirty || !hasSaved ? "is-unsaved" : "is-saved");
       if (badge.className !== cls) badge.className = cls;
-      setText(badge, dirty ? "Unsaved preview — not live yet"
+      /* Preview text always equals the actual payload text; when the
+         form cannot save, the badge says so instead of "Saved". */
+      setText(badge, availError ? "Unsaved — fix batch/slots before saving"
+        : dirty ? "Unsaved preview — not live yet"
         : hasSaved ? "Saved — live on Home" : "Not set yet — save to publish");
     }
+    const dirtyEl = q("#statusDirty", panel);
+    if (dirtyEl && !saving.status) {
+      if (availError) {
+        setText(dirtyEl, "Unsaved changes — cannot save yet, fix batch/slots first");
+        dirtyEl.classList.add("is-dirty");
+      } else {
+        /* Derive from form-vs-saved, not the inline snapshot: that
+           snapshot was taken while a legacy status had dropped to ""
+           in the select, so it would call a retained legacy status
+           "unsaved" (and a slots-only save "saved as Open"). */
+        setText(dirtyEl, dirty
+          ? "Unsaved changes — preview only, not live yet"
+          : "No unsaved changes");
+        dirtyEl.classList.toggle("is-dirty", dirty);
+      }
+    }
     const line = q("#s7SavedLine", panel);
-    const lineSig = JSON.stringify(savedForm) + dirty + hasSaved;
+    const lineSig = JSON.stringify(savedForm) + dirty + hasSaved + availError;
     if (line && line.dataset.s7Sig !== lineSig) { line.dataset.s7Sig = lineSig;
       line.innerHTML = hasSaved
         ? "<b>Currently live:</b> " + escHtml(savedForm.status) + " · " +
           escHtml(savedForm.batch || "Batch details will appear here") + " · " +
           escHtml(savedForm.slots || "Check back for available slots") +
-          (dirty ? " — Overview and the top bar keep showing this until you save." : "")
+          (availError ? " — fix batch/slots above before saving; Overview and the top bar keep showing this."
+            : dirty ? " — Overview and the top bar keep showing this until you save." : "")
         : "<b>Not set yet:</b> no commission status has been saved — Home shows its " +
           "fallback until you save this page.";
     }
@@ -416,9 +731,15 @@
     const panel = q("#commissionStatusPanel");
     const bar = q(".save-row", panel);
     const errEl = saveErrorEl(bar, "s7StatusSaveError");
-    if (slotsError) {
-      if (errEl) { errEl.hidden = false; setText(errEl, "Cannot save yet — " + slotsError + " Nothing was saved."); }
-      q("#s7SlotsNum", panel).focus();
+    /* R14/R15: revalidate from the DOM right before Save, whatever
+       path the values took to get here; no PATCH while invalid. */
+    syncAvailability();
+    const bad = availabilityValidation();
+    if (bad.error) {
+      if (errEl) { errEl.hidden = false; setText(errEl, "Cannot save yet — " + bad.error + " Nothing was saved."); }
+      const details = bad.el && bad.el.closest("details");
+      if (details) details.open = true;
+      if (bad.el) { bad.el.scrollIntoView({ block: "center" }); bad.el.focus({ preventScroll: true }); }
       return;
     }
     if (errEl) errEl.hidden = true;
@@ -575,6 +896,12 @@
     const f = q('[data-identity-field="' + key + '"]');
     return f ? f.value.trim() : "";
   }
+  function identityFieldLabel(field) {
+    const card = field.closest("[data-identity-card]");
+    const label = card && q('label[for="' + field.id + '"]', card);
+    return (label && label.textContent.trim()) ||
+      field.dataset.identityField.replace(/_/g, " ");
+  }
   function syncIdentityChrome() {
     const wrap = identityWrap();
     if (!wrap) return;
@@ -583,6 +910,27 @@
       const changed = qa("[data-identity-field]", card)
         .some((f) => f.value.trim() !== (snapshot[f.dataset.identityField] || ""));
       card.classList.toggle("s7-changed", changed);
+    });
+    /* R16: an unchanged legacy non-HTTPS image URL carries a visible
+       warning on its card (not only inside the closed URL details). */
+    qa('[data-identity-field$="_url"]', wrap).forEach((field) => {
+      const card = field.closest("[data-identity-card]");
+      if (!card) return;
+      const v = field.value.trim();
+      const legacy = !!v && v === (snapshot[field.dataset.identityField] || "") &&
+        !/^https:\/\//i.test(v);
+      let warn = q(":scope > .s7-legacy-warn", card);
+      if (legacy && !warn) {
+        warn = document.createElement("p");
+        warn.className = "s7-field-warn s7-legacy-warn";
+        card.appendChild(warn);
+      }
+      if (warn) {
+        if (warn.hidden === legacy) warn.hidden = !legacy;
+        if (legacy) setText(warn, "Legacy image URL kept as-is: " + identityFieldLabel(field) +
+          " does not use HTTPS. It will not be deleted or changed to https automatically; " +
+          "you will be warned before Save and the server may reject it.");
+      }
     });
     qa("[data-s7-bp]", wrap).forEach((el) => {
       const key = el.dataset.s7Bp;
@@ -615,7 +963,10 @@
     const sigParts = [];
     qa("[data-identity-card]", wrap).forEach((card) => {
       const n = cardEditCount(card, counts);
-      if (card.hidden !== (n === 0)) card.hidden = n === 0;
+      /* A card revealField() forced visible (legacy/changed-http field)
+         stays visible; it is not counted as a Most Edited hit. */
+      const hide = n === 0 && !revealedIdentityCards.has(card);
+      if (card.hidden !== hide) card.hidden = hide;
       if (n > 0) { shown++; if (!first) first = card; sigParts.push(card.dataset.identityCard + ":" + n); }
     });
     qa("[data-identity-group]", wrap).forEach((g) => {
@@ -667,6 +1018,8 @@
   }
   function setMostEdited(on, focusFirst) {
     mostEditedOn = on;
+    /* A fresh toggle is a fresh filter: revealed-card exemptions end. */
+    revealedIdentityCards.clear();
     const wrap = identityWrap();
     if (on && wrap) {
       qa(".pv-idn-tools .btn", wrap).forEach((b) => {
@@ -743,15 +1096,15 @@
       return v && v !== (snapshot[f.dataset.identityField] || "") && !/^https:\/\//i.test(v);
     });
     if (badImage) {
-      const details = badImage.closest("details");
-      if (details) details.open = true;
       const group = badImage.closest("[data-identity-group]");
-      if (group) { group.hidden = false; group.open = true; }
+      if (group) group.hidden = false;
       badImage.hidden = false;
-      setFieldMsg(badImage, "error", "Identity image URLs must use HTTPS.");
-      if (errEl) { errEl.hidden = false; setText(errEl, "Cannot save yet — an image URL must use HTTPS. Nothing was saved; your draft is kept."); }
-      badImage.scrollIntoView({ block: "center" });
-      badImage.focus({ preventScroll: true });
+      const name = identityFieldLabel(badImage);
+      setFieldMsg(badImage, "error", name + " must use HTTPS (https://…). Browsers treat " +
+        "http:// as insecure and can block the image. It was not changed for you.");
+      if (errEl) { errEl.hidden = false; setText(errEl, "Cannot save yet — " + name +
+        " must use HTTPS. Nothing was saved; your draft is kept."); }
+      revealField(badImage, true);
       return;
     }
     const value = {}, changedKeys = [];
@@ -760,6 +1113,21 @@
       if (v) value[f.dataset.identityField] = v;
       if (v !== (snapshot[f.dataset.identityField] || "")) changedKeys.push(f.dataset.identityField);
     });
+    /* R16: warn before Save about unchanged legacy image URLs that
+       will be sent verbatim; cancelling sends nothing and counts
+       nothing toward Most edited. */
+    const legacyImages = qa('[data-identity-field$="_url"]', wrap)
+      .filter((f) => {
+        const v = f.value.trim();
+        return v && v === (snapshot[f.dataset.identityField] || "") && !/^https:\/\//i.test(v);
+      })
+      .map((f) => ({ input: f, name: identityFieldLabel(f), value: f.value.trim(),
+        issue: "does not use HTTPS" }));
+    if (!confirmLegacySave(legacyImages, "image URLs")) {
+      if (errEl) { errEl.hidden = false; setText(errEl, "Save cancelled — legacy image URL(s) " +
+        legacyImages.map((i) => i.name).join(", ") + " kept exactly as-is. Nothing was saved; your draft is kept."); }
+      return;
+    }
     if (errEl) errEl.hidden = true;
     saving.identity = true;
     const lockSnapshot = new Map();
@@ -910,11 +1278,22 @@
       saveErrorEl(saveRow, "s7LinksSaveError");
     }
   }
+  let linkLegacyWarnings = [];
   function validateLinks() {
     const saved = savedLinks();
-    const savedCustom = new Set((Array.isArray(saved.custom_links) ? saved.custom_links : [])
-      .map((i) => String(i.label || "").trim() + "\n" + String(i.url || "").trim()));
+    /* L-2: a legacy custom link is identified by its unchanged URL,
+       not the label+URL pair — renaming only the label is warn-and-
+       keep (the URL goes out verbatim, named in the pre-save warning),
+       not a hard HTTPS block. Counted per URL: each saved entry
+       covers exactly one current row, so a newly added duplicate row
+       carrying the same legacy URL is NOT covered and still blocks. */
+    const savedCustomUrls = new Map();
+    (Array.isArray(saved.custom_links) ? saved.custom_links : []).forEach((i) => {
+      const url = String(i.url || "").trim();
+      if (url) savedCustomUrls.set(url, (savedCustomUrls.get(url) || 0) + 1);
+    });
     let firstBad = null;
+    linkLegacyWarnings = [];
     FIXED_LINKS.forEach((spec) => {
       const input = q("#" + spec.id);
       if (!input) return;
@@ -923,13 +1302,19 @@
          value must not keep showing the old error until Save. */
       setFieldMsg(input, "error", r.error || "");
       setFieldMsg(input, "warn", r.warn || "");
+      if (r.warn) linkLegacyWarnings.push({ input, name: spec.name, value: input.value.trim(),
+        issue: spec.type === "email" ? "is not a valid email format" : "does not use HTTPS" });
       if (r.error && !firstBad) firstBad = { input, message: spec.name + ": " + r.error };
     });
     qa(".custom-link-row").forEach((row) => {
       const labelInput = q("[data-custom-label]", row);
       const urlInput = q("[data-custom-url]", row);
       const label = labelInput.value.trim(), url = urlInput.value.trim();
-      const legacy = savedCustom.has(label + "\n" + url) ? url : null;
+      let legacy = null;
+      if (url && (savedCustomUrls.get(url) || 0) > 0) {
+        savedCustomUrls.set(url, savedCustomUrls.get(url) - 1);
+        legacy = url;
+      }
       let r = validateLinkValue("url", url, legacy);
       if (!label || !url) r = { error: "Each custom link needs a label and an HTTPS URL. Remove any empty row." };
       if (label.length > 40) r = { error: "Custom link labels must be 40 characters or fewer." };
@@ -941,6 +1326,8 @@
       setFieldMsg(other, "error", "");
       setFieldMsg(target, "error", r.error || "");
       setFieldMsg(urlInput, "warn", r.warn || "");
+      if (r.warn && !r.error) linkLegacyWarnings.push({ input: urlInput,
+        name: label || "Custom link", value: url, issue: "does not use HTTPS" });
       if (r.error && !firstBad) firstBad = { input: target, message: (label || "Custom link") + ": " + r.error };
     });
     return firstBad;
@@ -952,12 +1339,17 @@
     const errEl = saveErrorEl(bar, "s7LinksSaveError");
     const bad = validateLinks();
     if (bad) {
-      const details = bad.input.closest("details");
-      if (details) details.open = true;
       if (errEl) { errEl.hidden = false; setText(errEl, "Cannot save yet — " + bad.message + " Nothing was saved; your draft is kept."); }
       q("#globalMessage").textContent = bad.message;
-      bad.input.scrollIntoView({ block: "center" });
-      bad.input.focus({ preventScroll: true });
+      revealField(bad.input, true);
+      return;
+    }
+    /* R16: warn before Save about unchanged legacy links sent
+       verbatim; cancelling sends nothing, draft intact. */
+    if (!confirmLegacySave(linkLegacyWarnings, "links")) {
+      if (errEl) { errEl.hidden = false; setText(errEl, "Save cancelled — legacy link(s) " +
+        linkLegacyWarnings.map((i) => i.name).join(", ") +
+        " kept exactly as-is. Nothing was saved; your draft is kept."); }
       return;
     }
     if (errEl) errEl.hidden = true;
@@ -1005,14 +1397,8 @@
     const gotoChip = e.target.closest("[data-s7-goto-card]");
     if (gotoChip) {
       const card = q('[data-identity-card="' + gotoChip.dataset.s7GotoCard + '"]');
-      if (card) {
-        const group = card.closest("[data-identity-group]");
-        if (group) { group.hidden = false; group.open = true; }
-        card.hidden = false;
-        card.scrollIntoView({ block: "center" });
-        const field = q("[data-identity-field]", card);
-        if (field) field.focus({ preventScroll: true });
-      }
+      const field = card && q("[data-identity-field]", card);
+      if (field) revealField(field, true);
       return;
     }
     if (e.target.closest("[data-s7-clear-history]")) {
