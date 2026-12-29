@@ -11,12 +11,24 @@
      version by itself — Publish stays the one explicit action.
    - Published-version locking here is admin-UI enforcement only.
      Server-side legal locking is a known separate issue; this file does
-     not claim the frontend is server enforcement.
+     not claim the frontend is server enforcement. R-19: archived
+     (historical) versions are locked too — the only save allowed from an
+     archived editor is an explicitly confirmed restore to draft with no
+     other content change in the same save. Sections of a published or
+     archived Terms version cannot be edited, archived or moved out, and
+     no section can be moved/added into a non-draft version (original and
+     target parent are both checked; admin-cms.js re-checks on save).
+   - R-18: publish failure/recovery verification lives in admin-cms.js
+     (GET-verified state, no blind recovery, persistent warning banner,
+     publish blocked while the live state is uncertain). Atomic
+     publishing is a separate backend project, not implemented here.
    - Settings is a hub of shortcuts to the pages that already own each
      setting (Availability, Identity, Links, Player, Services, Legal).
-     No setting is duplicated or invented here. CSV export reuses the
-     existing Commissions export unchanged. JSON export is NOT enabled
-     (privacy review pending — proposal in the builder report only).
+     No setting is duplicated or invented here. R-17: CSV export reuses
+     the existing Commissions export unchanged, behind ONE shared
+     privacy confirmation for the Commissions button, the Settings
+     shortcut and any other path that clicks #exportCsv. JSON export is
+     NOT enabled (privacy review pending — proposal in the report only).
    - Acceptance records are untouched: old commissions keep their
      submission snapshot (form schema + Terms version + accepted-at). */
 (function () {
@@ -37,8 +49,16 @@
   const rows = (r) => (Array.isArray(data()[r]) ? data()[r] : []);
   const panel = () => q("#cmsPanel");
   const resource = () => (panel() ? panel().dataset.cmsResource || "" : "");
-  const legalMode = () => Boolean(panel() && panel().dataset.cmsMode === "legal"
-    && !panel().classList.contains("hidden"));
+  /* R-17..R-19 round 2 (M-1): guards and legal chrome key on the legal
+     RESOURCE actually shown, never on panel.dataset.cmsMode. The mode can
+     desync from the resource — Ctrl+K / hash to Works & Services writes
+     mode="content" first, then the dirty-editor leave-guard can be
+     cancelled, leaving the legal list/editor on screen with mode already
+     flipped. Keying on mode let Publish/Restore skip their explicit
+     confirmation in that state. Content resources (works/services/…)
+     never match, so their save/archive flow is untouched. */
+  const legalMode = () => Boolean(panel() && !panel().classList.contains("hidden")
+    && LEGAL.includes(resource()));
   const editorOpen = () => { const e = q("#cmsEditor"); return Boolean(e && !e.classList.contains("hidden")); };
   const dirty = () => Boolean(window.__pvCmsDirty);
   const fieldNode = (key) => q('#cmsEditorFields [data-cms-field="' + key + '"]');
@@ -79,7 +99,10 @@
     resolve(value);
   }
   function confirmDialog(opts) {
-    if (dialogState) closeDialog("cancel");
+    /* One dialog at a time: a second request (double click, double
+       confirm) is ignored instead of replacing the open dialog, so the
+       first explicit choice is the only one that can take effect. */
+    if (dialogState) return Promise.resolve("cancel");
     return new Promise((resolve) => {
       const root = document.createElement("div");
       root.className = "s8-dialog-root";
@@ -104,19 +127,28 @@
         const btn = e.target.closest("[data-s8-dialog]");
         if (btn && !btn.disabled) closeDialog(btn.dataset.s8Dialog);
       });
-      root.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") { e.preventDefault(); closeDialog("cancel"); return; }
-        if (e.key !== "Tab") return;
-        const focusable = qa("button:not([disabled])", root);
-        if (!focusable.length) return;
-        const first = focusable[0], last = focusable[focusable.length - 1];
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-      });
       const start = q('button[data-s8-dialog="cancel"]', root) || q("button", root);
       if (start) start.focus();
     });
   }
+  /* Escape / Tab trap at document capture level, registered before the
+     deferred admin-cms.js binds its own Escape handler: while a dialog is
+     open it owns Escape even when focus is outside the dialog, and the
+     editor leave-guard never fires underneath it. Inert when no dialog. */
+  document.addEventListener("keydown", (e) => {
+    if (!dialogState) return;
+    if (e.key === "Escape") {
+      e.preventDefault(); e.stopPropagation(); closeDialog("cancel"); return;
+    }
+    if (e.key !== "Tab") return;
+    const focusable = qa("button:not([disabled])", dialogState.root);
+    if (!focusable.length) return;
+    const first = focusable[0], last = focusable[focusable.length - 1];
+    const inside = dialogState.root.contains(document.activeElement);
+    if (!inside) { e.preventDefault(); e.stopPropagation(); first.focus(); }
+    else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); e.stopPropagation(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); e.stopPropagation(); first.focus(); }
+  }, true);
   const listHtml = (items) => items.length
     ? "<ul>" + items.map((i) => "<li>" + i + "</li>").join("") + "</ul>" : "";
 
@@ -284,12 +316,24 @@
       }
       const edit = q("[data-cms-edit]", wrap);
       if (edit && edit.disabled) {
-        const why = "Locked: published versions cannot be edited. Create a new draft version instead.";
+        const why = res === "tos_sections"
+          ? "Locked: sections of a published or archived Terms version cannot be edited or moved. Create a new draft version instead."
+          : "Locked: published versions cannot be edited. Create a new draft version instead.";
         if (edit.title !== why) edit.title = why;
         if (edit.textContent.trim() === "Edit") edit.textContent = "Locked";
+      } else if (edit && record.status === "archived"
+        && (res === "tos_versions" || res === "commission_form_versions")) {
+        const why = "Historical version — content is locked. Open it only to restore it to an editable draft (confirmed, no content change in the same save).";
+        if (edit.title !== why) edit.title = why;
       }
       const archive = q("[data-cms-archive]", wrap);
       if (archive && record.status === "published") archive.classList.add("s8-archive-live");
+      if (archive && archive.disabled) {
+        const why = res === "tos_sections"
+          ? "Locked: sections of a published or archived Terms version cannot be archived here."
+          : "Already archived — historical versions stay as they are. Restore to draft first if it must change.";
+        if (archive.title !== why) archive.title = why;
+      }
     });
   }
 
@@ -317,15 +361,25 @@
         && (r.service_id || null) === ((record && record.service_id) || null));
       main = record ? "Editing " + tosLabel(record) + " — " + roleOf(record.status)[0]
         : "New Terms version — starts as a draft";
-      sub = "Live now for this scope: " + (live ? tosLabel(live) : "none")
-        + ". “Save draft” below only saves; publishing is the separate Publish action in the list.";
+      sub = record && record.status === "archived"
+        ? "Historical version: its content is locked and cannot be changed here. The only save allowed is "
+          + "restoring it to an editable draft — choose Status “Draft” and save; you will be asked to confirm, "
+          + "and no other change may ride along in that save. Old acceptance records do not change."
+        : record && record.status === "published"
+        ? "Live version: locked. Create a new draft version to change wording."
+        : "Live now for this scope: " + (live ? tosLabel(live) : "none")
+          + ". “Save draft” below only saves; publishing is the separate Publish action in the list.";
     } else if (res === "tos_sections") {
       const parentId = fieldVal("tos_version_id");
       const parent = rows("tos_versions").find((r) => String(r.tos_version_id) === String(parentId));
+      const originalParent = record
+        ? rows("tos_versions").find((r) => String(r.tos_version_id) === String(record.tos_version_id)) : null;
       main = (record ? "Editing section “" + (record.heading || record.section_key) + "”" : "New section")
         + (parent ? " in " + tosLabel(parent) + " (" + roleOf(parent.status)[0] + ")" : "");
-      sub = parent && parent.status !== "draft"
-        ? "This Terms version is not a draft, so its sections are locked here. Create a new draft version to change wording."
+      sub = (originalParent && originalParent.status !== "draft") || (parent && parent.status !== "draft")
+        ? "This section belongs to a " + roleOf((originalParent || parent).status)[0].toLowerCase()
+          + " Terms version, so it is locked here — it cannot be edited, archived or moved to another version. "
+          + "Create a new draft version to change wording."
         : "Sections belong to a draft Terms version. Nothing is public until that version is published.";
     } else if (res === "commission_forms") {
       const live = record && rows("commission_form_versions")
@@ -342,12 +396,52 @@
         && r.form_id === record.form_id);
       main = record ? "Editing " + formVerLabel(record) + " — " + roleOf(record.status)[0]
         : "New form version — starts as a draft";
-      sub = "Live now for this form: " + (live ? "v" + live.version_number : "none (static form is used)")
-        + ". “Save draft” below only saves; publishing is the separate Publish action in the list.";
+      sub = record && record.status === "archived"
+        ? "Historical version: its fields (including Advanced JSON) are locked and cannot be changed here. "
+          + "The only save allowed is restoring it to an editable draft — choose Status “Draft” and save; "
+          + "you will be asked to confirm, and no other change may ride along in that save. "
+          + "Old submissions keep their saved snapshot."
+        : record && record.status === "published"
+        ? "Live version: locked. Create a new draft version to change fields."
+        : "Live now for this form: " + (live ? "v" + live.version_number : "none (static form is used)")
+          + ". “Save draft” below only saves; publishing is the separate Publish action in the list.";
     }
     if (!main) return "";
     return '<div class="s8-context-main"><strong>' + esc(main) + "</strong>" + unsaved + "</div>"
       + '<p class="s8-note">' + esc(sub) + "</p>";
+  }
+  /* R-19 editor lock: a published/archived version (or a section of one)
+     renders read-only. For an archived version only the Status field
+     stays enabled, so the confirmed restore-to-draft path remains; every
+     content field, the form builder and Advanced JSON are disabled.
+     Drafts are never touched. Save-time guards re-check regardless. */
+  function editorLockMode() {
+    const res = resource();
+    const record = editingRecord();
+    if ((res === "tos_versions" || res === "commission_form_versions") && record) {
+      if (record.status === "published") return "published";
+      if (record.status === "archived") return "archived";
+    }
+    if (res === "tos_sections" && record) {
+      const parent = rows("tos_versions")
+        .find((r) => String(r.tos_version_id) === String(record.tos_version_id));
+      if (!parent || parent.status !== "draft") return "section-locked";
+    }
+    return "";
+  }
+  function applyEditorLock() {
+    const mode = editorLockMode();
+    const editor = q("#cmsEditor");
+    if (!editor) return;
+    editor.classList.toggle("s8-editor-locked", Boolean(mode));
+    if (!mode) return;
+    qa("#cmsEditorFields input, #cmsEditorFields select, #cmsEditorFields textarea, "
+      + "#cmsRelated input, #cmsRelated select, #cmsRelated textarea", editor).forEach((node) => {
+      const keep = mode === "archived" && node.dataset.cmsField === "status";
+      if (!keep && !node.disabled) node.disabled = true;
+    });
+    qa("#cmsEditorFields .cms-form-builder button, #cmsEditorFields .cms-relation-create, "
+      + "#cmsRelated button", editor).forEach((btn) => { if (!btn.disabled) btn.disabled = true; });
   }
   function syncEditorContext() {
     const host = q("#cmsEditorFields");
@@ -365,11 +459,16 @@
     }
     const html = editorContextHtml();
     if (box.dataset.sig !== html) { box.dataset.sig = html; box.innerHTML = html; }
+    applyEditorLock();
     const save = q("#cmsSaveRecord");
     if (save && !/Saving/.test(save.textContent)) {
       const res = resource();
       const status = fieldVal("status");
-      const label = (res === "tos_versions" || res === "commission_form_versions")
+      const record = editingRecord();
+      const label = record && record.status === "archived"
+        && (res === "tos_versions" || res === "commission_form_versions")
+        ? "Restore to draft…"
+        : (res === "tos_versions" || res === "commission_form_versions")
         ? (status === "draft" || !status ? "Save draft" : "Save version")
         : res === "tos_sections" ? "Save section"
         : res === "commission_forms" ? "Save form" : save.textContent;
@@ -684,8 +783,9 @@
       + '<h3 class="s8-hub-group">Data</h3><div class="s8-overview-grid">'
       + '<div class="s8-card s8-hub-card"><span class="s8-card-label">Export commissions (CSV)</span>'
       + "<p>The existing export: commissions matching the current Commissions filters, as "
-      + "<b>perivelle-commissions.csv</b>. It contains client contact details, notes and form answers — "
-      + "store the file carefully.</p>"
+      + "<b>perivelle-commissions.csv</b>. It contains client contact details, quotation, private admin "
+      + "notes, preview/delivery links and form answers — store the file privately. "
+      + "A confirmation shows the exact count and filters first.</p>"
       + '<button type="button" class="btn alt" data-s8-export-csv>Export CSV…</button>'
       + '<p class="s8-note">JSON export is not available yet — it needs a privacy review first. '
       + "There is no import or external backup here.</p></div>"
@@ -739,150 +839,457 @@
     btn.click();
     bypassClick = null;
   }
+  /* Re-entry guards: one publish / archive / save / CSV flow at a time.
+     A double click or double confirm can never start a second flow. */
+  let publishFlowActive = false;
+  let archiveFlowActive = false;
+  let saveFlowActive = false;
+  let csvFlowActive = false;
+
   async function guardPublish(btn) {
-    const res = resource();
-    const record = rows(res)[Number(btn.dataset.cmsPublish)];
-    if (!record) { redispatch(btn); return; }
-    const isTos = res === "tos_versions";
-    const label = isTos ? tosLabel(record) : formVerLabel(record);
-    const scope = isTos ? (r) => (r.service_id || null) === (record.service_id || null)
-      : (r) => r.form_id === record.form_id;
-    const current = rows(res).find((r) => r.status === "published" && scope(r));
-    const problems = isTos ? tosPublishProblems(record)
-      : schemaProblems((record.schema && record.schema.fields) || [], true).problems;
-    const impact = [
-      "<b>" + esc(label) + "</b> becomes the live " + (isTos
-        ? "Terms for " + esc(serviceName(record.service_id)) + "."
-        : "commission form; new requests will answer its fields."),
-      current
-        ? "The current live version (<b>" + esc(isTos ? tosLabel(current) : formVerLabel(current))
-          + "</b>) is archived — kept as history, no longer live."
-        : "There is no live version yet, so nothing is archived.",
-      "This version becomes locked. Further changes need a new draft version.",
-      "Old commissions keep the version they accepted — their acceptance record does not change.",
-    ];
-    if (dirty()) impact.push("<b>Unsaved editor changes are not included</b> — publish uses the saved draft. "
-      + "Cancel and save the draft first if those edits should go live.");
-    const body = (problems.length
-      ? '<p class="s8-note s8-note-warn"><b>Not ready to publish:</b></p>' + listHtml(problems.map(esc))
-        + "<p>Fix these in the draft, save it, then publish.</p>"
-      : "<p>Publish this version now?</p>" + listHtml(impact));
-    const choice = await confirmDialog({
-      title: problems.length ? "Cannot publish yet" : "Publish " + label + "?",
-      bodyHtml: body,
-      cancelLabel: problems.length ? "Back to editing" : "Cancel — keep draft",
-      confirmLabel: problems.length ? "" : "Publish now",
-    });
-    if (choice === "confirm" && !problems.length) redispatch(btn);
-    else if (document.contains(btn)) btn.focus();
-  }
-  async function guardArchive(btn) {
-    const res = resource();
-    const record = rows(res)[Number(btn.dataset.cmsArchive)];
-    if (!record || record.status !== "published") { redispatch(btn); return; }
-    const isTos = res === "tos_versions";
-    const label = isTos ? tosLabel(record) : formVerLabel(record);
-    const choice = await confirmDialog({
-      title: "Archive the live version?",
-      bodyHtml: "<p><b>" + esc(label) + "</b> is live now. Archiving it means "
-        + (isTos ? "no CMS Terms are shown for this scope until another version is published."
-          : "the public site falls back to its built-in static form until another version is published.")
-        + "</p><p>The record stays in the database as history, and old commissions keep their acceptance record.</p>",
-      cancelLabel: "Cancel — keep it live",
-      confirmLabel: "Archive live version",
-      danger: true,
-    });
-    if (choice === "confirm") redispatch(btn);
-  }
-  async function guardSave(btn) {
-    const res = resource();
-    const record = editingRecord();
-    const status = fieldVal("status");
-    if (res === "tos_sections") {
-      const parent = rows("tos_versions").find((r) => String(r.tos_version_id) === String(fieldVal("tos_version_id")));
-      if (parent && parent.status !== "draft") {
+    /* L-3: publishFlowActive releases after the synchronous redispatch,
+       but the publish sequence itself is still running in admin-cms.js.
+       Do not reopen the dialog (or start a second flow) until it ends. */
+    if (publishFlowActive || window.__pvPublishInFlight) return;
+    publishFlowActive = true;
+    try {
+      const res = resource();
+      const record = rows(res)[Number(btn.dataset.cmsPublish)];
+      if (!record) { redispatch(btn); return; }
+      const isTos = res === "tos_versions";
+      const label = isTos ? tosLabel(record) : formVerLabel(record);
+      if (window.__pvPublishUncertain) {
+        const choice = await confirmDialog({
+          title: "Publish state is uncertain — refresh first",
+          bodyHtml: "<p>A previous publish could not be verified, so <b>which version is live is not "
+            + "certain</b>. Publishing again now could archive the wrong version.</p>"
+            + "<p>Use <b>Retry refresh</b> in the warning banner above the list (it only re-reads the "
+            + "data). Once the live version is verified, publish can be used again.</p>",
+          cancelLabel: "Back",
+          extraButtons: [{ value: "retry", label: "Retry refresh now" }],
+        });
+        if (choice === "retry" && window.__pvRetryPublishRefresh) window.__pvRetryPublishRefresh();
+        return;
+      }
+      if (record.status !== "draft") {
         await confirmDialog({
-          title: "This Terms version is locked",
-          bodyHtml: "<p>" + esc(tosLabel(parent)) + " is " + esc(roleOf(parent.status)[0].toLowerCase())
-            + ", so its sections cannot be changed here. Create a new draft version from the Terms list, "
-            + "edit its sections, then publish.</p>"
-            + '<p class="s8-note">Locking here is admin-UI enforcement; server-side legal locking is a known separate issue.</p>',
+          title: "Only a draft can be published",
+          bodyHtml: "<p><b>" + esc(label) + "</b> is " + esc(roleOf(record.status)[0].toLowerCase())
+            + ", not a draft, so it cannot be published from here."
+            + (record.status === "archived"
+              ? " Restore it to a draft first (open it, choose Status “Draft”, save and confirm), then publish."
+              : " Create a new draft version to make changes.") + "</p>",
+          cancelLabel: "Back",
+        });
+        return;
+      }
+      const scope = isTos ? (r) => (r.service_id || null) === (record.service_id || null)
+        : (r) => r.form_id === record.form_id;
+      const current = rows(res).find((r) => r.status === "published" && scope(r));
+      const problems = isTos ? tosPublishProblems(record)
+        : schemaProblems((record.schema && record.schema.fields) || [], true).problems;
+      const impact = [
+        "<b>" + esc(label) + "</b> becomes the live " + (isTos
+          ? "Terms for " + esc(serviceName(record.service_id)) + "."
+          : "commission form; new requests will answer its fields."),
+        current
+          ? "The current live version (<b>" + esc(isTos ? tosLabel(current) : formVerLabel(current))
+            + "</b>) is archived — kept as history, no longer live."
+          : "There is no live version yet, so nothing is archived.",
+        "This version becomes locked. Further changes need a new draft version.",
+        "Old commissions keep the version they accepted — their acceptance record does not change.",
+      ];
+      const hasUnsaved = dirty();
+      if (hasUnsaved) {
+        impact.push("<b>Publish uses the saved draft only — your unsaved editor changes are NOT included.</b> "
+          + "They stay in the editor, untouched, but once this version is live it is locked, so those "
+          + "edits cannot be saved into it afterwards. Cancel and save the draft first if they should go live.");
+      }
+      const body = (problems.length
+        ? '<p class="s8-note s8-note-warn"><b>Not ready to publish:</b></p>' + listHtml(problems.map(esc))
+          + "<p>Fix these in the draft, save it, then publish.</p>"
+        : "<p>Publish this version now?</p>" + listHtml(impact));
+      const choice = await confirmDialog({
+        title: problems.length ? "Cannot publish yet" : "Publish " + label + "?",
+        bodyHtml: body,
+        cancelLabel: problems.length ? "Back to editing"
+          : hasUnsaved ? "Cancel — save my edits first" : "Cancel — keep draft",
+        confirmLabel: problems.length ? ""
+          : hasUnsaved ? "Publish saved draft — keep unsaved edits" : "Publish now",
+      });
+      if (choice === "confirm" && !problems.length) {
+        /* The choice above already explained the unsaved edits, so the
+           generic leave-guard in admin-cms.js must not ask again or
+           discard anything: the editor (and its unsaved values) stays. */
+        if (hasUnsaved) window.__pvPublishKeepUnsaved = true;
+        try { redispatch(btn); } finally { window.__pvPublishKeepUnsaved = false; }
+      } else if (document.contains(btn)) btn.focus();
+    } finally {
+      publishFlowActive = false;
+    }
+  }
+
+  async function guardArchive(btn) {
+    if (archiveFlowActive) return;
+    archiveFlowActive = true;
+    try {
+      const res = resource();
+      const record = rows(res)[Number(btn.dataset.cmsArchive)];
+      if (!record) { redispatch(btn); return; }
+      if (res === "tos_sections") {
+        const parent = rows("tos_versions")
+          .find((r) => String(r.tos_version_id) === String(record.tos_version_id));
+        if (!parent || parent.status !== "draft") {
+          await confirmDialog({
+            title: "This section is locked",
+            bodyHtml: "<p>Sections of a published or archived Terms version cannot be archived here — "
+              + "the historical wording must stay intact. Create a new draft version to change wording.</p>",
+            cancelLabel: "Back",
+          });
+          return;
+        }
+        redispatch(btn);
+        return;
+      }
+      if ((res === "tos_versions" || res === "commission_form_versions")
+        && record.status === "archived") {
+        await confirmDialog({
+          title: "Already archived",
+          bodyHtml: "<p>This version is already historical and stays exactly as it is. "
+            + "Restore it to a draft first if it must change.</p>",
+          cancelLabel: "Back",
+        });
+        return;
+      }
+      if (record.status !== "published") { redispatch(btn); return; }
+      const isTos = res === "tos_versions";
+      const label = isTos ? tosLabel(record) : formVerLabel(record);
+      const choice = await confirmDialog({
+        title: "Archive the live version?",
+        bodyHtml: "<p><b>" + esc(label) + "</b> is live now. Archiving it means "
+          + (isTos ? "no CMS Terms are shown for this scope until another version is published."
+            : "the public site falls back to its built-in static form until another version is published.")
+          + "</p><p>The record stays in the database as history, and old commissions keep their acceptance record.</p>",
+        cancelLabel: "Cancel — keep it live",
+        confirmLabel: "Archive live version",
+        danger: true,
+      });
+      if (choice === "confirm") {
+        /* L-4: this dialog IS the explicit archive-live confirmation, so
+           admin-cms.js must not ask its generic native confirm again for
+           this exact record. The token is read synchronously during the
+           redispatch and cleared immediately after, whatever happens. */
+        const key = res === "tos_versions" ? record.tos_version_id : record.form_version_id;
+        window.__pvArchiveConfirmed = res + ":" + String(key);
+        try { redispatch(btn); } finally { window.__pvArchiveConfirmed = ""; }
+      }
+    } finally {
+      archiveFlowActive = false;
+    }
+  }
+
+  /* Which editor fields differ from the saved record (status excluded
+     when asked). Used to prove an archived restore carries no content
+     change, including via Advanced JSON or a parent (service/form) swap. */
+  const FIELD_LABELS = { service_id: "Applies to service", form_id: "Commission form",
+    version_number: "Version number", title: "Policy title", agreement_text: "Acceptance statement",
+    status: "Status", effective_at: "Effective date", published_at: "Published at",
+    schema: "Form fields (incl. Advanced JSON)", tos_version_id: "Terms version",
+    section_key: "Section key", heading: "Heading", content_markdown: "Section content",
+    display_order: "Display order", name: "Form name", description: "Description",
+    is_active: "Active" };
+  function normalizedFieldValue(key, value) {
+    if (key === "schema") {
+      try {
+        const parsed = typeof value === "string" ? JSON.parse(value || "{}") : value;
+        return JSON.stringify(parsed || {});
+      } catch (e) { return "invalid-json:" + String(value); }
+    }
+    if (key === "effective_at" || key === "published_at") return String(value || "").slice(0, 10);
+    if (value === null || value === undefined) return "";
+    if (typeof value === "boolean") return value ? "true" : "false";
+    return String(value).trim();
+  }
+  function changedEditorKeys(record, excludeStatus) {
+    const changed = [];
+    qa("#cmsEditorFields [data-cms-field]").forEach((node) => {
+      const key = node.dataset.cmsField;
+      if (excludeStatus && key === "status") return;
+      const current = node.type === "checkbox" ? node.checked : node.value;
+      if (normalizedFieldValue(key, current) !== normalizedFieldValue(key, record ? record[key] : "")) {
+        changed.push(key);
+      }
+    });
+    return changed;
+  }
+  function editingIdPresent(res) {
+    const meta = q("#cmsEditorMeta");
+    const keyByRes = { tos_versions: "tos_version_id", tos_sections: "tos_section_id",
+      commission_forms: "form_id", commission_form_versions: "form_version_id" };
+    const key = keyByRes[res];
+    return Boolean(key && meta && new RegExp(key + ":\\s*\\S").test(meta.textContent));
+  }
+
+  async function guardSave(btn) {
+    if (saveFlowActive) return;
+    saveFlowActive = true;
+    try {
+      const res = resource();
+      const record = editingRecord();
+      const status = fieldVal("status");
+      if (res === "tos_sections") {
+        /* Original parent decides locking, target parent decides where it
+           may land: neither may be published/archived. Checking only the
+           current field value would let a locked section be moved out. */
+        const originalParent = record ? rows("tos_versions")
+          .find((r) => String(r.tos_version_id) === String(record.tos_version_id)) : null;
+        const targetParent = rows("tos_versions")
+          .find((r) => String(r.tos_version_id) === String(fieldVal("tos_version_id")));
+        if (record && (!originalParent || originalParent.status !== "draft")) {
+          await confirmDialog({
+            title: "This section is locked",
+            bodyHtml: "<p>This section belongs to "
+              + (originalParent ? "<b>" + esc(tosLabel(originalParent)) + "</b> (" + esc(roleOf(originalParent.status)[0].toLowerCase()) + ")"
+                : "a Terms version that is no longer loaded")
+              + ", so it cannot be edited or moved to another version here. The historical wording stays intact. "
+              + "Create a new draft version from the Terms list, edit its sections, then publish.</p>"
+              + '<p class="s8-note">Locking here is admin-UI enforcement; server-side legal locking is a known separate issue.</p>',
+            cancelLabel: "Back to editing",
+          });
+          return;
+        }
+        if (!record && editingIdPresent(res)) {
+          await confirmDialog({
+            title: "This section could not be verified",
+            bodyHtml: "<p>The saved section is not in the loaded data, so its Terms version cannot be "
+              + "checked. Refresh the list before saving — nothing was written.</p>",
+            cancelLabel: "Back",
+          });
+          return;
+        }
+        if (!targetParent || targetParent.status !== "draft") {
+          await confirmDialog({
+            title: "Sections need a draft Terms version",
+            bodyHtml: "<p>" + (targetParent
+              ? "<b>" + esc(tosLabel(targetParent)) + "</b> is " + esc(roleOf(targetParent.status)[0].toLowerCase())
+                + ", so sections cannot be added or moved into it."
+              : "Choose a draft Terms version for this section first.")
+              + " Sections can only be changed inside a draft; publish that draft when the wording is ready.</p>",
+            cancelLabel: "Back to editing",
+          });
+          return;
+        }
+        redispatch(btn);
+        return;
+      }
+      if (res !== "tos_versions" && res !== "commission_form_versions") { redispatch(btn); return; }
+      const isTos = res === "tos_versions";
+      const label = record ? (isTos ? tosLabel(record) : formVerLabel(record)) : "This version";
+      if (record && record.status === "published") {
+        await confirmDialog({
+          title: "Published versions are locked",
+          bodyHtml: "<p>This version is live and cannot be edited or re-saved here. "
+            + "Use “New version” in the list to create an editable draft copy.</p>",
+          cancelLabel: "Back",
+        });
+        return;
+      }
+      if (record && record.status === "archived") {
+        if (status === "published") {
+          await confirmDialog({
+            title: "Historical versions cannot go straight live",
+            bodyHtml: "<p><b>" + esc(label) + "</b> is historical. Restore it to a draft first, "
+              + "review it, then use the <b>Publish</b> action in the list — publishing always asks "
+              + "for confirmation and archives the version it replaces.</p>",
+            cancelLabel: "Back",
+          });
+          return;
+        }
+        if (status !== "draft") {
+          await confirmDialog({
+            title: "Historical version is locked",
+            bodyHtml: "<p><b>" + esc(label) + "</b> is archived history; its content cannot be changed "
+              + "or re-saved here. To reuse it, choose Status <b>Draft</b> and save — that restores it "
+              + "to an editable draft (you will be asked to confirm). Nothing was written.</p>",
+            cancelLabel: "Back",
+          });
+          return;
+        }
+        const changed = changedEditorKeys(record, true);
+        if (changed.length) {
+          await confirmDialog({
+            title: "Restore first, edit after",
+            bodyHtml: "<p>Restoring <b>" + esc(label) + "</b> to a draft must not carry other changes "
+              + "in the same save, so the historical record is never quietly rewritten. "
+              + "Changed here: <b>" + esc(changed.map((k) => FIELD_LABELS[k] || k).join(", ")) + "</b>.</p>"
+              + "<p>Undo those edits (or close without saving), restore the version to draft, "
+              + "then make the edits while it is a draft. Nothing was written.</p>",
+            cancelLabel: "Back to editing",
+          });
+          return;
+        }
+        const choice = await confirmDialog({
+          title: "Restore " + label + " to draft?",
+          bodyHtml: "<p>This historical version becomes an <b>editable draft</b> again. Its content "
+            + "does not change in this save.</p>"
+            + listHtml([
+              "It does <b>not</b> go live — publishing later still goes through the Publish confirmation in the list.",
+              "Old commissions keep the version they accepted — their acceptance record does not change.",
+              "While it is a draft you can edit it; the archived history it came from is replaced by this draft.",
+            ]),
+          cancelLabel: "Cancel — keep it historical",
+          confirmLabel: "Restore to draft",
+        });
+        if (choice === "confirm") redispatch(btn);
+        return;
+      }
+      if (!record && editingIdPresent(res)) {
+        await confirmDialog({
+          title: "This version could not be verified",
+          bodyHtml: "<p>The saved version is not in the loaded data, so its status cannot be checked. "
+            + "Refresh the list before saving — nothing was written.</p>",
+          cancelLabel: "Back",
+        });
+        return;
+      }
+      if (!record && status === "archived") {
+        await confirmDialog({
+          title: "New versions start as drafts",
+          bodyHtml: "<p>A new version cannot be created directly as archived history. "
+            + "Save it as a draft first; archive the draft later if it is not needed.</p>",
           cancelLabel: "Back to editing",
         });
         return;
       }
-      redispatch(btn);
-      return;
-    }
-    if (res !== "tos_versions" && res !== "commission_form_versions") { redispatch(btn); return; }
-    if (record && record.status === "published") {
-      await confirmDialog({
-        title: "Published versions are locked",
-        bodyHtml: "<p>This version is live and cannot be edited or re-saved here. "
-          + "Use “New version” in the list to create an editable draft copy.</p>",
-        cancelLabel: "Back",
-      });
-      return;
-    }
-    if (status === "published") {
-      const choice = await confirmDialog({
-        title: "Save draft or publish?",
-        bodyHtml: "<p>Choosing “Published” in the status field would skip the publish step "
-          + "(archiving the current live version and stamping the publish date).</p>"
-          + "<p>Save this as a draft instead, then use the <b>Publish</b> action in the list — "
-          + "it asks for confirmation and names what changes.</p>",
-        cancelLabel: "Cancel",
-        extraButtons: [{ value: "draft", label: "Save as draft instead" }],
-      });
-      if (choice === "draft") {
-        const node = fieldNode("status");
-        if (node) { node.value = "draft"; node.dispatchEvent(new Event("change", { bubbles: true })); }
-        redispatch(btn);
-      }
-      return;
-    }
-    if (status === "archived" && record && record.status === "draft") {
-      const choice = await confirmDialog({
-        title: "Archive this draft?",
-        bodyHtml: "<p>Saving with status “Archived” takes this draft out of the editing flow. "
-          + "It stays in the database as history and never goes live.</p>",
-        cancelLabel: "Cancel — keep editing",
-        confirmLabel: "Save as archived",
-      });
-      if (choice === "confirm") redispatch(btn);
-      return;
-    }
-    if (res === "commission_form_versions") {
-      const { fields, error } = currentFields();
-      const { problems } = error ? { problems: [error] } : schemaProblems(fields, false);
-      const integrity = problems.filter((p) => /duplicate ID|reserved|invalid|JSON/.test(p));
-      if (integrity.length) {
+      if (status === "published") {
         const choice = await confirmDialog({
-          title: "Save draft with field problems?",
-          bodyHtml: "<p>These problems would break or confuse client answers if published:</p>"
-            + listHtml(integrity.map(esc))
-            + "<p>You can still save the draft and fix them before publishing. Nothing goes public.</p>",
-          cancelLabel: "Back to fixing",
-          confirmLabel: "Save draft anyway",
+          title: "Save draft or publish?",
+          bodyHtml: "<p>Choosing “Published” in the status field would skip the publish step "
+            + "(archiving the current live version and stamping the publish date).</p>"
+            + "<p>Save this as a draft instead, then use the <b>Publish</b> action in the list — "
+            + "it asks for confirmation and names what changes.</p>",
+          cancelLabel: "Cancel",
+          extraButtons: [{ value: "draft", label: "Save as draft instead" }],
         });
-        if (choice !== "confirm") return;
+        if (choice === "draft") {
+          const node = fieldNode("status");
+          if (node) { node.value = "draft"; node.dispatchEvent(new Event("change", { bubbles: true })); }
+          redispatch(btn);
+        }
+        return;
       }
+      if (status === "archived" && record && record.status === "draft") {
+        const choice = await confirmDialog({
+          title: "Archive this draft?",
+          bodyHtml: "<p>Saving with status “Archived” takes this draft out of the editing flow. "
+            + "It stays in the database as history and never goes live.</p>",
+          cancelLabel: "Cancel — keep editing",
+          confirmLabel: "Save as archived",
+        });
+        if (choice === "confirm") redispatch(btn);
+        return;
+      }
+      if (res === "commission_form_versions") {
+        const { fields, error } = currentFields();
+        const { problems } = error ? { problems: [error] } : schemaProblems(fields, false);
+        const integrity = problems.filter((p) => /duplicate ID|reserved|invalid|JSON/.test(p));
+        if (integrity.length) {
+          const choice = await confirmDialog({
+            title: "Save draft with field problems?",
+            bodyHtml: "<p>These problems would break or confuse client answers if published:</p>"
+              + listHtml(integrity.map(esc))
+              + "<p>You can still save the draft and fix them before publishing. Nothing goes public.</p>",
+            cancelLabel: "Back to fixing",
+            confirmLabel: "Save draft anyway",
+          });
+          if (choice !== "confirm") return;
+        }
+      }
+      redispatch(btn);
+    } finally {
+      saveFlowActive = false;
     }
-    redispatch(btn);
   }
+
+  /* ---------- R-17: one shared CSV privacy confirmation ---------- */
+  async function requestCsvExport() {
+    if (csvFlowActive) return;
+    csvFlowActive = true;
+    try {
+      const info = window.__pvCsvExportInfo ? window.__pvCsvExportInfo() : null;
+      if (!info || !window.__pvDownloadCommissionsCsv) {
+        await confirmDialog({
+          title: "CSV export unavailable",
+          bodyHtml: "<p>The commission data is not loaded yet, so nothing can be exported. "
+            + "Open Commissions, wait for the list to load, then try again. Nothing was downloaded.</p>",
+          cancelLabel: "Back",
+        });
+        return;
+      }
+      const empty = info.count === 0;
+      const body = "<p>Download <b>perivelle-commissions.csv</b> with <b>" + info.count
+        + " commission" + (info.count === 1 ? "" : "s") + "</b>?</p>"
+        + "<p><b>Filters applied:</b> " + (info.filterText ? esc(info.filterText)
+          : "no filters — the All queue (archived commissions are only exported from the Archived queue)")
+        + ".</p>"
+        + "<p>Each row contains the client name and contact details, service and status, "
+        + "quotation and budget, deadline, <b>private admin notes</b>, status/quotation notes, "
+        + "preview and delivery links, the full form answers and the accepted Terms version. "
+        + "<b>Keep the file somewhere private</b> — anyone with the file can read client details.</p>"
+        + "<p>Only commissions already loaded in this admin are included: " + info.loadedCount
+        + " loaded request" + (info.loadedCount === 1 ? "" : "s")
+        + (info.capped
+          ? " — the 200-request cap is reached, so older requests beyond the 200 newest are NOT in this file."
+          : " (the API loads the 200 newest requests at most).")
+        + "</p>"
+        + (empty
+          ? '<p class="s8-note s8-note-warn"><b>0 commissions match</b>, so there is nothing to '
+            + "download. Change the Commissions filters first — an empty file would only look like a backup.</p>"
+          : "");
+      const choice = await confirmDialog({
+        title: "Export commissions as CSV?",
+        bodyHtml: body,
+        cancelLabel: "Cancel",
+        confirmLabel: "Download CSV",
+        confirmDisabled: empty,
+      });
+      if (choice === "confirm" && !empty) {
+        /* M-3: download the exact rows snapshotted when this dialog was
+           opened (count/filter/contents the user just confirmed), never a
+           recomputed filtered set. A missing/stale snapshot fails closed. */
+        const downloaded = window.__pvDownloadCommissionsCsv(info.snapshot);
+        if (downloaded === false) {
+          await confirmDialog({
+            title: "CSV export needs a fresh confirmation",
+            bodyHtml: "<p>The confirmed commission set is no longer available, so <b>nothing was "
+              + "downloaded</b>. Open the export again to confirm the current count and filters.</p>",
+            cancelLabel: "Back",
+          });
+        }
+      }
+    } finally {
+      csvFlowActive = false;
+    }
+  }
+  window.__pvRequestCsvExport = requestCsvExport;
 
   /* ---------- wiring ---------- */
   document.addEventListener("click", (e) => {
     const btn = e.target.closest ? e.target.closest("button") : null;
     if (btn && bypassClick === btn) return;
-    if (btn && btn.matches("[data-cms-publish]") && legalMode()) {
+    if (btn && btn.matches("[data-cms-publish]") && legalMode() && LEGAL.includes(resource())) {
       e.preventDefault(); e.stopPropagation();
       guardPublish(btn);
       return;
     }
-    if (btn && btn.matches("[data-cms-archive]") && legalMode()) {
+    if (btn && btn.matches("[data-cms-archive]") && legalMode() && LEGAL.includes(resource())) {
       const record = rows(resource())[Number(btn.dataset.cmsArchive)];
-      if (record && record.status === "published") {
+      const sectionLocked = resource() === "tos_sections" && record && (() => {
+        const parent = rows("tos_versions")
+          .find((r) => String(r.tos_version_id) === String(record.tos_version_id));
+        return !parent || parent.status !== "draft";
+      })();
+      if (record && (record.status === "published" || record.status === "archived" || sectionLocked)) {
         e.preventDefault(); e.stopPropagation();
         guardArchive(btn);
         return;
@@ -1005,19 +1412,10 @@
       return;
     }
     if (e.target.closest && e.target.closest("[data-s8-export-csv]")) {
-      confirmDialog({
-        title: "Export commissions as CSV?",
-        bodyHtml: "<p>This downloads <b>perivelle-commissions.csv</b> with the commissions matching the "
-          + "current Commissions filters (all of them if no filter is set).</p>"
-          + "<p>It contains client names, contact details, notes and form answers. "
-          + "Keep the file somewhere private.</p>",
-        cancelLabel: "Cancel",
-        confirmLabel: "Download CSV",
-      }).then((choice) => {
-        if (choice !== "confirm") return;
-        const csvBtn = q("#exportCsv");
-        if (csvBtn) csvBtn.click();
-      });
+      /* Same single confirmation as the Commissions button — the
+         Settings shortcut never adds a second dialog and never clicks
+         #exportCsv behind the user's back. */
+      requestCsvExport();
       return;
     }
     /* unsaved protection when leaving Legal via main nav */
