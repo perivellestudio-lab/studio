@@ -1,0 +1,101 @@
+/* Gate 4 Stage 5 — Portfolio & Services + Producers (Concept D).
+   Scoped to #cmsPanel content resources + CMS editor drawer.
+   Tokens from admin-tokens.css; both themes; no new palette. */
+
+/* Content mode: section tabs replace the resource-nav pane (nav stays in
+   DOM for Legal & Forms and for existing gotoCms clicks). */
+#cmsPanel[data-cms-mode="content"] .cms-layout{grid-template-columns:minmax(0,1fr)}
+#cmsPanel[data-cms-mode="content"] .cms-resource-nav{display:none}
+#cmsPanel[data-cms-mode="content"] .cms-mode-note{display:none}
+#cmsPanel .svc-cards-wrap{display:none!important}
+.s5-tools{margin:4px 0 2px}
+.s5-tools[hidden]{display:none}
+.s5-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--border);margin-bottom:12px}
+.s5-tab{border:0;background:transparent;color:var(--text2);font:600 .88rem Inter,system-ui,sans-serif;padding:10px 12px;min-height:44px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.s5-tab span{color:var(--ph);font-size:.78rem;font-weight:600}
+.s5-tab:hover{color:var(--text)}
+.s5-tab.is-active{color:var(--text);border-bottom-color:var(--accent)}
+.s5-filterrow{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.s5-filter{display:grid;gap:4px;font-size:.72rem;font-weight:700;color:var(--text2)}
+.s5-filter select{min-height:44px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--input);color:var(--text);font:500 .85rem Inter,system-ui,sans-serif;max-width:100%}
+.s5-check{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:.85rem;font-weight:600;color:var(--text);cursor:pointer}
+.s5-check input{width:20px;height:20px;accent-color:var(--accent)}
+.s5-viewtoggle{display:inline-flex;margin-left:auto;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.s5-viewtoggle button{border:0;background:var(--surface);color:var(--text2);font:600 .85rem Inter,system-ui,sans-serif;min-height:44px;padding:8px 14px;cursor:pointer}
+.s5-viewtoggle button.is-active{background:var(--accent-soft);color:var(--text)}
+.s5-tab:focus-visible,.s5-viewtoggle button:focus-visible,.s5-filter select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Works grid / list */
+#cmsRecords.s5-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+#cmsRecords.s5-list{display:grid;gap:10px}
+.s5-work.is-grid{flex-direction:column;align-items:stretch;padding:0;overflow:hidden;gap:0;height:100%}
+.s5-work.is-grid .s5-copy{padding:13px 14px 6px}
+.s5-work.is-grid .s5-actions{padding:8px 14px 13px;justify-content:flex-end}
+.s5-work.is-list,.s5-service,.s5-producer,.s5-simple{align-items:flex-start}
+.s5-cover{position:relative;display:grid;place-content:center;gap:2px;background:var(--accent-soft);color:var(--text2);overflow:hidden;flex:0 0 auto;text-align:center}
+.s5-cover.is-card{aspect-ratio:16/9;width:100%}
+.s5-cover.is-thumb{width:112px;aspect-ratio:16/10;border-radius:10px}
+.s5-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.s5-cover-empty{font-size:1.5rem;line-height:1}
+.s5-cover small{font-size:.72rem;font-weight:600}
+.s5-copy{display:grid;gap:3px;align-content:start;min-width:0}
+.s5-meta{margin:0;color:var(--text2);font-size:.84rem;overflow-wrap:anywhere}
+.s5-desc{margin:0;color:var(--text2);font-size:.85rem;line-height:1.5;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.s5-desc-full{-webkit-line-clamp:3}
+.s5-deliverables,.s5-related-line{margin:0;color:var(--text2);font-size:.8rem;line-height:1.5;overflow-wrap:anywhere}
+.s5-order{color:var(--ph);font-size:.74rem}
+.s5-featured{display:inline-flex;padding:3px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:.68rem;font-weight:800;white-space:nowrap}
+.s5-audio{width:100%;height:36px;margin-top:6px}
+.s5-video{width:100%;max-height:180px;border-radius:10px;margin-top:6px;background:#000}
+.s5-legacy-link{color:var(--accent);font-size:.82rem;font-weight:700}
+.s5-warn{color:var(--warn);font-size:.78rem;font-weight:600}
+.s5-actions{margin-left:auto}
+.s5-archive{color:var(--danger)}
+.s5-price{font:700 1rem Inter,system-ui,sans-serif;color:var(--text);white-space:nowrap;padding-top:2px}
+.s5-avatar{width:52px;height:52px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font:800 1.1rem Sora,Inter,sans-serif;overflow:hidden;flex:0 0 auto;position:relative}
+.s5-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cms-empty-error p{margin:6px 0 14px}
+.cms-empty-error .btn{min-height:44px}
+
+/* Editor drawer (consistent with Commissions drawer) */
+.cms-editor-pane{position:static;max-height:none;overflow:visible;padding:0}
+.cms-editor-empty{display:none}
+.cms-editor-scrim{display:none}
+/* Non-modal drawer: existing navigation/dirty guard stays reachable. */
+body.cms-editor-open .cms-editor-scrim{display:block;position:fixed;inset:0;background:rgb(5 4 12/.55);z-index:130;pointer-events:none}
+#cmsEditor{position:fixed;top:0;right:0;bottom:0;z-index:140;width:min(580px,100vw);margin:0;border:0;border-left:1px solid var(--border);border-radius:0;background:var(--surface);box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
+#cmsEditor.hidden{display:none}
+#cmsEditor .cms-editor-head{position:sticky;top:0;z-index:2;padding:16px 18px;margin:0;border-bottom:1px solid var(--border);background:var(--surface);align-items:flex-start}
+#cmsEditor .cms-editor-head h3{font-size:1.12rem}
+.cms-editor-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain}
+#cmsEditorFields{padding:16px 18px 8px;align-content:start}
+#cmsRelated{padding:0 18px 18px}
+#cmsRelated:empty{display:none}
+.cms-editor-error{margin:10px 18px 0;padding:11px 13px;border:1px solid var(--danger);border-radius:10px;color:var(--danger);font-size:.85rem;font-weight:600;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.cms-editor-error[hidden]{display:none}
+#cmsEditor .cms-editor-actions{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0;padding:13px 18px;border-top:1px solid var(--border);background:var(--surface)}
+.cms-editor-actions-spacer{flex:1}
+.cms-unsaved{display:inline-flex;gap:7px;align-items:center;font-size:.82rem;font-weight:700;color:var(--warn)}
+.cms-unsaved[hidden]{display:none}
+.cms-unsaved-dot{width:8px;height:8px;border-radius:50%;background:var(--warn)}
+#cmsEditor .cms-editor-actions .btn{min-height:44px}
+#cmsCancelEdit{min-height:44px}
+@media(max-width:768px){
+  #cmsRecords.s5-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+  .s5-cover.is-thumb{width:84px}
+  .s5-work.is-list,.s5-service,.s5-producer{flex-wrap:wrap}
+  .s5-price{order:3}
+  .s5-actions{margin-left:0;width:100%;justify-content:flex-end}
+  .s5-viewtoggle{margin-left:0}
+  #cmsEditorFields{grid-template-columns:1fr}
+}
+@media(max-width:430px){
+  #cmsRecords.s5-grid{grid-template-columns:1fr}
+  .s5-cover.is-thumb{width:72px}
+  .s5-filter{flex:1 1 140px}
+  .s5-filter select{width:100%}
+  #cmsEditor{width:100vw}
+}
+@media(prefers-reduced-motion:reduce){.s5-tab,.s5-viewtoggle button{transition:none}}
+/* Pickers must sit above the editor drawer. */
+.media-overlay,.cmd-overlay{z-index:160}
