@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { isAdmin, supabaseConfig, supabaseHeaders, hasTrustedOrigin } from "./_admin.js";
-import { fetchAllAssetRefs } from "./_asset-refs.js";
 
 const BUCKET = "freebies";
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
@@ -81,25 +80,17 @@ export default async function handler(req, res) {
   if (!url || !key) return send(res, 503, { ok: false, message: "Supabase server configuration is missing. Check SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel." });
 
   if (req.method === "DELETE") {
+    // Conservative retention (owner decision 2026-12-29): cancelling a
+    // staged/draft upload only drops the draft reference in the admin UI.
+    // The uploaded file is retained in Storage; nothing is physically
+    // deleted and no reference scan is run. Response keeps ok:true so the
+    // existing frontend removes the draft row, and honestly reports
+    // deleted:false / retained:true.
     const path = String(body.path || "");
     if (!/^(bgm|sound-alerts|stinger)\/\d{4}\/\d{2}\/[a-zA-Z0-9_-]+\.mp3$/.test(path)) {
       return send(res, 400, { ok: false, message: "Invalid staged Freebies file path." });
     }
-    try {
-      let refs;
-      try { refs = await fetchAllAssetRefs(url, key); }
-      catch { return send(res, 502, { ok: false, message: "Could not verify whether this file is already in use. It was kept." }); }
-      if (refs.has(BUCKET + "\n" + path)) return send(res, 409, { ok: false, message: "This file is already used by a saved record." });
-      const deleted = await fetch(url + "/storage/v1/object/" + BUCKET + "/" + encodePath(path), {
-        method: "DELETE",
-        headers: supabaseHeaders(key)
-      });
-      if (!deleted.ok && deleted.status !== 404) return send(res, 502, { ok: false, message: "Could not remove the unused file from Supabase Storage." });
-      return send(res, 200, { ok: true, deleted: deleted.status !== 404 });
-    } catch (error) {
-      console.error("[admin-upload] Unused file cleanup failed", { name: error?.name || "Error" });
-      return send(res, 502, { ok: false, message: "Could not remove the unused file from Supabase Storage." });
-    }
+    return send(res, 200, { ok: true, deleted: false, retained: true, message: "Draft removed. The uploaded file is kept in Storage." });
   }
 
   if (body.assetType === "audio-player") {

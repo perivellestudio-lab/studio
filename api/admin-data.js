@@ -1,5 +1,4 @@
 import { isAdmin, supabaseConfig, supabaseHeaders, hasTrustedOrigin } from "./_admin.js";
-import { canonicalAssetRef, collectAssetRefs, fetchAllAssetRefs, filterUnreferenced } from "./_asset-refs.js";
 
 const STATUSES=["Awaiting Review","Quotation Sent","Awaiting Payment","In Production","Revision","Completed","On Hold","Cancelled","Waiting for client response","Demo ready — Awaiting feedback","Preparing final delivery"];
 const PAYMENT_STATUSES=["Unpaid","Partially paid","Paid","Refunded"];
@@ -17,33 +16,6 @@ const STATUS_NOTES={
   "Preparing final delivery":"Preparing final delivery"
 };
 const KEYS=["service_prices","studio_links","portfolio_videos","portfolio_categories","featured_portfolio","studio_producers","freebies","commission_status","audio_player","site_identity"];
-function storageObjectPath(rawUrl,projectUrl){
-  if(!rawUrl)return "";
-  try{
-    const parsed=new URL(String(rawUrl));
-    const project=new URL(projectUrl);
-    if(parsed.protocol!=="https:"||parsed.origin!==project.origin)return "";
-    const prefix="/storage/v1/object/public/freebies/";
-    if(!parsed.pathname.startsWith(prefix))return "";
-    const encodedPath=parsed.pathname.slice(prefix.length);
-    if(!encodedPath||encodedPath.split("/").some(part=>!part||part==="."||part===".."))return "";
-    return encodedPath.split("/").map(part=>decodeURIComponent(part)).join("/");
-  }catch{return ""}
-}
-function audioPlayerObjectPath(rawUrl,projectUrl){
-  if(!rawUrl)return "";
-  try{const parsed=new URL(String(rawUrl)),project=new URL(projectUrl),prefix="/storage/v1/object/public/audio-player/";if(parsed.protocol!=="https:"||parsed.origin!==project.origin||!parsed.pathname.startsWith(prefix))return "";const encoded=parsed.pathname.slice(prefix.length);if(!encoded||encoded.split("/").some(part=>!part||part==="."||part===".."))return "";return encoded.split("/").map(part=>decodeURIComponent(part)).join("/")}catch{return ""}
-}
-function studioAssetObjectPath(rawUrl,projectUrl){
-  if(!rawUrl)return "";
-  try{const parsed=new URL(String(rawUrl)),project=new URL(projectUrl),prefix="/storage/v1/object/public/studio-assets/";if(parsed.protocol!=="https:"||parsed.origin!==project.origin||!parsed.pathname.startsWith(prefix))return "";const encoded=parsed.pathname.slice(prefix.length);if(!encoded||encoded.split("/").some(part=>!part||part==="."||part===".."))return "";return encoded.split("/").map(part=>decodeURIComponent(part)).join("/")}catch{return ""}
-}
-function collectStudioAssetPaths(value,projectUrl,paths=new Set()){
-  if(typeof value==="string"){const path=studioAssetObjectPath(value,projectUrl);if(path)paths.add(path)}
-  else if(Array.isArray(value))value.forEach(item=>collectStudioAssetPaths(item,projectUrl,paths));
-  else if(value&&typeof value==="object")Object.values(value).forEach(item=>collectStudioAssetPaths(item,projectUrl,paths));
-  return paths;
-}
 async function db(path,options={}) {
   const {url,key}=supabaseConfig();
   return fetch(url+"/rest/v1/"+path,{...options,headers:supabaseHeaders(key,{"Content-Type":"application/json",...(options.headers||{})})});
@@ -251,44 +223,15 @@ if(body.key==="site_identity"){
           if(audioSettings.enabled!==undefined&&typeof audioSettings.enabled!=="boolean")return res.status(400).json({ok:false,message:"Player visibility must be enabled or disabled."});
         }
         if(!value||typeof value!=="object")return res.status(400).json({ok:false,message:"Setting value must be an object or array."});
-        let removedStorageFiles=0;
-        let storageCleanupWarning="";
-        // Shared-asset protection: candidates = refs dropped by this
-        // setting change, any bucket. Physical deletion only after a
-        // complete cross-module reference re-check post-save.
-        let candidates=[];
-        {
-          const currentResponse=await db("studio_settings?setting_key=eq."+encodeURIComponent(body.key)+"&select=setting_value");
-          if(!currentResponse.ok)throw new Error("Could not read the current setting.");
-          const currentRows=await currentResponse.json();
-          const previous=currentRows[0]?.setting_value;
-          const oldRefs=collectAssetRefs(previous,url);
-          const newRefs=collectAssetRefs(value,url);
-          candidates=[...oldRefs].filter(k=>!newRefs.has(k)).map(k=>{const i=k.indexOf("\n");return{bucket:k.slice(0,i),path:k.slice(i+1),key:k}});
-        }
+        // Conservative retention (owner decision 2026-12-29): saving a
+        // setting only updates the record. Old files are never physically
+        // deleted from Storage automatically, so no reference scan is run
+        // here. removedStorageFiles/warning stay in the response shape
+        // (always 0 / "") for frontend compatibility.
         const payload={setting_key:body.key,setting_value:value};
         const response=await db("studio_settings?on_conflict=setting_key",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=representation"},body:JSON.stringify(payload)});
         if(!response.ok)throw new Error("Setting save failed");
-        if(candidates.length){
-          let deletable=[];
-          try{
-            const refs=await fetchAllAssetRefs(url,key);
-            deletable=filterUnreferenced(candidates,refs);
-            if(deletable.length<candidates.length)storageCleanupWarning="Settings saved. Some old files are still used by other records and were kept.";
-          }catch{
-            storageCleanupWarning="Settings saved. Old files were kept because reference checking could not be completed.";
-          }
-          const byBucket={};
-          for(const c of deletable)(byBucket[c.bucket]??=[]).push(c.path);
-          for(const [bucket,paths] of Object.entries(byBucket)){
-            try{
-              const deleted=await fetch(url+"/storage/v1/object/"+bucket,{method:"DELETE",headers:supabaseHeaders(key,{"Content-Type":"application/json"}),body:JSON.stringify({prefixes:paths})});
-              if(deleted.ok){const items=await deleted.json().catch(()=>null);removedStorageFiles+=Array.isArray(items)?items.length:0;if(!Array.isArray(items)||items.length<paths.length)storageCleanupWarning="Settings saved. Some unused old files may remain in Storage."}
-              else storageCleanupWarning="Settings saved, but some unused old files could not be deleted from Storage.";
-            }catch{storageCleanupWarning="Settings saved, but Storage cleanup could not connect."}
-          }
-        }
-        return res.status(200).json({ok:true,removedStorageFiles,warning:storageCleanupWarning});
+        return res.status(200).json({ok:true,removedStorageFiles:0,warning:""});
       }
       return res.status(400).json({ok:false,message:"Unknown update type."});
     } catch { return res.status(502).json({ok:false,message:"Could not save changes. Check the database schema and try again."}); }
