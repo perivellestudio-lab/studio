@@ -7,7 +7,9 @@
      uploadAdminImage/uploadAdminAudio; legacy track assetType "audio-player").
    - No backend/API/DB/auth/storage-policy/public-player change. Nothing here
      auto-saves, auto-publishes, auto-deletes an old file, or cleans orphans.
-     Staged cleanup on Save stays the existing server behaviour.
+     Conservative retention: removing/replacing a reference and saving only
+     updates the record; old files are kept in Storage (no automatic
+     physical deletion on Save or staged-upload cancel).
    - F-02 is NOT fixed or worsened: a scheduled Freebie still enters the
      bottom-player pool before release (existing public behaviour); the admin
      now labels that honestly wherever it is shown. */
@@ -297,8 +299,8 @@
         '<button type="button" data-s6-media-view="grid" class="is-active" aria-pressed="true">Grid</button>' +
         '<button type="button" data-s6-media-view="list" aria-pressed="false">List</button></span>' +
         '<p class="s6-note">Drop an image or MP3 anywhere on this panel, or use Upload. ' +
-        'There is no delete here: referenced files are removed by removing the reference in content and ' +
-        'saving that page (existing staged cleanup); unreferenced Storage files are not listed, so nothing ' +
+        'There is no delete here: removing a reference in content and saving that page unlists the ' +
+        'file, but the file itself is kept in Storage; unreferenced Storage files are not listed, so nothing ' +
         'here is ever labelled “unused”.</p>' +
         '<p class="s6-upload-status" id="s6MediaUploadStatus" role="status"></p>';
       const anchor = q("#mediaCount", mp);
@@ -503,7 +505,7 @@
     const oldDownload = q("[data-freebie-download]", row).value.trim();
     const oldPreview = q("[data-freebie-preview]", row).value.trim();
     if (!confirmed && (oldDownload || oldPreview) &&
-        !window.confirm("Replace the current MP3 for this release? The previous file stays in place until you Save all freebies.")) {
+        !window.confirm("Replace the current MP3 for this release? The previous file is kept in Storage, even after you Save all freebies.")) {
       setStatus(status, "Replace cancelled — current file kept.", "idle"); return;
     }
     const seq = beginUpload(key);
@@ -540,7 +542,7 @@
       if (title && !title.value.trim()) title.value = file.name.replace(/\.mp3$/i, "").replace(/[_-]+/g, " ").trim();
       row.dataset.uploadPath = signed.path || "";
       retryJobs.delete(key);
-      setStatus(status, "Uploaded — not saved yet. The previous file stays in place until you Save all freebies.", "uploaded");
+      setStatus(status, "Uploaded — not saved yet. The previous file is kept in Storage, even after you Save all freebies.", "uploaded");
       showToast("MP3 uploaded — not saved yet. Save all freebies to keep it.");
       syncFreebieChrome(false);
     } catch (err) {
@@ -566,7 +568,7 @@
     if (file.size > 10 * 1024 * 1024) { setStatus(status, "Images must not exceed 10 MB. Previous cover kept.", "error"); return; }
     const old = q("[data-freebie-cover]", row).value.trim();
     if (!confirmed && old &&
-        !window.confirm("Replace the current cover? The previous cover stays in place until you Save all freebies.")) {
+        !window.confirm("Replace the current cover? The previous cover is kept in Storage, even after you Save all freebies.")) {
       setStatus(status, "Replace cancelled — current cover kept.", "idle"); return;
     }
     const seq = beginUpload(key);
@@ -613,7 +615,7 @@
     if (!file.size || file.size > 50 * 1024 * 1024) { setStatus(status, "File must be between 1 byte and 50 MB. Previous file kept.", "error"); return; }
     const old = q("[data-audio-src]", row).value.trim();
     if (!confirmed && old &&
-        !window.confirm("Replace the current audio file for this old track? The previous file stays in place until you Save bottom player.")) {
+        !window.confirm("Replace the current audio file for this old track? The previous file is kept in Storage, even after you Save bottom player.")) {
       setStatus(status, "Replace cancelled — current file kept.", "idle"); return;
     }
     const seq = beginUpload(key);
@@ -648,7 +650,7 @@
       const title = q("[data-audio-title]", row);
       if (title && !title.value.trim()) title.value = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
       retryJobs.delete(key);
-      setStatus(status, "Uploaded — not saved yet. The previous file stays in place until you Save bottom player.", "uploaded");
+      setStatus(status, "Uploaded — not saved yet. The previous file is kept in Storage, even after you Save bottom player.", "uploaded");
       showToast("Audio uploaded — not saved yet. Save the bottom player to keep it.");
       syncAudioChrome(false);
     } catch (err) {
@@ -890,7 +892,7 @@
     }
     const target = typeof mediaPickTarget !== "undefined" ? mediaPickTarget : null;
     if (target && target.value && target.value.trim() &&
-        !window.confirm("Replace the current file in this field? The previous file stays in place until you save the page.")) {
+        !window.confirm("Replace the current file in this field? The previous file is kept in Storage, even after you save the page.")) {
       showToast("Replace cancelled — current file kept."); return;
     }
     if (anyPending(key)) { showToast("An upload is already in progress — wait for it to finish."); return; }
@@ -1338,7 +1340,7 @@
       }
       if (preview && row && row.contains(preview.btn)) stopPreview();
       if (row) qa("audio", row).forEach((a) => { if (!a.paused) a.pause(); nativePlaying.delete(a); });
-      return; // existing confirm + staged cleanup handler runs
+      return; // existing confirm + draft-remove handler runs (file retained in Storage)
     }
     if (e.target.closest("#addAudioTrack") && (saving.audio || anyPending("legacy:"))) {
       e.preventDefault(); e.stopPropagation();
@@ -1354,7 +1356,7 @@
         return;
       }
       const title = row ? (q("[data-audio-title]", row).value.trim() || "this old track") : "this old track";
-      if (!window.confirm('Remove "' + title + '" from the old track list? Nothing is deleted until you Save bottom player.')) {
+      if (!window.confirm('Remove "' + title + '" from the old track list? The record is removed when you Save bottom player. Uploaded files are kept in Storage.')) {
         e.preventDefault(); e.stopPropagation();
         return;
       }
