@@ -1,0 +1,156 @@
+/* Gate 4 Stage 9 — UX/a11y/mobile consistency pass (Concept D unchanged).
+   Tokens only; no glass/glow/gradient/decoration added. Loaded last so it
+   normalizes Stage 2-8 surfaces without editing their files.
+   Measured baseline (mock, 1440x900 / 390x844): 25-52 controls <44px tall
+   per page, 12-72 text nodes <12px, programmatic heading focus drew a
+   full-width outline box, inputs <16px on mobile (iOS zoom), no
+   scroll-margin for keyboard/sticky bars. */
+
+:root{
+  --s9-target:44px;          /* primary touch target */
+  --s9-target-desk:40px;     /* desktop pointer target */
+  --s9-text-min:.75rem;      /* 12px floor for hints/badges */
+  --s9-radius:10px;
+  --s9-space:16px;
+  --s9-bottomnav:64px;
+}
+html{scroll-padding-top:calc(var(--topbar-h) + 12px);
+  scroll-padding-bottom:calc(var(--s9-bottomnav) + env(safe-area-inset-bottom,0px) + 16px)}
+input,select,textarea,summary,button,a[href]{scroll-margin-top:calc(var(--topbar-h) + 12px);
+  scroll-margin-bottom:calc(var(--s9-bottomnav) + env(safe-area-inset-bottom,0px) + 88px)}
+
+/* Programmatic focus on headings/panels is for screen-reader context,
+   not a keyboard stop: no full-width outline box. Interactive focus
+   stays clearly visible below. */
+h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus,h3[tabindex="-1"]:focus,
+main[tabindex="-1"]:focus,section[tabindex="-1"]:focus{outline:none!important;box-shadow:none!important}
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{
+  outline:2px solid var(--accent)!important;outline-offset:2px!important;box-shadow:none!important}
+
+/* ---- target sizes: desktop 40, touch/mobile 44 ---- */
+.btn,.iconbtn,.account-btn,.avail-chip,.shell-search,.side-item,.side-signout,
+.account-item,.media-chip,.comm-queue button,.comm-views button,
+.site-subnav button,.cms-resource-nav button{min-height:var(--s9-target-desk)}
+.iconbtn,.account-btn{min-width:var(--s9-target-desk)}
+.side-group-head{min-height:32px}
+.pw-toggle{width:44px;height:44px}
+.login .btn{min-height:44px}
+input,select,textarea{font-size:.92rem}
+@media (pointer:coarse),(max-width:900px){
+  .btn,.iconbtn,.account-btn,.avail-chip,.shell-search,.side-item,.side-signout,
+  .side-close,.account-item,.media-chip,.comm-queue button,.comm-views button,
+  .site-subnav button,.cms-resource-nav button,.bottom-nav button,
+  .ov3-link,.ov3-qa,.s8-collapse-toggle,.cms-record-actions .btn,
+  summary{min-height:var(--s9-target)}
+  .iconbtn,.account-btn,.side-close{min-width:var(--s9-target)}
+  .side-group-head{min-height:var(--s9-target)}
+  /* 16px inputs stop iOS focus zoom; larger hit area for selects */
+  input,select,textarea{font-size:16px;min-height:var(--s9-target)}
+  input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:0}
+  button{min-height:var(--s9-target)}
+  .cm4-rowact button,.cms-form-builder-item-actions button{
+    min-width:var(--s9-target);min-height:var(--s9-target)}
+}
+
+/* ---- text floor + hierarchy ---- */
+small,.hint,.cm4-hint,.cm4-muted,.link-where,.cms-field-hint,.media-scope,
+.ov3-sub,.ov3-cap,.side-foot-note,.cms-nav-desc,.pool-summary,
+.side-brand small,.account-menu-head small{
+  font-size:.78rem;line-height:1.5}
+.pill,.state-badge,.s8-pill,.side-badge,.bottom-badge,.link-hidden-badge,
+.ov3-tag{font-size:var(--s9-text-min)}
+.panel>p,.cms-intro p,.site-head p{max-width:72ch;line-height:1.55}
+h1{letter-spacing:-.01em}
+.panel h2,.home-panel h1{margin-bottom:6px}
+
+/* Status pills: readable, not giant ovals on mobile */
+.pill,.state-badge{display:inline-flex;align-items:center;gap:5px;
+  padding:3px 10px;border-radius:999px;line-height:1.35;text-align:center;
+  max-width:100%;overflow-wrap:anywhere}
+
+/* ---- progressive disclosure for long explanations (JS wraps) ---- */
+.s9-note{margin:8px 0 14px;border:1px solid var(--border);border-radius:var(--s9-radius);
+  background:var(--surface)}
+.s9-note>summary{cursor:pointer;padding:10px 14px;color:var(--accent);
+  font-weight:650;font-size:.85rem;list-style-position:outside}
+.s9-note>summary:hover{background:var(--hover)}
+.s9-note .s9-note-body{padding:0 14px 12px;color:var(--text2);
+  font-size:.85rem;line-height:1.6;max-width:72ch}
+.s9-note .s9-note-body p{margin:0}
+
+/* ---- overview: priority first, secondary quieter ---- */
+.ov3-sumcell{min-height:104px}
+.ov3-inbox-row{min-height:56px}
+.ov3-link{display:inline-flex;align-items:center;padding:6px 8px}
+#ovGlanceTitle,#ovQuickTitle{font-size:.95rem;color:var(--text2)}
+.ov3-cap{margin:8px 2px 0}
+
+/* ---- dialogs / drawer / overlays stay in viewport ---- */
+.cmd-box,.media-box,.s8-dialog{max-height:calc(100dvh - 32px);overflow:auto;
+  overscroll-behavior:contain}
+.cm4-drawer{max-height:100dvh;overscroll-behavior:contain}
+.cmd-results{max-height:min(52dvh,440px);overflow:auto}
+#toastStack{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+@media (max-width:900px){
+  .cmd-overlay,.media-overlay{padding:12px}
+  .cmd-box,.media-box{width:100%;max-height:calc(100dvh - 24px)}
+  #toastStack{bottom:calc(var(--s9-bottomnav) + env(safe-area-inset-bottom,0px) + 10px)}
+  /* sticky save reachable above bottom nav, safe-area aware */
+  .sticky-save-bar,.admin-action-bar,.save-row,.s8-sticky-actions{
+    bottom:calc(var(--s9-bottomnav) + env(safe-area-inset-bottom,0px))}
+  .content{padding-bottom:calc(var(--s9-bottomnav) + env(safe-area-inset-bottom,0px) + 24px)}
+  .bottom-nav{padding-bottom:env(safe-area-inset-bottom,0px)}
+  .bottom-nav button{min-height:52px}
+  /* commissions table scrolls in its wrap; do not crush columns */
+  .orders-table th{white-space:normal;overflow-wrap:anywhere;letter-spacing:.06em}
+  .comm-toolbar,.orders-toolbar,.list-toolbar{flex-wrap:wrap;gap:8px}
+  .filters input,.filters select{width:100%}
+}
+
+/* Long lists: skip off-screen rendering work (measured media 153 controls) */
+.media-card{content-visibility:auto;contain-intrinsic-size:auto 220px}
+#poolRows>*{content-visibility:auto;contain-intrinsic-size:auto 64px}
+
+/* Empty / skeleton / error consistency */
+.empty,.cms-empty,.ov3-empty,.comm-empty{padding:22px 16px;text-align:center;
+  color:var(--text2);font-size:.88rem}
+[aria-invalid="true"]{border-color:var(--danger)!important}
+.s9-field-error{color:var(--danger);font-size:.8rem;margin-top:4px}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important;
+    scroll-behavior:auto!important}
+}
+@media (max-width:380px){
+  .ov3-sumstrip{grid-template-columns:1fr 1fr}
+  .shell-search .gs-label{display:none}
+}
+
+/* Measured bug: status cell nowrap made Overdue pill overlap Payment. */
+.orders-table td:nth-child(3){white-space:normal}
+.orders-table .pill{margin:2px 4px 2px 0}
+.orders-table th{font-size:var(--s9-text-min)}
+tr.order-row:focus{outline:2px solid var(--accent);outline-offset:-2px}
+.s9-note{width:100%;box-sizing:border-box}
+.cm4-head .s9-note{flex:1 1 100%}
+@media (pointer:coarse),(max-width:900px){
+  button{box-sizing:border-box}
+  .ov3-health-item,.ov3-inbox-row{min-height:var(--s9-target)}
+}
+@media (pointer:coarse),(max-width:900px){
+  a.btn,.btn{box-sizing:border-box;min-height:var(--s9-target);
+    display:inline-flex;align-items:center;justify-content:center}
+  .s8-advanced-note>summary,.s8-preview>summary{
+    min-height:var(--s9-target);display:flex;align-items:center}
+  #s8SettingsPanel .btn,.s8-hub-card .btn,.s8-hub-advanced-actions .btn,
+  .save-row .btn,.pool-row .btn,.freebie-admin-actions .btn{
+    min-height:var(--s9-target)}
+}
+
+/* QA3 fix: list-toolbar children may shrink; View menu wraps its buttons */
+.list-toolbar>*{min-width:0}
+.list-toolbar .lt-search{min-width:0}
+.list-toolbar .pv-view-menu{flex:1 1 200px;min-width:0;max-width:100%;
+  box-sizing:border-box}
+.list-toolbar .pv-view-menu .pv-more-body{min-width:0}
+.list-toolbar .pv-view-menu .pv-more-body .btn{flex:1 1 auto;min-width:0}
