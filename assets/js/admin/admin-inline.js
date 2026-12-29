@@ -1729,14 +1729,14 @@ $("#freebieRows").addEventListener("click",async event=>{
  if(remove){
   const entry=remove.closest(".freebie-entry");
   const title=entry.querySelector("[data-freebie-title]")?.value.trim()||"this release";
-  if(!window.confirm('Remove "'+title+'" from the Freebies list? Saved files will be deleted after Save freebies. An uploaded but unsaved file will be deleted now.'))return;
+  if(!window.confirm('Remove "'+title+'" from the Freebies list? The record is removed when you Save all freebies. Uploaded files are kept in Storage.'))return;
   const uploadPath=entry.dataset.uploadPath;
   if(uploadPath){
    try{
     const cleanup=await fetch("/api/admin-upload",{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({path:uploadPath})});
     const result=await cleanup.json().catch(()=>({}));
-    if(!cleanup.ok||result.ok===false)showToast(result.message||"The unused upload could not be deleted from Storage.");
-   }catch{showToast("Could not reach Storage cleanup. The uploaded file may remain in Storage.");}
+    if(!cleanup.ok||result.ok===false)showToast(result.message||"The draft could not be removed. The uploaded file is kept in Storage.");
+   }catch{showToast("Could not reach the server. The draft was removed here; the uploaded file is kept in Storage.");}
   }
   entry.remove();
   syncFreebieChrome(false);
@@ -2193,9 +2193,7 @@ async function saveSetting(key,value){
  settings[key]=value;
  const message=result.warning
   ?"Changes saved. "+result.warning
-  :result.removedStorageFiles
-   ?"Changes saved. "+result.removedStorageFiles+" unused Storage file(s) deleted."
-   :"Changes saved successfully.";
+  :"Changes saved successfully.";
  $("#globalMessage").textContent=message;showToast(message);
  return result;
 }
