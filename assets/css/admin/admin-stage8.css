@@ -120,3 +120,19 @@ body.s8-dialog-open{overflow:hidden}
 @media (prefers-reduced-motion:reduce){
   .s8-dialog-root *{transition:none!important;animation:none!important}
 }
+
+/* ---- R-18 publish warning (persistent, GET-retry) + R-19 locked editor ---- */
+.cms-publish-warning{margin:0 0 16px;padding:14px 16px;border:1px solid var(--danger);
+  border-left:4px solid var(--danger);border-radius:12px;background:var(--surface);color:var(--text)}
+.cms-publish-warning[hidden]{display:none}
+.cms-publish-warning strong{color:var(--danger)}
+.cms-publish-warning p{margin:6px 0 0;color:var(--text2);font-size:.88rem;line-height:1.55;max-width:78ch}
+.cms-publish-warning .cms-publish-warning-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.cms-publish-warning .btn{min-height:42px}
+.cms-publish-warning[data-tone="verified"]{border-color:var(--warn);border-left-color:var(--warn)}
+.cms-publish-warning[data-tone="verified"] strong{color:var(--warn)}
+#cmsEditor.s8-editor-locked [data-cms-field][disabled]{opacity:.55;cursor:not-allowed}
+@media (max-width:640px){
+  .cms-publish-warning{padding:12px}
+  .cms-publish-warning .cms-publish-warning-actions .btn{flex:1 1 auto}
+}
