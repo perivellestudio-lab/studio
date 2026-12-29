@@ -1,0 +1,138 @@
+/* Gate 4 Stage 8 — Legal & Forms, Settings hub, export (Concept D).
+   Tokens from admin-tokens.css only; dark + light; no new palette.
+   Scoped to #cmsPanel legal mode additions (.s8-*) and #s8SettingsPanel. */
+
+.s8-overview{margin:0 0 16px;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.s8-overview[hidden]{display:none}
+.s8-overview-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.s8-overview-head strong{font-size:.95rem;color:var(--text)}
+.s8-overview-head span{color:var(--text2);font-size:.82rem}
+.s8-overview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.s8-card{padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--elev);min-width:0}
+.s8-card p{margin:6px 0 0;color:var(--text2);font-size:.85rem;line-height:1.55;overflow-wrap:anywhere}
+.s8-card p b{color:var(--text)}
+.s8-card-label{display:block;font-size:.72rem;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.s8-note{margin:10px 0 0;color:var(--text2);font-size:.82rem;line-height:1.55}
+.s8-note b{color:var(--text)}
+.s8-note-warn{color:var(--warn)}
+.s8-advanced-note{margin-top:10px}
+.s8-advanced-note summary{cursor:pointer;color:var(--accent);font-size:.82rem;font-weight:650;padding:6px 0;min-height:32px}
+.s8-advanced-note p{margin:4px 0 0;color:var(--text2);font-size:.82rem;line-height:1.55;max-width:72ch}
+
+.s8-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;
+  border:1px solid var(--border);font-size:.72rem;font-weight:700;color:var(--text2);white-space:nowrap}
+.s8-pill[data-tone="live"]{color:var(--ok);border-color:var(--ok)}
+.s8-pill[data-tone="draft"]{color:var(--warn);border-color:var(--warn)}
+.s8-pill[data-tone="historical"]{color:var(--text2)}
+.s8-publish-btn{box-shadow:inset 0 0 0 1px var(--accent)}
+.s8-archive-live{color:var(--danger)}
+
+.s8-context{padding:12px 14px;border:1px solid var(--border);border-left:3px solid var(--accent);
+  border-radius:12px;background:var(--accent-soft)}
+.s8-context-main{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.s8-context-main strong{color:var(--text);font-size:.92rem}
+.s8-context .s8-note{margin-top:6px}
+.s8-sticky-actions{position:sticky;bottom:0;z-index:15;background:var(--surface);
+  border-top:1px solid var(--border);padding:10px 2px}
+.s8-save-draft{min-height:44px}
+
+.s8-preview{border:1px solid var(--border);border-radius:12px;padding:4px 14px 12px;background:var(--surface)}
+.s8-preview summary{cursor:pointer;color:var(--accent);font-weight:700;font-size:.88rem;padding:10px 0;min-height:40px}
+.s8-preview-body{color:var(--text);font-size:.9rem;line-height:1.6;max-width:72ch}
+.s8-preview-body h4{margin:8px 0 4px;font-size:1rem}
+.s8-preview-body h5{margin:14px 0 4px;font-size:.92rem}
+.s8-preview-body p{margin:4px 0;color:var(--text2)}
+.s8-preview-body ul{margin:4px 0;padding-left:20px;color:var(--text2)}
+
+/* ---- form builder ---- */
+.s8-builder-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.s8-builder-tools .btn{min-height:40px}
+.s8-builder-count{color:var(--text2);font-size:.82rem;margin-left:auto}
+.s8-field-summary{flex:1 1 auto;min-width:0;color:var(--text2);font-size:.82rem;font-weight:600;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cms-form-builder-item-head{flex-wrap:wrap;gap:8px}
+.s8-collapse-toggle{min-height:36px;padding:4px 12px}
+.cms-form-builder-item.s8-collapsed .cms-form-builder-grid{display:none}
+.cms-form-builder-item-actions button{min-width:40px;min-height:40px}
+.s8-validation{margin-top:12px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.s8-validation.has-problems{border-color:var(--warn)}
+.s8-validation strong{color:var(--text);font-size:.88rem}
+.s8-validation .s8-ok{color:var(--ok)}
+.s8-validation ul{margin:8px 0 0;padding-left:18px;color:var(--text2);font-size:.85rem;line-height:1.55}
+.s8-form-preview{margin-top:12px;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--elev)}
+.s8-form-preview[hidden]{display:none}
+.s8-form-preview h4{margin:0 0 12px;color:var(--text);font-size:.95rem}
+.s8-preview-field{display:grid;gap:6px;margin-bottom:14px;max-width:560px}
+.s8-preview-field label{font-size:.86rem;font-weight:650;color:var(--text)}
+.s8-preview-field input,.s8-preview-field select,.s8-preview-field textarea{
+  min-height:44px;padding:9px 11px;border:1px solid var(--border);border-radius:10px;
+  background:var(--input);color:var(--text);font:500 .9rem Inter,system-ui,sans-serif;width:100%;box-sizing:border-box}
+.s8-preview-check{display:flex;gap:9px;align-items:center;min-height:44px}
+.s8-preview-check input{width:20px;height:20px;min-height:0;flex:0 0 auto}
+.s8-req{color:var(--pink);font-weight:800}
+.s8-optional{color:var(--text2);font-weight:500;font-size:.78rem}
+.s8-help{color:var(--text2);font-size:.8rem;line-height:1.45}
+.s8-preview-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.s8-preview-result{color:var(--text2);font-size:.84rem}
+.s8-raw-note{margin:6px 0}
+
+/* ---- dialog ---- */
+.s8-dialog-root{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:16px}
+.s8-dialog-scrim{position:absolute;inset:0;background:rgb(0 0 0/.55)}
+.s8-dialog{position:relative;width:min(560px,100%);max-height:min(86vh,720px);overflow:auto;
+  padding:20px;border:1px solid var(--border);border-radius:16px;background:var(--surface);
+  color:var(--text);box-shadow:var(--shadow)}
+.s8-dialog h3{margin:0 0 10px;font-size:1.05rem}
+.s8-dialog-body{color:var(--text2);font-size:.9rem;line-height:1.6}
+.s8-dialog-body p{margin:6px 0}
+.s8-dialog-body b{color:var(--text)}
+.s8-dialog-body ul{margin:8px 0;padding-left:18px}
+.s8-dialog-body li{margin:5px 0}
+.s8-dialog-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:18px}
+.s8-dialog-actions .btn{min-height:44px}
+.s8-btn-danger{background:var(--danger);color:var(--onaccent);border-color:var(--danger)}
+body.s8-dialog-open{overflow:hidden}
+
+/* ---- settings hub ---- */
+.s8-settings[hidden]{display:none}
+.s8-hub-group{margin:22px 0 10px;font-size:.95rem;color:var(--text)}
+.s8-hub-card{display:flex;flex-direction:column;gap:8px}
+.s8-hub-card p{flex:1}
+.s8-hub-card .btn{align-self:flex-start;min-height:42px}
+.s8-hub-advanced{margin-top:22px;padding:4px 14px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.s8-hub-advanced-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.s8-hub-advanced-actions .btn{min-height:40px}
+
+#cmsPanel button:focus-visible,#s8SettingsPanel button:focus-visible,.s8-dialog button:focus-visible,
+.s8-preview summary:focus-visible,.s8-advanced-note summary:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px}
+
+@media (max-width:640px){
+  .s8-overview{padding:12px}
+  .s8-overview-grid{grid-template-columns:1fr}
+  .s8-builder-count{margin-left:0;flex-basis:100%}
+  .s8-field-summary{white-space:normal}
+  .s8-dialog{padding:16px}
+  .s8-dialog-actions{justify-content:stretch}
+  .s8-dialog-actions .btn{flex:1 1 auto}
+  .s8-sticky-actions{bottom:64px}
+}
+@media (prefers-reduced-motion:reduce){
+  .s8-dialog-root *{transition:none!important;animation:none!important}
+}
+
+/* ---- R-18 publish warning (persistent, GET-retry) + R-19 locked editor ---- */
+.cms-publish-warning{margin:0 0 16px;padding:14px 16px;border:1px solid var(--danger);
+  border-left:4px solid var(--danger);border-radius:12px;background:var(--surface);color:var(--text)}
+.cms-publish-warning[hidden]{display:none}
+.cms-publish-warning strong{color:var(--danger)}
+.cms-publish-warning p{margin:6px 0 0;color:var(--text2);font-size:.88rem;line-height:1.55;max-width:78ch}
+.cms-publish-warning .cms-publish-warning-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.cms-publish-warning .btn{min-height:42px}
+.cms-publish-warning[data-tone="verified"]{border-color:var(--warn);border-left-color:var(--warn)}
+.cms-publish-warning[data-tone="verified"] strong{color:var(--warn)}
+#cmsEditor.s8-editor-locked [data-cms-field][disabled]{opacity:.55;cursor:not-allowed}
+@media (max-width:640px){
+  .cms-publish-warning{padding:12px}
+  .cms-publish-warning .cms-publish-warning-actions .btn{flex:1 1 auto}
+}

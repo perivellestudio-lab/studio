@@ -482,16 +482,47 @@
 
   async function api(resource, method = "GET", body = null, keys = {}) {
     const params = { resource, ...keys };
+    /* R-18: a received HTTP error is a definite rejection (the write was
+       not applied); a rejected fetch (network drop/timeout) means the
+       outcome is UNKNOWN — the server may have applied it. Callers that
+       sequence writes (publish) must tell the two apart and verify via
+       GET before any retry/recovery. `status`/`definite` carry that. */
     const response = await fetch("/api/admin-cms?" + encodeParams(params), {
       method,
       credentials: "same-origin",
       headers: body ? { "Content-Type": "application/json" } : {},
       ...(body ? { body: JSON.stringify(body) } : {})
     });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok || result.ok === false) throw new Error(result.message || "The CMS request failed.");
+    /* M-2 (round 2): the CMS API contract is JSON {ok:true, data:…} on
+       success and {ok:false, message} on rejection (same shape every
+       caller/mock already uses, incl. created.data). An HTTP 200 whose
+       body is not that JSON — proxy/CDN HTML error page, truncated body,
+       ok missing/not true — is NEVER success: for a write the outcome is
+       unknown (no `definite`, so publish verifies via GET instead of
+       assuming it applied), and for a GET it is a load failure, so a
+       Retry refresh can never "verify" state from a non-JSON body.
+       A received HTTP error, or an explicit {ok:false} body, stays a
+       definite rejection exactly as before. */
+    let result = null;
+    let parsed = true;
+    try { result = await response.json(); } catch { parsed = false; }
+    const isObject = parsed && result !== null && typeof result === "object" && !Array.isArray(result);
+    if (!response.ok || (isObject && result.ok === false)) {
+      const error = new Error((isObject && result.message) || "The CMS request failed.");
+      error.status = response.status;
+      error.definite = true;
+      throw error;
+    }
+    if (!isObject || result.ok !== true) {
+      const error = new Error("The CMS returned an unexpected response, so the result could not be confirmed.");
+      error.status = response.status;
+      error.malformed = true;
+      throw error;
+    }
     return result;
   }
+  const isSessionExpired = error => Boolean(error && error.status === 401);
+  const isDefiniteFailure = error => Boolean(error && error.definite);
 
   function setEditorError(message, retryRefresh = false) {
     const node = $("#cmsEditorError");
@@ -527,6 +558,156 @@
     const list = $("#cmsRecords");
     if (list) list.insertAdjacentHTML("afterbegin", staleBannerHtml());
   }
+
+  // R-18: publish uncertainty. When a publish sequence cannot prove who
+  // is live (recovery failed, verification GET failed, session expired
+  // mid-sequence), this warning stays in the panel across ordinary
+  // re-renders, publishing is blocked, and the only way out is a
+  // GET-only Retry refresh that verifies the actual state. No version is
+  // claimed live before that verification. Atomic publishing would need
+  // a backend transaction and is a separate project — not done here.
+  let publishUncertain = null; // { resource, recordKey, currentKey, scopeLabel, message, generation }
+  let publishWarning = null; // verified-but-needs-attention banner (dismissible)
+  let publishInFlight = false;
+  /* M-4 (round 2): every new uncertain state gets a fresh generation.
+     A Retry refresh may only clear/update the exact generation it
+     started for — a slow GET that began before a newer uncertain state
+     existed must never clear that newer block or claim verified state
+     from stale data. retryInFlight additionally makes Retry single-
+     flight (double-click = one GET), and the button renders disabled
+     while it runs. */
+  let publishUncertainGeneration = 0;
+  let retryInFlight = false;
+  function syncPublishFlags() {
+    window.__pvPublishUncertain = Boolean(publishUncertain);
+    window.__pvPublishInFlight = publishInFlight;
+  }
+  function renderPublishBanner() {
+    syncPublishFlags();
+    let banner = $("#cmsPublishWarning");
+    const state = publishUncertain
+      ? { tone: "uncertain", title: "Publish state uncertain — do not publish again yet.",
+          message: publishUncertain.message, retry: true, dismiss: false }
+      : publishWarning
+      ? { tone: "verified", title: publishWarning.title,
+          message: publishWarning.message, retry: false, dismiss: true }
+      : null;
+    if (!state) { banner?.remove(); return; }
+    if (!banner) {
+      banner = document.createElement("div");
+      banner.id = "cmsPublishWarning";
+      banner.className = "cms-publish-warning";
+      banner.setAttribute("role", "alert");
+      const notice = $("#cmsNotice");
+      if (notice) notice.after(banner);
+      else $("#cmsPanel")?.prepend(banner);
+    }
+    banner.dataset.tone = state.tone;
+    banner.innerHTML = "<strong>" + escapeHtml(state.title) + "</strong>"
+      + "<p>" + escapeHtml(state.message) + "</p>"
+      + '<div class="cms-publish-warning-actions">'
+      + (state.retry ? '<button class="btn" type="button" data-cms-publish-retry'
+        + (retryInFlight ? " disabled" : "") + ">Retry refresh (read-only)</button>" : "")
+      + (state.dismiss ? '<button class="btn alt" type="button" data-cms-publish-dismiss>Dismiss</button>' : "")
+      + "</div>";
+  }
+  function setPublishUncertain(info) {
+    publishUncertainGeneration += 1;
+    publishUncertain = { ...info, generation: publishUncertainGeneration };
+    publishWarning = null;
+    renderPublishBanner();
+  }
+  function setPublishWarning(title, message) {
+    publishWarning = { title, message };
+    renderPublishBanner();
+  }
+  function versionLabel(resource, record) {
+    if (!record) return "none";
+    if (resource === "tos_versions") return (record.title || "Terms of Service") + " v" + record.version_number;
+    const form = (state.data.commission_forms || []).find(row => row.form_id === record.form_id);
+    return (form?.name || "Commission form") + " v" + record.version_number;
+  }
+  function publishScope(resource, record) {
+    return resource === "tos_versions"
+      ? row => (row.service_id || null) === (record.service_id || null)
+      : row => row.form_id === record.form_id;
+  }
+  function publishScopeLabel(resource, record) {
+    if (resource !== "tos_versions") return "this commission form";
+    if (!record.service_id) return "global Terms";
+    const service = (state.data.services || []).find(row => row.service_id === record.service_id);
+    return "Terms for " + (service?.name || record.service_id);
+  }
+  function versionKey(resource, record) {
+    return resource === "tos_versions" ? { tos_version_id: record.tos_version_id }
+      : { form_version_id: record.form_version_id };
+  }
+  function versionKeyValue(resource, record) {
+    return resource === "tos_versions" ? record.tos_version_id : record.form_version_id;
+  }
+  // Fresh GET (afterWrite semantics: never a pre-write in-flight GET),
+  // then read the actual statuses from the reloaded data.
+  async function verifyPublishState(resource, record, current) {
+    const ok = await loadData({ quiet: true, keepList: true, afterWrite: true });
+    if (!ok) return { ok: false };
+    /* M-2: a load that lacks this resource's list proves nothing about
+       who is live — treat it as unverified, not as "no live version". */
+    if (!Array.isArray(state.data[resource])) return { ok: false };
+    const rows = state.data[resource];
+    const key = resource === "tos_versions" ? "tos_version_id" : "form_version_id";
+    const scope = publishScope(resource, record);
+    return {
+      ok: true,
+      draft: rows.find(row => String(row[key]) === String(record[key])) || null,
+      current: current ? rows.find(row => String(row[key]) === String(current[key])) || null : null,
+      live: rows.filter(row => row.status === "published" && scope(row))
+    };
+  }
+  // GET-only way out of the uncertain state. Clears the block only when
+  // the refresh succeeds and the live state is therefore known.
+  async function retryPublishRefresh() {
+    if (retryInFlight) return; // M-4: double-click/programmatic re-entry = one GET
+    if (cmsSaving || publishInFlight) { blockedWhileSaving(); return; }
+    if (!publishUncertain) return;
+    const info = publishUncertain;
+    const generation = info.generation;
+    const resource = info.resource;
+    const rowsBefore = state.data[resource] || [];
+    const key = resource === "tos_versions" ? "tos_version_id" : "form_version_id";
+    const record = rowsBefore.find(row => String(row[key]) === String(info.recordKey))
+      || { [key]: info.recordKey, service_id: info.serviceId ?? null, form_id: info.formId };
+    const current = info.currentKey
+      ? rowsBefore.find(row => String(row[key]) === String(info.currentKey)) || null : null;
+    retryInFlight = true;
+    renderPublishBanner(); // Retry button disabled while the GET runs
+    try {
+      const verified = await verifyPublishState(resource, record, current);
+      /* M-4: if a newer uncertain state replaced the one this GET was
+         started for, this result is stale for that block — leave the
+         newer banner/block exactly as it is, claim nothing. */
+      if (!publishUncertain || publishUncertain.generation !== generation) return;
+      if (!verified.ok) {
+        const base = info.message.split(" Retry refresh still could not load")[0];
+        publishUncertain = { ...info, message: base
+          + " Retry refresh still could not load the latest data"
+          + (lastLoadError ? " (" + lastLoadError + ")" : "")
+          + " — sign in again if your session expired, then retry. Publishing stays blocked." };
+        setNotice("Still could not verify which version is live. Publishing stays blocked — Retry refresh only.", "error");
+        return;
+      }
+      publishUncertain = null;
+      const liveText = verified.live.length
+        ? verified.live.map(row => versionLabel(resource, row)).join(", ") + " is live now (verified)."
+        : "No version is live for " + info.scopeLabel + " right now (verified). "
+          + "Publish the intended draft from the list when you are ready — nothing was published automatically.";
+      setPublishWarning("Publish state verified.", liveText);
+      setNotice("Records are up to date. " + liveText, "success");
+    } finally {
+      retryInFlight = false;
+      renderPublishBanner(); // re-enable Retry / render verified banner
+    }
+  }
+  window.__pvRetryPublishRefresh = retryPublishRefresh;
 
   function returnEditorToHost() {
     const editor = $("#cmsEditor");
@@ -586,7 +767,17 @@
     loadPromise = (async () => {
       try {
         const result = await api("all");
-        state.data = result.data || {};
+        /* M-2: GET all must carry a data object with resource lists.
+           Missing/empty/wrong-shaped data is a load failure (caught
+           below, previous state.data kept) — never an empty-but-"fresh"
+           dataset that publish verification could read as "no version
+           is live (verified)". */
+        const data = result.data;
+        if (!data || typeof data !== "object" || Array.isArray(data)
+          || !definitions.some(def => Array.isArray(data[def.id]))) {
+          throw new Error("The latest CMS data could not be verified (unexpected response).");
+        }
+        state.data = data;
         state.loaded = true;
         // F-1: a GET that started before a write must not clear the stale
         // flag or claim the list is up to date; the queued post-write GET
@@ -692,7 +883,13 @@
     const subtitle = def.subtitle(record) || def.keys.map(key => record[key]).join(" · ");
     const status = def.status(record);
     const badge = status === "Published" ? "Live" : status;
-    const lockedSection = state.resource === "tos_sections" && String(status).toLowerCase() === "published";
+    // R-19: sections of a published OR archived Terms version are locked
+    // (edit + archive disabled); an already-archived version cannot be
+    // archived again. Archived versions stay openable for restore only.
+    const lockedSection = state.resource === "tos_sections"
+      && ["published", "archived"].includes(String(status).toLowerCase());
+    const archivedVersion = ["tos_versions", "commission_form_versions"].includes(state.resource)
+      && record.status === "archived";
     const keyLabel = def.keys.map(key => record[key]).join(" / ");
     return `<div class="cms-record-wrap" data-cms-record-index="${index}">
       <article class="cms-record">
@@ -705,7 +902,7 @@
         ${(["tos_versions","commission_form_versions"].includes(state.resource) && record.status === "draft") ? '<button class="btn" type="button" data-cms-publish="' + index + '">Publish</button>' : ""}
         ${(["tos_versions","commission_forms"].includes(state.resource)) ? '<button class="btn alt" type="button" data-cms-next-version="' + index + '">New version</button>' : ""}
         <button class="btn alt" type="button" data-cms-edit="${index}" ${(["tos_versions","commission_form_versions"].includes(state.resource) && record.status === "published") || lockedSection ? "disabled" : ""}>Edit</button>
-        <button class="btn alt" type="button" data-cms-archive="${index}" ${lockedSection ? "disabled" : ""}>${state.resource === "work_producers" ? "Remove link" : "Archive"}</button>
+        <button class="btn alt" type="button" data-cms-archive="${index}" ${lockedSection || archivedVersion ? "disabled" : ""}>${state.resource === "work_producers" ? "Remove link" : "Archive"}</button>
       </div>
       </article>
     </div>`;
@@ -1824,7 +2021,7 @@
       ? "Draft: edit the sections below, then use Publish on this version in the list. Publishing locks this version."
       : version.status === "published"
         ? "Published versions are locked. Use “New version” in the list to create an editable draft copy."
-        : "Archived versions are not shown publicly. Create a new draft version to make changes.";
+        : "Archived versions are historical and locked — sections cannot be edited, archived or moved. Restore the version to a draft (Status “Draft” + save + confirm) or create a new draft version to make changes.";
     const rows = sections.map(row => `<div class="cms-related-row">
         <strong>${escapeHtml(row.heading || row.section_key)}</strong>
         <small>${escapeHtml(row.section_key)}</small>
@@ -1853,12 +2050,12 @@
     const rows = versions.map(row => `<div class="cms-related-row">
         <strong>Version ${escapeHtml(row.version_number)}</strong>
         <span class="cms-status" data-status="${escapeHtml(row.status)}">${escapeHtml(row.status === "published" ? "Live" : row.status)}</span>
-        <button class="btn alt" type="button" data-legal-edit-form-version="${escapeHtml(row.form_version_id)}" ${row.status === "published" ? "disabled" : ""}>Edit version</button>
+        <button class="btn alt" type="button" data-legal-edit-form-version="${escapeHtml(row.form_version_id)}" ${row.status === "published" ? "disabled" : ""} ${row.status === "archived" ? 'title="Historical version — content is locked. Open it only to restore it to an editable draft."' : ""}>Edit version</button>
       </div>`).join("");
     return `<section class="cms-related-section" aria-label="Form versions">
       <div class="cms-related-head"><h4>Versions</h4><span>${versions.length} for this form</span>
       <button class="btn alt" type="button" data-legal-create-draft-version>＋ Create draft version</button></div>
-      <p class="cms-legal-guidance">Create a draft version, build its fields, then publish it from the Form versions list. Published versions are locked.</p>
+      <p class="cms-legal-guidance">Create a draft version, build its fields, then publish it from the Form versions list. Published versions are locked; archived versions are historical and can only be restored to a draft.</p>
       ${rows || '<p class="cms-related-empty">No version yet — the public site uses its built-in static commission form until you publish one.</p>'}
     </section>`;
   }
@@ -2361,6 +2558,64 @@
     return payload;
   }
 
+  // R-19 save-time locking (defense in depth behind the Stage 8 dialogs;
+  // still admin-UI enforcement only — server-side legal locking is a
+  // known separate issue). Returns a blocking message or null.
+  function legalSaveBlock(resource, editing, payload) {
+    const versions = ["tos_versions", "commission_form_versions"];
+    if (resource === "tos_sections") {
+      const parentOf = id => (state.data.tos_versions || [])
+        .find(row => String(row.tos_version_id) === String(id));
+      if (editing) {
+        const original = parentOf(editing.tos_version_id);
+        if (!original || original.status !== "draft") {
+          return "This section belongs to a published or archived Terms version and is locked — "
+            + "it cannot be edited or moved here. Nothing was written.";
+        }
+      }
+      const target = parentOf(payload.tos_version_id);
+      if (!target || target.status !== "draft") {
+        return "Sections can only be saved inside a draft Terms version. Nothing was written.";
+      }
+      return null;
+    }
+    if (!versions.includes(resource)) return null;
+    if (editing && editing.status === "published") {
+      return "Published versions are locked and cannot be re-saved here. "
+        + "Create a new draft version to make changes. Nothing was written.";
+    }
+    if (editing && editing.status === "archived") {
+      if (payload.status !== "draft") {
+        return "Historical versions are locked. The only save allowed is restoring to draft "
+          + "(Status “Draft”, confirmed, with no other change). Nothing was written.";
+      }
+      const sameValue = (key, a, b) => {
+        if (key === "schema") return JSON.stringify(a || {}) === JSON.stringify(b || {});
+        if (key === "effective_at" || key === "published_at") {
+          return String(a || "").slice(0, 10) === String(b || "").slice(0, 10);
+        }
+        const norm = v => v === null || v === undefined ? "" : String(v).trim();
+        return norm(a) === norm(b);
+      };
+      const changed = Object.keys(payload)
+        .filter(key => key !== "status" && !sameValue(key, payload[key], editing[key]));
+      if (changed.length) {
+        return "Restore first, edit after: restoring a historical version to draft cannot carry "
+          + "other changes (" + changed.join(", ") + ") in the same save. Nothing was written.";
+      }
+      return null;
+    }
+    if (!editing && payload.status && payload.status !== "draft") {
+      return payload.status === "published"
+        ? "New versions start as drafts. Save the draft, then use Publish in the list. Nothing was written."
+        : "New versions start as drafts and cannot be created as archived history. Nothing was written.";
+    }
+    if (editing && editing.status === "draft" && payload.status === "published") {
+      return "Use the Publish action in the list to go live — saving cannot publish directly. Nothing was written.";
+    }
+    return null;
+  }
+
   async function saveEditor() {
     if (cmsSaving) return; // double submit
     captureRelatedDrafts();
@@ -2377,6 +2632,8 @@
     let payload;
     try { payload = serializeEditor(); }
     catch (error) { setNotice(error.message, "error"); setEditorError(error.message); return; }
+    const legalBlock = legalSaveBlock(resource, editing, payload);
+    if (legalBlock) { setNotice(legalBlock, "error"); setEditorError(legalBlock); return; }
     for (const field of def.fields.filter(item => item.required)) {
       const node = $(`[data-cms-field="${field.key}"]`, $("#cmsEditorFields"));
       if (!node || !String(node.value || "").trim()) {
@@ -2430,6 +2687,25 @@
     const resource = state.resource;
     const record = activeRecords()[index];
     if (!record) return;
+    // R-19/R-18 archive locking, re-checked here behind the dialogs.
+    if (resource === "tos_sections") {
+      const parent = (state.data.tos_versions || [])
+        .find(row => String(row.tos_version_id) === String(record.tos_version_id));
+      if (!parent || parent.status !== "draft") {
+        setNotice("Sections of a published or archived Terms version are locked and cannot be archived here. Nothing was written.", "error");
+        return;
+      }
+    }
+    if (["tos_versions", "commission_form_versions"].includes(resource) && record.status === "archived") {
+      setNotice("This version is already archived history and stays as it is. Nothing was written.", "error");
+      return;
+    }
+    if (["tos_versions", "commission_form_versions"].includes(resource)
+      && record.status === "published" && publishUncertain) {
+      setNotice("Publish state is uncertain — verify with Retry refresh in the warning banner before archiving a live version.", "error");
+      renderPublishBanner();
+      return;
+    }
     captureRelatedDrafts();
     const parentKey = resource === "works" ? record.work_id
       : resource === "services" ? record.service_id : null;
@@ -2440,7 +2716,14 @@
       return;
     }
     const action = resource === "work_producers" ? "remove this producer credit" : "archive this " + def.noun;
-    if (!window.confirm("Are you sure you want to " + action + "?")) return;
+    /* L-4: archiving a live legal version already went through the
+       Stage 8 impact dialog for this exact record — that explicit
+       confirmation replaces this generic native one (never both).
+       Every other archive path keeps the native confirm. */
+    const stage8Confirmed = ["tos_versions", "commission_form_versions"].includes(resource)
+      && record.status === "published"
+      && window.__pvArchiveConfirmed === resource + ":" + String(record[def.keys[0]]);
+    if (!stage8Confirmed && !window.confirm("Are you sure you want to " + action + "?")) return;
     const keys = Object.fromEntries(def.keys.map(key => [key, record[key]]));
     setCmsSaving(true);
     try {
@@ -2513,12 +2796,25 @@
     finally { setCmsSaving(false); }
   }
 
+  // R-18 publish sequence: archive current live, then publish the saved
+  // draft — two separate writes, so every failure is verified with a
+  // fresh GET before anything else is attempted. No blind recovery, no
+  // blind retry: recovery (re-publishing the previous live version) runs
+  // once, only when GET proves no version is live and the draft did not
+  // publish. When the live state cannot be proven, a persistent warning
+  // banner blocks further publishing until a GET-only Retry refresh
+  // verifies it. Unsaved editor values are never touched here.
   async function publishVersion(index) {
-    if (cmsSaving) return;
+    if (cmsSaving || publishInFlight) return; // double submit
     const record = activeRecords()[index];
     if (!record || record.status !== "draft") return;
     const resource = state.resource;
     const versions = state.data[resource] || [];
+    if (publishUncertain) {
+      setNotice("Publish state is uncertain — verify with Retry refresh in the warning banner before publishing again.", "error");
+      renderPublishBanner();
+      return;
+    }
     if (resource === "tos_versions") {
       if (record.effective_at && Date.parse(record.effective_at) > Date.now()) {
         setNotice("This Terms version has a future effective date. Publish it when that date arrives.", "error");
@@ -2551,27 +2847,202 @@
         setNotice("The form must include fields connected to: name, contact, license, and character.", "error"); return;
       }
     }
-    const scope = resource === "tos_versions" ? row => row.service_id === record.service_id : row => row.form_id === record.form_id;
-    const current = versions.find(row => row.status === "published" && scope(row));
+    const scope = publishScope(resource, record);
+    const current = versions.find(row => row.status === "published" && scope(row)) || null;
+    const label = versionLabel(resource, record);
+    const currentLabel = current ? versionLabel(resource, current) : "";
+    const scopeLabel = publishScopeLabel(resource, record);
+    const uncertainInfo = message => ({
+      resource, recordKey: versionKeyValue(resource, record),
+      currentKey: current ? versionKeyValue(resource, current) : null,
+      serviceId: record.service_id ?? null, formId: record.form_id, scopeLabel, message
+    });
+    const liveText = verified => verified.live.length
+      ? verified.live.map(row => versionLabel(resource, row)).join(", ") + " is live now (verified)."
+      : "No version is live for " + scopeLabel + " right now (verified).";
+
+    // Recovery runs at most once, and only on GET proof that nothing is
+    // live and the draft did not publish. Its own failure is surfaced in
+    // the persistent banner — never swallowed.
+    async function recoverPreviousLive(reason) {
+      try {
+        await api(resource, "PATCH", { status: "published" }, versionKey(resource, current));
+      } catch (recoveryError) {
+        const message = reason + " Restoring the previous live version (" + currentLabel
+          + ") also failed: " + recoveryError.message
+          + " Which version is live cannot be confirmed from here — do not publish again until "
+          + "Retry refresh verifies the state. Your draft and any unsaved editor changes are untouched.";
+        setPublishUncertain(uncertainInfo(message));
+        setNotice("Publish needs attention — see the warning banner above the list.", "error");
+        return;
+      }
+      const verified = await verifyPublishState(resource, record, current);
+      if (!verified.ok) {
+        const message = reason + " The previous live version (" + currentLabel
+          + ") was asked to go live again, but the latest data could not be loaded"
+          + (lastLoadError ? " (" + lastLoadError + ")" : "")
+          + ", so who is live is unconfirmed. Retry refresh (read-only) before publishing again.";
+        setPublishUncertain(uncertainInfo(message));
+        setNotice("Publish needs attention — see the warning banner above the list.", "error");
+        renderStaleBanner();
+        return;
+      }
+      if (verified.current && verified.current.status === "published") {
+        const message = reason + " The previous live version was restored: " + liveText(verified)
+          + " The draft was not published; fix the cause, then publish it again from the list.";
+        setPublishWarning("Publish failed — previous version restored.", message);
+        setNotice("Publish needs attention — see the warning banner above the list.", "error");
+        return;
+      }
+      const message = reason + " Recovery did not restore the previous version. " + liveText(verified)
+        + " Publish the intended draft from the list when you are ready — nothing was published automatically.";
+      setPublishWarning("Publish failed — check what is live.", message);
+      setNotice("Publish needs attention — see the warning banner above the list.", "error");
+    }
+
+    // Shared ending for a failed publish step (archive already applied,
+    // or no previous live version): verify first, then decide.
+    async function handlePublishStepFailure(error, archivedCurrent) {
+      if (isSessionExpired(error)) {
+        const message = "Session expired (401) while publishing " + label + ". No retry was attempted. "
+          + (archivedCurrent
+            ? "The previous live version (" + currentLabel + ") had already been archived, and the new "
+              + "version was rejected, so who is live must be verified. "
+            : "The publish request was rejected, so who is live must be verified. ")
+          + "Sign in again, then use Retry refresh (read-only). Your draft and any unsaved editor "
+          + "changes are untouched.";
+        setPublishUncertain(uncertainInfo(message));
+        setNotice("Publish needs attention — see the warning banner above the list.", "error");
+        return;
+      }
+      const verified = await verifyPublishState(resource, record, current);
+      if (!verified.ok) {
+        const message = "Publishing " + label + " failed (" + error.message + ") and the latest data "
+          + "could not be loaded" + (lastLoadError ? " (" + lastLoadError + ")" : "")
+          + ", so which version is live cannot be confirmed. No blind retry or recovery was attempted. "
+          + "Use Retry refresh (read-only); publishing stays blocked until the state is verified.";
+        setPublishUncertain(uncertainInfo(message));
+        setNotice("Publish needs attention — see the warning banner above the list.", "error");
+        renderStaleBanner();
+        return;
+      }
+      if (verified.draft && verified.draft.status === "published") {
+        // The request actually applied (e.g. connection dropped after).
+        publishWarning = null;
+        renderPublishBanner();
+        setNotice(label + " is published — verified after the connection problem. "
+          + (current ? "Previous published version archived." : ""), "success");
+        return;
+      }
+      if (verified.live.length) {
+        const message = "Publishing " + label + " did not take effect (" + error.message + "). "
+          + liveText(verified) + " Nothing was changed by recovery because a version is live.";
+        setPublishWarning("Publish did not take effect.", message);
+        setNotice("Publish needs attention — see the warning banner above the list.", "error");
+        return;
+      }
+      if (current && verified.current && verified.current.status === "archived"
+        && verified.draft && verified.draft.status === "draft") {
+        await recoverPreviousLive("Publishing " + label + " failed (" + error.message + ").");
+        return;
+      }
+      const message = "Publishing " + label + " failed (" + error.message + "). " + liveText(verified)
+        + " The draft is still a draft; publish it again from the list when ready.";
+      setPublishWarning("Publish failed.", message);
+      setNotice("Publish needs attention — see the warning banner above the list.", "error");
+    }
+
+    publishInFlight = true;
+    syncPublishFlags(); // L-3: Stage 8 must not reopen the publish dialog mid-sequence
     setCmsSaving(true);
     try {
+      let archivedCurrent = false;
       if (current) {
-        const key = resource === "tos_versions" ? { tos_version_id: current.tos_version_id } : { form_version_id: current.form_version_id };
-        await api(resource, "PATCH", { status: "archived" }, key);
+        try {
+          await api(resource, "PATCH", { status: "archived" }, versionKey(resource, current));
+          archivedCurrent = true;
+        } catch (error) {
+          // Archive step failed: publish is NOT attempted and there is no
+          // blind recovery — verify who is actually live first.
+          if (isSessionExpired(error)) {
+            const message = "Session expired (401) before publishing " + label + ". The publish was "
+              + "not attempted and no retry was made. Sign in again, then use Retry refresh "
+              + "(read-only) to verify who is live. Your draft and any unsaved editor changes are untouched.";
+            setPublishUncertain(uncertainInfo(message));
+            setNotice("Publish needs attention — see the warning banner above the list.", "error");
+            return;
+          }
+          const verified = await verifyPublishState(resource, record, current);
+          if (!verified.ok) {
+            const message = "Archiving the current live version (" + currentLabel + ") "
+              + (isDefiniteFailure(error) ? "failed" : "may or may not have been applied — the connection dropped")
+              + " (" + error.message + "), publishing was not attempted, and the latest data could "
+              + "not be loaded" + (lastLoadError ? " (" + lastLoadError + ")" : "")
+              + ". Which version is live cannot be confirmed. Use Retry refresh (read-only); "
+              + "publishing stays blocked until the state is verified.";
+            setPublishUncertain(uncertainInfo(message));
+            setNotice("Publish needs attention — see the warning banner above the list.", "error");
+            renderStaleBanner();
+            return;
+          }
+          if (verified.current && verified.current.status === "published") {
+            const message = "Archiving the current live version failed (" + error.message
+              + "), so publishing was not attempted. " + liveText(verified)
+              + " The draft is unchanged; try publishing again when the cause is fixed.";
+            setPublishWarning("Publish stopped before it started.", message);
+            setNotice("Publish needs attention — see the warning banner above the list.", "error");
+            return;
+          }
+          if (!verified.live.length && verified.draft && verified.draft.status === "draft") {
+            const message = "Archiving the current live version (" + currentLabel + ") was applied, "
+              + "but publishing " + label + " was not attempted because the archive request reported "
+              + "an error (" + error.message + "). " + liveText(verified)
+              + " Publish the draft from the list when you are ready — nothing was published automatically.";
+            setPublishWarning("No version is live — publish was not attempted.", message);
+            setNotice("Publish needs attention — see the warning banner above the list.", "error");
+            return;
+          }
+          const message = "Archiving the current live version reported an error (" + error.message
+            + ") and publishing was not attempted. " + liveText(verified);
+          setPublishWarning("Publish stopped — check what is live.", message);
+          setNotice("Publish needs attention — see the warning banner above the list.", "error");
+          return;
+        }
       }
-      const key = resource === "tos_versions" ? { tos_version_id: record.tos_version_id } : { form_version_id: record.form_version_id };
-      await api(resource, "PATCH", { status: "published", published_at: new Date().toISOString(), ...(resource === "tos_versions" && !record.effective_at ? { effective_at: new Date().toISOString() } : {}) }, key);
-      const refreshed = await loadData({ quiet: true, keepList: true, afterWrite: true });
-      if (refreshed) setNotice("Version published successfully. Previous published version archived.", "success");
-      else { setNotice("Version published, but the latest data could not be loaded" + (lastLoadError ? " (" + lastLoadError + ")" : "") + ". This list may be stale — use Retry refresh, do not publish again.", "error"); renderStaleBanner(); }
-    } catch (error) {
-      if (current) {
-        const key = resource === "tos_versions" ? { tos_version_id: current.tos_version_id } : { form_version_id: current.form_version_id };
-        await api(resource, "PATCH", { status: "published" }, key).catch(() => {});
+      try {
+        await api(resource, "PATCH", { status: "published", published_at: new Date().toISOString(), ...(resource === "tos_versions" && !record.effective_at ? { effective_at: new Date().toISOString() } : {}) }, versionKey(resource, record));
+      } catch (error) {
+        await handlePublishStepFailure(error, archivedCurrent);
+        return;
       }
-      setNotice(error.message, "error");
+      const verified = await verifyPublishState(resource, record, current);
+      if (!verified.ok) {
+        const message = label + " was sent to publish, but the latest data could not be loaded"
+          + (lastLoadError ? " (" + lastLoadError + ")" : "")
+          + ", so the result is unconfirmed. Do not publish again — use Retry refresh (read-only) "
+          + "to verify who is live.";
+        setPublishUncertain(uncertainInfo(message));
+        setNotice("Publish needs attention — see the warning banner above the list.", "error");
+        renderStaleBanner();
+        return;
+      }
+      if (verified.draft && verified.draft.status === "published") {
+        publishWarning = null;
+        renderPublishBanner();
+        setNotice("Version published successfully. " + (current ? "Previous published version archived. " : "")
+          + liveText(verified), "success");
+        return;
+      }
+      const message = "The publish request for " + label + " reported success, but verification does "
+        + "not show it live. " + liveText(verified)
+        + " Check the list before publishing again — nothing else was attempted automatically.";
+      setPublishWarning("Publish result needs checking.", message);
+      setNotice("Publish needs attention — see the warning banner above the list.", "error");
     } finally {
+      publishInFlight = false;
+      syncPublishFlags();
       setCmsSaving(false);
+      renderPublishBanner();
     }
   }
 
@@ -2721,10 +3192,28 @@
       }
       if (edit) { if (!blockedWhileSaving() && confirmLeaveIfDirty()) openEditor(activeRecords()[Number(edit.dataset.cmsEdit)]); }
       if (archive) { if (!blockedWhileSaving() && confirmLeaveIfDirty()) archiveRecord(Number(archive.dataset.cmsArchive)); }
-      if (publish) { if (!blockedWhileSaving() && confirmLeaveIfDirty()) publishVersion(Number(publish.dataset.cmsPublish)); }
+      if (publish) {
+        // R-18: Stage 8's publish dialog already explained that publish
+        // uses the saved draft and unsaved edits stay in the editor, so
+        // the generic leave-guard must not ask again or discard them.
+        const keepUnsaved = Boolean(window.__pvPublishKeepUnsaved);
+        window.__pvPublishKeepUnsaved = false;
+        if (!blockedWhileSaving() && (keepUnsaved || confirmLeaveIfDirty())) {
+          publishVersion(Number(publish.dataset.cmsPublish));
+        }
+      }
       if (nextVersion) { if (!blockedWhileSaving() && confirmLeaveIfDirty()) createNextVersion(Number(nextVersion.dataset.cmsNextVersion)); }
     });
     $("#cmsAddRecord").addEventListener("click", () => { if (!blockedWhileSaving() && confirmLeaveIfDirty()) openEditor(); });
+    // R-18 publish warning banner: Retry refresh is GET-only; Dismiss
+    // only exists on the verified (non-blocking) warning.
+    $("#cmsPanel")?.addEventListener("click", event => {
+      if (event.target.closest("[data-cms-publish-retry]")) { retryPublishRefresh(); return; }
+      if (event.target.closest("[data-cms-publish-dismiss]")) {
+        publishWarning = null;
+        renderPublishBanner();
+      }
+    });
     $("#cmsEditor").addEventListener("click", event => {
       const create = event.target.closest("[data-cms-relation-create]");
       if (!create) {

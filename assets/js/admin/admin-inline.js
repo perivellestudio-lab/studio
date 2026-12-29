@@ -1424,13 +1424,51 @@ document.addEventListener("keydown",e=>{
  const n=e.key==="Home"?0:e.key==="End"?items.length-1:Math.min(items.length-1,Math.max(0,i+step));
  items[n].focus();
 });
-$("#exportCsv").addEventListener("click",()=>{
- const rows=filteredOrders();
+/* R-17: one shared CSV privacy confirmation (admin-stage8.js) owns every
+   export path. This file only exposes the current filtered-set info and
+   the unchanged download itself (same columns, same formula protection,
+   same filtering). The button never downloads directly: without the
+   confirmation hook it fails closed instead of exporting silently. */
+/* M-3 (round 2): the confirmation dialog and the download must cover the
+   exact same rows. __pvCsvExportInfo snapshots (deep-copies) the filtered
+   rows at dialog-open time and returns a one-use token; the download
+   consumes that snapshot instead of recomputing filteredOrders(), so a
+   filter/search/order change while the dialog is open can never make the
+   file differ from the count/filter that was confirmed. A token that is
+   unknown/already used fails closed (returns false, no download). */
+const pvCsvSnapshots=new Map();let pvCsvSnapshotSeq=0;
+window.__pvCsvExportInfo=function(){
+ const f=commFilterValues(),parts=[];
+ if(overviewFilter)parts.push("Overview filter: "+overviewFilter.label);
+ else if(commBucket!=="all")parts.push("Queue: "+((COMM_QUEUES.find(q=>q[0]===commBucket)||[])[1]||commBucket));
+ if(f.status)parts.push("Status: "+f.status);
+ if(f.payment)parts.push("Payment: "+f.payment);
+ if(f.deadline)parts.push("Deadline: "+({overdue:"Overdue",soon:"Due within 7 days",none:"No valid deadline"}[f.deadline]||f.deadline));
+ const search=$("#searchOrders")?$("#searchOrders").value.trim():"";
+ if(search)parts.push('Search: "'+search+'"');
+ const snapshotRows=JSON.parse(JSON.stringify(filteredOrders()));
+ const snapshot="csv-"+(++pvCsvSnapshotSeq);
+ pvCsvSnapshots.set(snapshot,snapshotRows);
+ while(pvCsvSnapshots.size>4)pvCsvSnapshots.delete(pvCsvSnapshots.keys().next().value);
+ return{count:snapshotRows.length,loadedCount:orders.length,snapshot,
+  filterText:parts.join(" · "),capped:orders.length>=200};
+};
+window.__pvDownloadCommissionsCsv=function(snapshot){
+ let rows;
+ if(snapshot!==undefined){
+  if(!pvCsvSnapshots.has(snapshot))return false;
+  rows=pvCsvSnapshots.get(snapshot);pvCsvSnapshots.delete(snapshot);
+ }else rows=filteredOrders();
  const cols=["request_id","name","contact","service","license","status","payment_status","quoted_price","created_at","deadline","budget","preview_url","delivery_url","status_note","quotation_note","admin_note","cms_answers","terms_version"];
  const cell=v=>{let t=String(v??"");if(/^\s*[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
  const csv=[cols.join(","),...rows.map(o=>[o.request_id,o.brief?.name,o.brief?.contact,o.brief?.type,o.brief?.license,o.status,payStatus(o),o.quoted_price,o.created_at,o.brief?.deadline,o.brief?.budget,o.preview_url,o.delivery_url,o.status_note,o.quotation_note,o.admin_note,JSON.stringify(o.answers||{}),o.submission_snapshot?.terms?("v"+o.submission_snapshot.terms.version_number+" "+o.submission_snapshot.terms.title):""].map(cell).join(","))].join("\r\n");
  const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download="perivelle-commissions.csv";a.click();URL.revokeObjectURL(url);
+ return true;
+};
+$("#exportCsv").addEventListener("click",()=>{
+ if(window.__pvRequestCsvExport)window.__pvRequestCsvExport();
+ else showToast("CSV export confirmation is unavailable — reload the admin and try again. Nothing was downloaded.","error");
 });
 $("#refresh").addEventListener("click",refreshAdminData);
 $("#expandAllOrders").addEventListener("click",()=>{
@@ -2308,11 +2346,18 @@ function renderCmd(){
  const active=$("#cmdResults").querySelector('[data-cmd-item="'+cmdActive+'"]');if(active)active.scrollIntoView({block:"nearest"});
 }
 function openCmd(){/* M-1: the palette (z-index 120) sits below the drawer scrim (130) and
-   confirm modal (150/160) — never open it blind behind either. */
+   confirm modal (150/160) — never open it blind behind either.
+   M-3 (round 2): same for a Stage 8 modal dialog (CSV/publish/restore,
+   z-index 200) — Ctrl+K behind it could change filters/navigation under
+   a confirmation the user is reading. */
+ if(document.body.classList.contains("s8-dialog-open")||document.querySelector(".s8-dialog-root"))return;
  if(drawerState.id)return;const cr=$("#commConfirmRoot");if(cr&&!cr.hidden)return;
  if($("#dashboard").classList.contains("hidden"))return;cmdReturnFocus=document.activeElement;$("#cmdOverlay").hidden=false;$("#cmdInput").value="";cmdActive=0;renderCmd();$("#cmdInput").focus()}
 function closeCmd(){$("#cmdOverlay").hidden=true;if(cmdReturnFocus&&cmdReturnFocus.focus)cmdReturnFocus.focus()}
-function runCmd(i){const it=cmdItems[i];if(!it)return;closeCmd();it.go()}
+function runCmd(i){const it=cmdItems[i];if(!it)return;
+ /* M-3 defense in depth: never execute a palette command under a Stage 8 dialog. */
+ if(document.body.classList.contains("s8-dialog-open")||document.querySelector(".s8-dialog-root")){closeCmd();return}
+ closeCmd();it.go()}
 $("#cmdOpen").addEventListener("click",openCmd);
 $("#cmdInput").addEventListener("input",()=>{cmdActive=0;renderCmd()});
 $("#cmdResults").addEventListener("click",e=>{const b=e.target.closest("[data-cmd-item]");if(b)runCmd(Number(b.dataset.cmdItem))});
