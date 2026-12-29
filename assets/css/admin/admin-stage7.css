@@ -4,6 +4,9 @@
 
 /* ---- shared ---- */
 #commissionStatusPanel .btn:disabled,#identityPanel .btn:disabled,#linksPanel .btn:disabled{opacity:.55;cursor:not-allowed}
+/* Toasts are read-only; never let one swallow a Save click on the
+   sticky save bars underneath it (found in failed-save regression). */
+#toastStack{pointer-events:none}
 .s7-error{flex-basis:100%;color:var(--danger);font-size:.85rem;font-weight:700}
 .s7-error[hidden]{display:none}
 .s7-field-error{margin:4px 0 0;color:var(--danger);font-size:.8rem;font-weight:650;line-height:1.45}
@@ -40,9 +43,17 @@
 .s7-batch-row{display:grid;grid-template-columns:1.3fr 1fr;gap:8px}
 .s7-batch-row select,.s7-slots-num{min-height:44px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;
   background:var(--input);color:var(--text);font:500 .9rem Inter,system-ui,sans-serif;width:100%;min-width:0}
+.s7-batch-cancel{justify-self:start;min-height:36px;padding:6px 12px}
+.s7-batch-cancel[hidden]{display:none}
 .s7-custom-text summary{cursor:pointer;font-size:.78rem;font-weight:650;color:var(--accent);padding:6px 0;min-height:32px}
 .s7-custom-text input{width:100%;min-height:44px}
 .s7-stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:stretch}
+/* FAIL 2: the slots error is appended inside the stepper grid; without
+   this it lands in the 44px minus-button column as a 44x501px vertical
+   strip. Full-width row under the stepper, readable at every width. */
+.s7-stepper>.s7-field-error{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+.s7-status-legacy{grid-column:1/-1;border-style:dashed}
+.s7-status-legacy .s7-ico{color:var(--warn)}
 .s7-step-btn{min-height:44px;border:1px solid var(--border);border-radius:10px;background:var(--surface);
   color:var(--text);font:700 1.1rem Inter,system-ui,sans-serif;cursor:pointer}
 .s7-step-btn:hover:not(:disabled){border-color:var(--accent)}
@@ -151,3 +162,26 @@
   #identityPanel #identitySaveBar{bottom:84px}
 }
 @media(max-width:420px){.s7-status-btn{padding:9px 10px}.s7-status-btn small{font-size:.7rem}.s7-batch-row{grid-template-columns:1fr 1fr}}
+/* Round 3 (qa-r2 FAIL): on phones the fixed dirty bar (bottom:78px above
+   the bottom nav, 121px tall wrapped) sat on top of the sticky save
+   rows (bottom:84px) — at 390/360 it covered the lower half + label of
+   Save on all three panels, and still covered its centre after
+   "Go to save". Fix in this file only: compact the dirty bar to one
+   row (text left, Go to save right, height capped at 72px; longer
+   multi-source text scrolls inside its span instead of growing the
+   bar) and lift the Stage 7 sticky save rows to sit above it
+   (78 nav offset + 72 bar + 10 gap). Save stays whole and tappable in
+   the stuck position, at scroll bottom, and after Go to save.
+   Final review: the dirty bar has five sources, so the Freebies and
+   Bottom player sticky save bars (bottom:84px in admin-stage6.css,
+   loaded before this file) get the same lift — same bug, same fix.
+   Desktop/tablet (>640px) untouched. */
+@media(max-width:640px){
+  .pv-dirty-bar{flex-wrap:nowrap;gap:8px;padding:8px 10px;font-size:.82rem;line-height:1.35}
+  .pv-dirty-bar>span{flex:1 1 auto;min-width:0;max-height:54px;overflow-y:auto}
+  .pv-dirty-bar .btn{flex:0 0 auto;min-height:44px;padding:8px 12px}
+  .s7-sticky{bottom:calc(160px + env(safe-area-inset-bottom))}
+  #commissionStatusPanel .save-row.s7-sticky,#linksPanel .save-row.s7-sticky{bottom:calc(160px + env(safe-area-inset-bottom))}
+  #identityPanel #identitySaveBar{bottom:calc(160px + env(safe-area-inset-bottom))}
+  #freebiesPanel .sticky-save-bar,#audioPanel .sticky-save-bar{bottom:calc(160px + env(safe-area-inset-bottom))}
+}
