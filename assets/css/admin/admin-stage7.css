@@ -1,0 +1,187 @@
+/* Gate 4 Stage 7 — Availability, Site Identity, Studio Links (Concept D).
+   Tokens from admin-tokens.css only; dark + light; no new palette.
+   Scoped to #commissionStatusPanel, #identityPanel, #linksPanel. */
+
+/* ---- shared ---- */
+#commissionStatusPanel .btn:disabled,#identityPanel .btn:disabled,#linksPanel .btn:disabled{opacity:.55;cursor:not-allowed}
+/* Toasts are read-only; never let one swallow a Save click on the
+   sticky save bars underneath it (found in failed-save regression). */
+#toastStack{pointer-events:none}
+.s7-error{flex-basis:100%;color:var(--danger);font-size:.85rem;font-weight:700}
+.s7-error[hidden]{display:none}
+.s7-field-error{margin:4px 0 0;color:var(--danger);font-size:.8rem;font-weight:650;line-height:1.45}
+.s7-field-error[hidden]{display:none}
+.s7-field-warn{margin:4px 0 0;color:var(--warn);font-size:.8rem;line-height:1.45}
+.s7-field-warn[hidden]{display:none}
+#commissionStatusPanel [aria-invalid="true"],#identityPanel [aria-invalid="true"],#linksPanel [aria-invalid="true"]{outline:2px solid var(--danger);outline-offset:1px}
+.s7-sticky{position:sticky;bottom:12px;z-index:20;padding:12px 14px;border:1px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:var(--shadow);align-items:center}
+.s7-sticky .site-dirty{margin-right:auto;color:var(--text2);font-size:.82rem}
+.s7-sticky .site-dirty.is-dirty{color:var(--pink);font-weight:700}
+.s7-note{margin:6px 0 0;color:var(--text2);font-size:.8rem;line-height:1.5}
+.s7-note b{color:var(--text)}
+.s7-focusable:focus-visible,#commissionStatusPanel button:focus-visible,#identityPanel button:focus-visible,
+#linksPanel button:focus-visible,#linksPanel a.s7-open:focus-visible,#identityPanel summary:focus-visible,
+#commissionStatusPanel summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---- Availability ---- */
+.s7-avail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+.s7-avail-grid>div{min-width:0;display:grid;gap:6px}
+.s7-avail-grid label,.s7-avail-legend{font-size:.82rem;font-weight:700;color:var(--text)}
+.s7-status-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.s7-status-btn{display:flex;gap:9px;align-items:flex-start;text-align:left;min-height:52px;padding:10px 12px;
+  border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);
+  font:600 .88rem/1.3 Inter,system-ui,sans-serif;cursor:pointer}
+.s7-status-btn:hover{border-color:var(--accent)}
+.s7-status-btn[aria-checked="true"]{background:var(--accent-soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.s7-status-btn .s7-ico{flex:0 0 auto;width:20px;height:20px;display:grid;place-items:center;margin-top:1px}
+.s7-status-btn .s7-ico svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.s7-status-btn[data-s7-status="Open"] .s7-ico{color:var(--ok)}
+.s7-status-btn[data-s7-status="Limited slots"] .s7-ico{color:var(--warn)}
+.s7-status-btn[data-s7-status="Waitlist"] .s7-ico{color:var(--info)}
+.s7-status-btn[data-s7-status="Closed"] .s7-ico{color:var(--danger)}
+.s7-status-btn small{display:block;color:var(--text2);font-size:.74rem;font-weight:500;margin-top:2px}
+.s7-batch-row{display:grid;grid-template-columns:1.3fr 1fr;gap:8px}
+.s7-batch-row select,.s7-slots-num{min-height:44px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;
+  background:var(--input);color:var(--text);font:500 .9rem Inter,system-ui,sans-serif;width:100%;min-width:0}
+.s7-batch-cancel{justify-self:start;min-height:36px;padding:6px 12px}
+.s7-batch-cancel[hidden]{display:none}
+.s7-custom-text summary{cursor:pointer;font-size:.78rem;font-weight:650;color:var(--accent);padding:6px 0;min-height:32px}
+.s7-custom-text input{width:100%;min-height:44px}
+.s7-stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:stretch}
+/* FAIL 2: the slots error is appended inside the stepper grid; without
+   this it lands in the 44px minus-button column as a 44x501px vertical
+   strip. Full-width row under the stepper, readable at every width. */
+.s7-stepper>.s7-field-error{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+.s7-status-legacy{grid-column:1/-1;border-style:dashed}
+.s7-status-legacy .s7-ico{color:var(--warn)}
+.s7-step-btn{min-height:44px;border:1px solid var(--border);border-radius:10px;background:var(--surface);
+  color:var(--text);font:700 1.1rem Inter,system-ui,sans-serif;cursor:pointer}
+.s7-step-btn:hover:not(:disabled){border-color:var(--accent)}
+.s7-step-btn:disabled{opacity:.45;cursor:not-allowed}
+.s7-slots-num{text-align:center;font-weight:700}
+.s7-legacy{margin:2px 0 0;padding:8px 10px;border:1px dashed var(--border);border-radius:10px;
+  color:var(--text2);font-size:.8rem;line-height:1.5;overflow-wrap:anywhere}
+.s7-legacy b{color:var(--text)}
+.s7-preview-state{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;
+  border:1px solid var(--border);font-size:.74rem;font-weight:750;color:var(--text2)}
+.s7-preview-state.is-saved{color:var(--ok);border-color:var(--ok)}
+.s7-preview-state.is-unsaved{color:var(--warn);border-color:var(--warn)}
+.s7-saved-line{margin:8px 0 0;color:var(--text2);font-size:.82rem;line-height:1.5}
+.s7-saved-line b{color:var(--text)}
+#commissionStatusPanel .status-preview-wrap{margin-top:16px}
+#commissionStatusPanel .status-preview-cap{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.s7-pv-ico{display:inline-grid;place-items:center;width:18px;height:18px;vertical-align:-3px;margin-right:2px}
+.s7-pv-ico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#statusPreview[data-status="open"] .s7-pv-ico{color:var(--ok)}
+#statusPreview[data-status="limited slots"] .s7-pv-ico{color:var(--warn)}
+#statusPreview[data-status="waitlist"] .s7-pv-ico{color:var(--info)}
+#statusPreview[data-status="closed"] .s7-pv-ico{color:var(--danger)}
+
+/* ---- Site Identity ---- */
+#identityPanel .idn-group{background:var(--surface);border-color:var(--border);border-radius:14px}
+#identityPanel .idn-group>summary:hover{background:var(--hover)}
+#identityPanel .idn-group-desc{color:var(--text2)}
+#identityPanel .idn-count{color:var(--accent);background:var(--accent-soft);border-color:var(--border)}
+#identityPanel .idn-count.is-default{color:var(--text2);background:transparent}
+#identityPanel .idn-chev{color:var(--text2)}
+#identityPanel .idn-card{background:var(--surface);border-color:var(--border);border-radius:12px;position:relative}
+#identityPanel .idn-card.s7-changed{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+#identityPanel .idn-where{color:var(--text2)}
+#identityPanel .idn-default{color:var(--ph)}
+#identityPanel .idn-default b{color:var(--text2)}
+#identityPanel .idn-chip{background:var(--surface);color:var(--text2);border-color:var(--border)}
+#identityPanel .idn-chip:hover{color:var(--text);border-color:var(--accent)}
+#identityPanel .idn-note b{color:var(--text)}
+#identityPanel .idn-slot-preview{border-color:var(--border);
+  background:repeating-conic-gradient(var(--hover) 0% 25%,var(--surface) 0% 50%) 0 0/18px 18px}
+#identityPanel .idn-badge{background:var(--accent-soft);color:var(--accent);border-color:var(--border)}
+#identityPanel .idn-badge.is-default{background:var(--surface);color:var(--text2)}
+#identityPanel .idn-upload{background:var(--accent);color:var(--onaccent)}
+#identityPanel .idn-url summary{color:var(--accent)}
+#identityPanel .pv-idn-badge{color:var(--text2)}
+#identityPanel .idn-slot .pv-idn-badge{display:none} /* slot badge already says Custom/Default */
+#identityPanel #identitySaveBar{background:var(--surface);border-color:var(--border);box-shadow:var(--shadow);border-radius:14px}
+#identityPanel #identityDirty{color:var(--text2)}
+#identityPanel #identityDirty.is-dirty{color:var(--pink)}
+.s7-brand-preview{grid-column:1/-1;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--accent-soft)}
+.s7-brand-preview .s7-bp-name{font:800 1.05rem/1.25 Sora,Inter,sans-serif;letter-spacing:.04em;color:var(--text);overflow-wrap:anywhere}
+.s7-brand-preview .s7-bp-slogan{font-size:.72rem;font-weight:700;letter-spacing:.14em;color:var(--text2);margin-top:2px;overflow-wrap:anywhere}
+.s7-brand-preview .s7-bp-foot{font-size:.82rem;color:var(--text2);margin-top:8px;line-height:1.5;overflow-wrap:anywhere}
+.s7-brand-preview .s7-bp-cap{font-size:.7rem;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.s7-slot-status{margin:8px 0 0;font-size:.8rem;line-height:1.5;color:var(--text2)}
+.s7-slot-status:empty{display:none}
+.s7-slot-status[data-s7-state="uploading"]{color:var(--accent);font-weight:700}
+.s7-slot-status[data-s7-state="uploading"]::before{content:"";display:inline-block;width:11px;height:11px;margin-right:7px;
+  border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;vertical-align:-1px;animation:s7-spin .8s linear infinite}
+.s7-slot-status[data-s7-state="uploaded"]{color:var(--warn);font-weight:700}
+.s7-slot-status[data-s7-state="saved"]{color:var(--ok);font-weight:700}
+.s7-slot-status[data-s7-state="error"]{color:var(--danger);font-weight:700}
+@keyframes s7-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.s7-slot-status[data-s7-state="uploading"]::before{animation:none}}
+.s7-retry{margin-left:8px;padding:4px 12px;min-height:36px}
+.s7-most-note{margin:0 0 12px;padding:12px 14px;border:1px dashed var(--border);border-radius:12px;
+  color:var(--text2);font-size:.85rem;line-height:1.55;background:var(--surface)}
+.s7-most-note b{color:var(--text)}
+.s7-most-note .btn{margin-left:10px;min-height:36px;padding:4px 12px}
+.s7-most-count{flex:0 0 auto;border:1px solid var(--accent);color:var(--accent);background:transparent;
+  border-radius:999px;padding:2px 9px;font:700 .72rem Inter,system-ui,sans-serif;cursor:pointer;min-height:28px}
+.s7-most-count:hover{background:var(--accent-soft)}
+
+/* ---- Studio Links ---- */
+#linksPanel .settings-grid>div,#linksPanel .pv-stored .settings-grid>div{min-width:0}
+.s7-link-head{display:flex;align-items:center;gap:8px;min-width:0}
+.s7-link-ico{flex:0 0 auto;width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--border);
+  border-radius:9px;background:var(--accent-soft);color:var(--accent);font:800 .78rem Sora,Inter,sans-serif}
+.s7-link-ico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.s7-link-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.s7-link-actions .btn,.s7-link-actions a.s7-open{min-height:40px;padding:8px 14px;border-radius:10px;
+  font:650 .82rem Inter,system-ui,sans-serif;display:inline-flex;align-items:center;text-decoration:none}
+.s7-link-actions a.s7-open{border:1px solid var(--border);background:var(--surface);color:var(--text)}
+.s7-link-actions a.s7-open:hover{border-color:var(--accent)}
+.s7-link-actions a.s7-open.is-disabled{opacity:.45;pointer-events:none}
+#linksPanel .custom-link-row{grid-template-columns:30px minmax(140px,.8fr) minmax(220px,1.6fr) auto;align-items:end}
+#linksPanel .custom-link-row .s7-field-error,#linksPanel .custom-link-row .s7-field-warn{grid-column:1/-1}
+.s7-custom-ico{align-self:center}
+#linksPanel .custom-link-controls{align-items:center;flex-wrap:wrap}
+#linksPanel .custom-link-controls .btn{min-width:42px}
+#linksPanel .custom-link-controls .s7-copy,#linksPanel .custom-link-controls a.s7-open{width:auto;padding:0 12px}
+#linksPanel .custom-link-controls a.s7-open{height:42px;border:1px solid var(--border);border-radius:11px;
+  background:var(--surface);color:var(--text);font:650 .82rem Inter,system-ui,sans-serif;
+  display:inline-flex;align-items:center;text-decoration:none}
+#linksPanel .custom-link-controls a.s7-open.is-disabled{opacity:.45;pointer-events:none}
+
+/* ---- responsive ---- */
+@media(max-width:1100px){.s7-avail-grid{grid-template-columns:1fr 1fr}.s7-avail-status-cell{grid-column:1/-1}}
+@media(max-width:760px){
+  .s7-avail-grid{grid-template-columns:1fr}
+  .s7-status-group{grid-template-columns:1fr 1fr}
+  #linksPanel .custom-link-row{grid-template-columns:30px minmax(0,1fr)}
+  #linksPanel .custom-link-row>label:nth-child(3),#linksPanel .custom-link-row .custom-link-controls{grid-column:1/-1}
+  .s7-sticky{bottom:84px}
+  #commissionStatusPanel .save-row.s7-sticky,#linksPanel .save-row.s7-sticky{bottom:84px}
+  #identityPanel #identitySaveBar{bottom:84px}
+}
+@media(max-width:420px){.s7-status-btn{padding:9px 10px}.s7-status-btn small{font-size:.7rem}.s7-batch-row{grid-template-columns:1fr 1fr}}
+/* Round 3 (qa-r2 FAIL): on phones the fixed dirty bar (bottom:78px above
+   the bottom nav, 121px tall wrapped) sat on top of the sticky save
+   rows (bottom:84px) — at 390/360 it covered the lower half + label of
+   Save on all three panels, and still covered its centre after
+   "Go to save". Fix in this file only: compact the dirty bar to one
+   row (text left, Go to save right, height capped at 72px; longer
+   multi-source text scrolls inside its span instead of growing the
+   bar) and lift the Stage 7 sticky save rows to sit above it
+   (78 nav offset + 72 bar + 10 gap). Save stays whole and tappable in
+   the stuck position, at scroll bottom, and after Go to save.
+   Final review: the dirty bar has five sources, so the Freebies and
+   Bottom player sticky save bars (bottom:84px in admin-stage6.css,
+   loaded before this file) get the same lift — same bug, same fix.
+   Desktop/tablet (>640px) untouched. */
+@media(max-width:640px){
+  .pv-dirty-bar{flex-wrap:nowrap;gap:8px;padding:8px 10px;font-size:.82rem;line-height:1.35}
+  .pv-dirty-bar>span{flex:1 1 auto;min-width:0;max-height:54px;overflow-y:auto}
+  .pv-dirty-bar .btn{flex:0 0 auto;min-height:44px;padding:8px 12px}
+  .s7-sticky{bottom:calc(160px + env(safe-area-inset-bottom))}
+  #commissionStatusPanel .save-row.s7-sticky,#linksPanel .save-row.s7-sticky{bottom:calc(160px + env(safe-area-inset-bottom))}
+  #identityPanel #identitySaveBar{bottom:calc(160px + env(safe-area-inset-bottom))}
+  #freebiesPanel .sticky-save-bar,#audioPanel .sticky-save-bar{bottom:calc(160px + env(safe-area-inset-bottom))}
+}
