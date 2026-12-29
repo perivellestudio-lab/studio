@@ -16,33 +16,6 @@ const STATUS_NOTES={
   "Preparing final delivery":"Preparing final delivery"
 };
 const KEYS=["service_prices","studio_links","portfolio_videos","portfolio_categories","featured_portfolio","studio_producers","freebies","commission_status","audio_player","site_identity"];
-function storageObjectPath(rawUrl,projectUrl){
-  if(!rawUrl)return "";
-  try{
-    const parsed=new URL(String(rawUrl));
-    const project=new URL(projectUrl);
-    if(parsed.protocol!=="https:"||parsed.origin!==project.origin)return "";
-    const prefix="/storage/v1/object/public/freebies/";
-    if(!parsed.pathname.startsWith(prefix))return "";
-    const encodedPath=parsed.pathname.slice(prefix.length);
-    if(!encodedPath||encodedPath.split("/").some(part=>!part||part==="."||part===".."))return "";
-    return encodedPath.split("/").map(part=>decodeURIComponent(part)).join("/");
-  }catch{return ""}
-}
-function audioPlayerObjectPath(rawUrl,projectUrl){
-  if(!rawUrl)return "";
-  try{const parsed=new URL(String(rawUrl)),project=new URL(projectUrl),prefix="/storage/v1/object/public/audio-player/";if(parsed.protocol!=="https:"||parsed.origin!==project.origin||!parsed.pathname.startsWith(prefix))return "";const encoded=parsed.pathname.slice(prefix.length);if(!encoded||encoded.split("/").some(part=>!part||part==="."||part===".."))return "";return encoded.split("/").map(part=>decodeURIComponent(part)).join("/")}catch{return ""}
-}
-function studioAssetObjectPath(rawUrl,projectUrl){
-  if(!rawUrl)return "";
-  try{const parsed=new URL(String(rawUrl)),project=new URL(projectUrl),prefix="/storage/v1/object/public/studio-assets/";if(parsed.protocol!=="https:"||parsed.origin!==project.origin||!parsed.pathname.startsWith(prefix))return "";const encoded=parsed.pathname.slice(prefix.length);if(!encoded||encoded.split("/").some(part=>!part||part==="."||part===".."))return "";return encoded.split("/").map(part=>decodeURIComponent(part)).join("/")}catch{return ""}
-}
-function collectStudioAssetPaths(value,projectUrl,paths=new Set()){
-  if(typeof value==="string"){const path=studioAssetObjectPath(value,projectUrl);if(path)paths.add(path)}
-  else if(Array.isArray(value))value.forEach(item=>collectStudioAssetPaths(item,projectUrl,paths));
-  else if(value&&typeof value==="object")Object.values(value).forEach(item=>collectStudioAssetPaths(item,projectUrl,paths));
-  return paths;
-}
 async function db(path,options={}) {
   const {url,key}=supabaseConfig();
   return fetch(url+"/rest/v1/"+path,{...options,headers:supabaseHeaders(key,{"Content-Type":"application/json",...(options.headers||{})})});
@@ -250,79 +223,15 @@ if(body.key==="site_identity"){
           if(audioSettings.enabled!==undefined&&typeof audioSettings.enabled!=="boolean")return res.status(400).json({ok:false,message:"Player visibility must be enabled or disabled."});
         }
         if(!value||typeof value!=="object")return res.status(400).json({ok:false,message:"Setting value must be an object or array."});
-        let removedStorageFiles=0;
-        let storageCleanupWarning="";
-        let removedPaths=new Set();
-        let removedAssetPaths=new Set();
-        let removedAudioPaths=new Set();
-        if(body.key==="freebies" && Array.isArray(value)){
-          const currentResponse=await db("studio_settings?setting_key=eq.freebies&select=setting_value");
-          if(!currentResponse.ok)throw new Error("Could not read the current Freebies list.");
-          const currentRows=await currentResponse.json();
-          const previous=Array.isArray(currentRows[0]?.setting_value)?currentRows[0].setting_value:[];
-          const nextPaths=new Set();
-          for(const item of value) for(const field of ["download_url","preview_url","cover_url"]){
-            const path=storageObjectPath(item?.[field],url);
-            if(path)nextPaths.add(path);
-          }
-          for(const item of previous) for(const field of ["download_url","preview_url","cover_url"]){
-            const path=storageObjectPath(item?.[field],url);
-            if(path&&!nextPaths.has(path))removedPaths.add(path);
-          }
-        }
-        if(body.key==="audio_player"){
-          const currentResponse=await db("studio_settings?setting_key=eq.audio_player&select=setting_value");
-          if(!currentResponse.ok)throw new Error("Could not read the current audio player tracks.");
-          const currentRows=await currentResponse.json(),previous=Array.isArray(currentRows[0]?.setting_value?.tracks)?currentRows[0].setting_value.tracks:[];
-          const nextTracks=Array.isArray(value?.tracks)?value.tracks:[];
-          const nextPaths=new Set(nextTracks.map(track=>audioPlayerObjectPath(track?.src,url)).filter(Boolean));
-          for(const track of previous){const path=audioPlayerObjectPath(track?.src,url);if(path&&!nextPaths.has(path))removedAudioPaths.add(path)}
-        }
-        if(["studio_producers","featured_portfolio","site_identity"].includes(body.key)){
-          const currentResponse=await db("studio_settings?select=setting_key,setting_value");
-          if(!currentResponse.ok)throw new Error("Could not inspect existing studio image references.");
-          const currentRows=await currentResponse.json();
-          const previous=currentRows.find(row=>row.setting_key===body.key)?.setting_value;
-          const oldPaths=collectStudioAssetPaths(previous,url);
-          const nextSettings=currentRows.map(row=>row.setting_key===body.key?{...row,setting_value:value}:row);
-          if(!currentRows.some(row=>row.setting_key===body.key))nextSettings.push({setting_key:body.key,setting_value:value});
-          const retained=collectStudioAssetPaths(nextSettings,url);
-          for(const path of oldPaths)if(!retained.has(path))removedAssetPaths.add(path);
-        }
+        // Conservative retention (owner decision 2026-12-29): saving a
+        // setting only updates the record. Old files are never physically
+        // deleted from Storage automatically, so no reference scan is run
+        // here. removedStorageFiles/warning stay in the response shape
+        // (always 0 / "") for frontend compatibility.
         const payload={setting_key:body.key,setting_value:value};
         const response=await db("studio_settings?on_conflict=setting_key",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=representation"},body:JSON.stringify(payload)});
         if(!response.ok)throw new Error("Setting save failed");
-        if(removedPaths.size){
-          try {
-            const deleteResponse=await fetch(url+"/storage/v1/object/freebies",{
-              method:"DELETE",
-              headers:supabaseHeaders(key,{"Content-Type":"application/json"}),
-              body:JSON.stringify({prefixes:[...removedPaths]})
-            });
-            if(deleteResponse.ok){
-              const deletedItems=await deleteResponse.json().catch(()=>null);
-              removedStorageFiles=Array.isArray(deletedItems)?deletedItems.length:0;
-              if(removedStorageFiles<removedPaths.size)storageCleanupWarning="The Freebies list was saved. Storage accepted the cleanup request, but deletion of every old file could not be confirmed.";
-            } else storageCleanupWarning="The Freebies list was saved, but some old files could not be deleted from Storage.";
-          } catch {
-            storageCleanupWarning="The Freebies list was saved, but Storage cleanup could not connect. Please check for unused files in the freebies bucket.";
-          }
-        }
-        if(removedAssetPaths.size){
-          try{
-            const deleted=await fetch(url+"/storage/v1/object/studio-assets",{method:"DELETE",headers:supabaseHeaders(key,{"Content-Type":"application/json"}),body:JSON.stringify({prefixes:[...removedAssetPaths]})});
-            if(deleted.ok){const items=await deleted.json().catch(()=>null);removedStorageFiles+=Array.isArray(items)?items.length:0;if(!Array.isArray(items)||items.length<removedAssetPaths.size)storageCleanupWarning="Settings saved. Some old image files may remain in studio-assets Storage."}
-            else storageCleanupWarning="Settings saved, but some old images could not be deleted from studio-assets Storage.";
-          }catch{storageCleanupWarning="Settings saved, but image cleanup could not connect to Storage."}
-        }
-        if(removedAudioPaths.size){
-          try{
-            const deleted=await fetch(url+"/storage/v1/object/audio-player",{method:"DELETE",headers:supabaseHeaders(key,{"Content-Type":"application/json"}),body:JSON.stringify({prefixes:[...removedAudioPaths]})});
-            if(deleted.ok){const items=await deleted.json().catch(()=>null);removedStorageFiles+=Array.isArray(items)?items.length:0;if(!Array.isArray(items)||items.length<removedAudioPaths.size)storageCleanupWarning="Audio player settings saved. Some old audio files may remain in Storage."}
-            else storageCleanupWarning="Audio player settings saved, but some old audio files could not be deleted from Storage.";
-          }catch{storageCleanupWarning="Audio player settings saved, but Storage cleanup could not connect."}
-        }
-        return res.status(200).json({ok:true,removedStorageFiles,warning:storageCleanupWarning});
+        return res.status(200).json({ok:true,removedStorageFiles:0,warning:""});
       }
       return res.status(400).json({ok:false,message:"Unknown update type."});
     } catch { return res.status(502).json({ok:false,message:"Could not save changes. Check the database schema and try again."}); }
