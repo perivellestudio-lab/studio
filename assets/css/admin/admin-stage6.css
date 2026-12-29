@@ -102,3 +102,6 @@
   .freebie-entry-head .entry-meta,.audio-track-head .entry-meta{grid-template-columns:minmax(0,1fr)}
   .freebie-entry-head .entry-meta .pv-row-summary,.audio-track-head .entry-meta .pv-row-summary{grid-column:1}
 }
+
+/* R-12: first invalid freebie field after a failed save */
+.freebie-entry [aria-invalid="true"]{outline:2px solid var(--danger,#e5484d);outline-offset:1px}
