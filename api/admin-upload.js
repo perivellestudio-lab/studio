@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { isAdmin, supabaseConfig, supabaseHeaders, hasTrustedOrigin } from "./_admin.js";
+import { fetchAllAssetRefs } from "./_asset-refs.js";
 
 const BUCKET = "freebies";
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
@@ -85,22 +86,10 @@ export default async function handler(req, res) {
       return send(res, 400, { ok: false, message: "Invalid staged Freebies file path." });
     }
     try {
-      const settingsResponse = await fetch(url + "/rest/v1/studio_settings?setting_key=eq.freebies&select=setting_value", {
-        headers: supabaseHeaders(key)
-      });
-      if (!settingsResponse.ok) return send(res, 502, { ok: false, message: "Could not verify whether this file is already in use." });
-      const rows = await settingsResponse.json();
-      const releases = Array.isArray(rows[0]?.setting_value) ? rows[0].setting_value : [];
-      const isUsed = releases.some(item => ["download_url","preview_url","cover_url"].some(field => {
-        try {
-          const parsed = new URL(String(item?.[field] || ""));
-          const project = new URL(url);
-          const prefix = "/storage/v1/object/public/freebies/";
-          return parsed.origin === project.origin && parsed.pathname.startsWith(prefix) &&
-            parsed.pathname.slice(prefix.length).split("/").map(decodeURIComponent).join("/") === path;
-        } catch { return false; }
-      }));
-      if (isUsed) return send(res, 409, { ok: false, message: "This file is already used by a saved Freebies release." });
+      let refs;
+      try { refs = await fetchAllAssetRefs(url, key); }
+      catch { return send(res, 502, { ok: false, message: "Could not verify whether this file is already in use. It was kept." }); }
+      if (refs.has(BUCKET + "\n" + path)) return send(res, 409, { ok: false, message: "This file is already used by a saved record." });
       const deleted = await fetch(url + "/storage/v1/object/" + BUCKET + "/" + encodePath(path), {
         method: "DELETE",
         headers: supabaseHeaders(key)

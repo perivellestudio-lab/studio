@@ -1,4 +1,5 @@
 import { isAdmin, supabaseConfig, supabaseHeaders, hasTrustedOrigin } from "./_admin.js";
+import { canonicalAssetRef, collectAssetRefs, fetchAllAssetRefs, filterUnreferenced } from "./_asset-refs.js";
 
 const STATUSES=["Awaiting Review","Quotation Sent","Awaiting Payment","In Production","Revision","Completed","On Hold","Cancelled","Waiting for client response","Demo ready — Awaiting feedback","Preparing final delivery"];
 const PAYMENT_STATUSES=["Unpaid","Partially paid","Paid","Refunded"];
@@ -252,75 +253,40 @@ if(body.key==="site_identity"){
         if(!value||typeof value!=="object")return res.status(400).json({ok:false,message:"Setting value must be an object or array."});
         let removedStorageFiles=0;
         let storageCleanupWarning="";
-        let removedPaths=new Set();
-        let removedAssetPaths=new Set();
-        let removedAudioPaths=new Set();
-        if(body.key==="freebies" && Array.isArray(value)){
-          const currentResponse=await db("studio_settings?setting_key=eq.freebies&select=setting_value");
-          if(!currentResponse.ok)throw new Error("Could not read the current Freebies list.");
+        // Shared-asset protection: candidates = refs dropped by this
+        // setting change, any bucket. Physical deletion only after a
+        // complete cross-module reference re-check post-save.
+        let candidates=[];
+        {
+          const currentResponse=await db("studio_settings?setting_key=eq."+encodeURIComponent(body.key)+"&select=setting_value");
+          if(!currentResponse.ok)throw new Error("Could not read the current setting.");
           const currentRows=await currentResponse.json();
-          const previous=Array.isArray(currentRows[0]?.setting_value)?currentRows[0].setting_value:[];
-          const nextPaths=new Set();
-          for(const item of value) for(const field of ["download_url","preview_url","cover_url"]){
-            const path=storageObjectPath(item?.[field],url);
-            if(path)nextPaths.add(path);
-          }
-          for(const item of previous) for(const field of ["download_url","preview_url","cover_url"]){
-            const path=storageObjectPath(item?.[field],url);
-            if(path&&!nextPaths.has(path))removedPaths.add(path);
-          }
-        }
-        if(body.key==="audio_player"){
-          const currentResponse=await db("studio_settings?setting_key=eq.audio_player&select=setting_value");
-          if(!currentResponse.ok)throw new Error("Could not read the current audio player tracks.");
-          const currentRows=await currentResponse.json(),previous=Array.isArray(currentRows[0]?.setting_value?.tracks)?currentRows[0].setting_value.tracks:[];
-          const nextTracks=Array.isArray(value?.tracks)?value.tracks:[];
-          const nextPaths=new Set(nextTracks.map(track=>audioPlayerObjectPath(track?.src,url)).filter(Boolean));
-          for(const track of previous){const path=audioPlayerObjectPath(track?.src,url);if(path&&!nextPaths.has(path))removedAudioPaths.add(path)}
-        }
-        if(["studio_producers","featured_portfolio","site_identity"].includes(body.key)){
-          const currentResponse=await db("studio_settings?select=setting_key,setting_value");
-          if(!currentResponse.ok)throw new Error("Could not inspect existing studio image references.");
-          const currentRows=await currentResponse.json();
-          const previous=currentRows.find(row=>row.setting_key===body.key)?.setting_value;
-          const oldPaths=collectStudioAssetPaths(previous,url);
-          const nextSettings=currentRows.map(row=>row.setting_key===body.key?{...row,setting_value:value}:row);
-          if(!currentRows.some(row=>row.setting_key===body.key))nextSettings.push({setting_key:body.key,setting_value:value});
-          const retained=collectStudioAssetPaths(nextSettings,url);
-          for(const path of oldPaths)if(!retained.has(path))removedAssetPaths.add(path);
+          const previous=currentRows[0]?.setting_value;
+          const oldRefs=collectAssetRefs(previous,url);
+          const newRefs=collectAssetRefs(value,url);
+          candidates=[...oldRefs].filter(k=>!newRefs.has(k)).map(k=>{const i=k.indexOf("\n");return{bucket:k.slice(0,i),path:k.slice(i+1),key:k}});
         }
         const payload={setting_key:body.key,setting_value:value};
         const response=await db("studio_settings?on_conflict=setting_key",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=representation"},body:JSON.stringify(payload)});
         if(!response.ok)throw new Error("Setting save failed");
-        if(removedPaths.size){
-          try {
-            const deleteResponse=await fetch(url+"/storage/v1/object/freebies",{
-              method:"DELETE",
-              headers:supabaseHeaders(key,{"Content-Type":"application/json"}),
-              body:JSON.stringify({prefixes:[...removedPaths]})
-            });
-            if(deleteResponse.ok){
-              const deletedItems=await deleteResponse.json().catch(()=>null);
-              removedStorageFiles=Array.isArray(deletedItems)?deletedItems.length:0;
-              if(removedStorageFiles<removedPaths.size)storageCleanupWarning="The Freebies list was saved. Storage accepted the cleanup request, but deletion of every old file could not be confirmed.";
-            } else storageCleanupWarning="The Freebies list was saved, but some old files could not be deleted from Storage.";
-          } catch {
-            storageCleanupWarning="The Freebies list was saved, but Storage cleanup could not connect. Please check for unused files in the freebies bucket.";
+        if(candidates.length){
+          let deletable=[];
+          try{
+            const refs=await fetchAllAssetRefs(url,key);
+            deletable=filterUnreferenced(candidates,refs);
+            if(deletable.length<candidates.length)storageCleanupWarning="Settings saved. Some old files are still used by other records and were kept.";
+          }catch{
+            storageCleanupWarning="Settings saved. Old files were kept because reference checking could not be completed.";
           }
-        }
-        if(removedAssetPaths.size){
-          try{
-            const deleted=await fetch(url+"/storage/v1/object/studio-assets",{method:"DELETE",headers:supabaseHeaders(key,{"Content-Type":"application/json"}),body:JSON.stringify({prefixes:[...removedAssetPaths]})});
-            if(deleted.ok){const items=await deleted.json().catch(()=>null);removedStorageFiles+=Array.isArray(items)?items.length:0;if(!Array.isArray(items)||items.length<removedAssetPaths.size)storageCleanupWarning="Settings saved. Some old image files may remain in studio-assets Storage."}
-            else storageCleanupWarning="Settings saved, but some old images could not be deleted from studio-assets Storage.";
-          }catch{storageCleanupWarning="Settings saved, but image cleanup could not connect to Storage."}
-        }
-        if(removedAudioPaths.size){
-          try{
-            const deleted=await fetch(url+"/storage/v1/object/audio-player",{method:"DELETE",headers:supabaseHeaders(key,{"Content-Type":"application/json"}),body:JSON.stringify({prefixes:[...removedAudioPaths]})});
-            if(deleted.ok){const items=await deleted.json().catch(()=>null);removedStorageFiles+=Array.isArray(items)?items.length:0;if(!Array.isArray(items)||items.length<removedAudioPaths.size)storageCleanupWarning="Audio player settings saved. Some old audio files may remain in Storage."}
-            else storageCleanupWarning="Audio player settings saved, but some old audio files could not be deleted from Storage.";
-          }catch{storageCleanupWarning="Audio player settings saved, but Storage cleanup could not connect."}
+          const byBucket={};
+          for(const c of deletable)(byBucket[c.bucket]??=[]).push(c.path);
+          for(const [bucket,paths] of Object.entries(byBucket)){
+            try{
+              const deleted=await fetch(url+"/storage/v1/object/"+bucket,{method:"DELETE",headers:supabaseHeaders(key,{"Content-Type":"application/json"}),body:JSON.stringify({prefixes:paths})});
+              if(deleted.ok){const items=await deleted.json().catch(()=>null);removedStorageFiles+=Array.isArray(items)?items.length:0;if(!Array.isArray(items)||items.length<paths.length)storageCleanupWarning="Settings saved. Some unused old files may remain in Storage."}
+              else storageCleanupWarning="Settings saved, but some unused old files could not be deleted from Storage.";
+            }catch{storageCleanupWarning="Settings saved, but Storage cleanup could not connect."}
+          }
         }
         return res.status(200).json({ok:true,removedStorageFiles,warning:storageCleanupWarning});
       }
