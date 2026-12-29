@@ -33,7 +33,15 @@
 
   /* ---------------- single admin preview (one at a time, no autoplay) --- */
   const origStopPlaylist = typeof stopPlaylist === "function" ? stopPlaylist : null;
-  let preview = null; // {audio, btn, url}
+  let preview = null; // {audio, btn, url, intentionalStop}
+  const nativePlaying = new Set(); // native <audio> seen playing (incl. detached later)
+  function isElementVisible(el) {
+    if (!el || !el.isConnected) return false;
+    if (el.closest("[hidden],.hidden")) return false;
+    if (!el.getClientRects().length) return false;
+    const cs = getComputedStyle(el);
+    return cs.display !== "none" && cs.visibility !== "hidden";
+  }
   function resetPlayBtn(btn) {
     if (!btn) return;
     btn.classList.remove("is-playing");
@@ -43,6 +51,9 @@
   }
   function stopPreview() {
     if (preview) {
+      // Mark before pause(): the pending play() promise then rejects with
+      // AbortError, which is an intentional stop, never a broken file.
+      preview.intentionalStop = true;
       try { preview.audio.pause(); } catch (e) { /* already stopped */ }
       resetPlayBtn(preview.btn);
       preview = null;
@@ -50,7 +61,30 @@
     if (origStopPlaylist) origStopPlaylist();
   }
   function pauseNativeAudios(except) {
-    qa("audio").forEach((a) => { if (a !== except && !a.paused) a.pause(); });
+    // Include tracked elements: a re-render can detach a playing native
+    // <audio> from the document, and a detached element keeps sounding
+    // until paused explicitly.
+    const all = new Set([...qa("audio"), ...nativePlaying]);
+    all.forEach((a) => { if (a !== except && !a.paused) a.pause(); });
+    nativePlaying.forEach((a) => { if (a.paused) nativePlaying.delete(a); });
+  }
+  function stopAllAudio() { stopPreview(); pauseNativeAudios(null); }
+  // No hidden playback: if the playing control/element was hidden by
+  // search/filter/collapse, removed by a re-render, or its page/editor
+  // closed, the sound stops instead of continuing invisibly.
+  function enforceVisibleAudio() {
+    if (preview && !isElementVisible(preview.btn)) stopPreview();
+    const all = new Set([...qa("audio"), ...nativePlaying]);
+    all.forEach((a) => {
+      if (!a.paused && !isElementVisible(a)) a.pause();
+      if (a.paused) nativePlaying.delete(a);
+    });
+  }
+  let enforceQueued = false;
+  function queueEnforceVisibleAudio() {
+    if (enforceQueued || (!preview && !nativePlaying.size)) return;
+    enforceQueued = true;
+    setTimeout(() => { enforceQueued = false; enforceVisibleAudio(); }, 0);
   }
   function togglePreview(btn, url) {
     url = String(url || "").trim();
@@ -60,20 +94,30 @@
     pauseNativeAudios(null);
     const audio = new Audio(url);
     audio.preload = "none";
-    preview = { audio, btn, url };
+    const state = { audio, btn, url, intentionalStop: false };
+    preview = state;
     btn.classList.add("is-playing");
     btn.textContent = "❚❚";
     btn.setAttribute("aria-label", "Stop preview");
     btn.setAttribute("aria-pressed", "true");
-    audio.addEventListener("ended", () => { if (preview && preview.audio === audio) stopPreview(); });
+    audio.addEventListener("ended", () => { if (preview === state) stopPreview(); });
     audio.addEventListener("error", () => {
-      if (preview && preview.audio === audio) stopPreview();
+      // A superseded/intentionally stopped preview must not mark the file
+      // broken or toast: only the current, unstopped preview can fail.
+      if (preview !== state || state.intentionalStop) return;
+      stopPreview();
       markAudioMaybeBroken(url);
       showToast("Preview could not play — the audio may be broken. Check the file URL.", "error");
     });
     const p = audio.play();
-    if (p && p.catch) p.catch(() => {
-      if (preview && preview.audio === audio) stopPreview();
+    if (p && p.catch) p.catch((err) => {
+      // AbortError = play() interrupted by pause() (stop/switch/nav):
+      // intentional, silent, and never a broken-file verdict.
+      if (preview !== state || state.intentionalStop || (err && err.name === "AbortError")) {
+        if (preview === state) stopPreview();
+        return;
+      }
+      stopPreview();
       showToast("Preview could not play. Check the preview/download URL.", "error");
     });
   }
@@ -90,9 +134,30 @@
   }
   if (typeof stopPlaylist === "function") stopPlaylist = stopPreview;
   document.addEventListener("play", (e) => {
-    if (e.target && e.target.tagName === "AUDIO") { stopPreview(); pauseNativeAudios(e.target); }
+    if (e.target && e.target.tagName === "AUDIO") {
+      nativePlaying.add(e.target);
+      stopPreview(); pauseNativeAudios(e.target);
+    }
   }, true);
-  window.addEventListener("hashchange", stopPreview);
+  document.addEventListener("pause", (e) => {
+    if (e.target && e.target.tagName === "AUDIO") nativePlaying.delete(e.target);
+  }, true);
+  document.addEventListener("ended", (e) => {
+    if (e.target && e.target.tagName === "AUDIO") nativePlaying.delete(e.target);
+  }, true);
+  // Search/filter/visibility edits can hide the playing record; re-check
+  // after the page's own handlers have applied the hide.
+  document.addEventListener("input", queueEnforceVisibleAudio, true);
+  document.addEventListener("change", queueEnforceVisibleAudio, true);
+  // Closing a Files & advanced <details> hides any native audio inside it.
+  document.addEventListener("toggle", (e) => {
+    const d = e.target;
+    if (d && d.tagName === "DETAILS" && !d.open) {
+      qa("audio", d).forEach((a) => { if (!a.paused) a.pause(); nativePlaying.delete(a); });
+      if (preview && d.contains(preview.btn)) stopPreview();
+    }
+  }, true);
+  window.addEventListener("hashchange", stopAllAudio);
 
   /* ---------------- upload pending registry (R-08 pattern) -------------- */
   const pendingByKey = new Map(); // key -> Set<seq>
@@ -356,6 +421,7 @@
       }
       if (empty) { empty.hidden = false; setText(empty, "No " + freebieView.filter + " releases. Clear the status filter to see all releases."); }
     } else if (empty) empty.hidden = true;
+    enforceVisibleAudio();
     syncSaveStates();
   };
 
@@ -732,7 +798,7 @@
     const grid = q("#mediaGrid");
     if (!grid) return;
     buildToolbars();
-    if (preview && preview.btn && !preview.btn.isConnected) stopPreview();
+    enforceVisibleAudio();
     const all = collectMedia();
     const query = (q("#mediaSearch")?.value || "").trim().toLowerCase();
     let items = all.filter((it) =>
@@ -752,6 +818,7 @@
     setText(q("#mediaCount"),
       "Showing " + items.length + " of " + all.length + " files referenced by loaded content" +
       (sessionCount ? " · " + sessionCount + " uploaded this session" : "") + ".");
+    enforceVisibleAudio();
   };
 
   async function uploadToMediaLibrary(file, confirmed) {
@@ -957,7 +1024,7 @@
     const rows = q("#poolRows"), notRows = q("#poolNotRows"), summary = q("#poolSummary");
     if (!rows || !notRows || !summary) return;
     buildToolbars();
-    if (preview && preview.btn && !preview.btn.isConnected) stopPreview();
+    enforceVisibleAudio();
     const cms = cmsSnapshot();
     const info = window.pvComputePool(cms.works || [], cms.categories || [],
       Array.isArray(settings.freebies) ? settings.freebies : []);
@@ -982,6 +1049,7 @@
     const heads = qa("#poolPanel h3");
     if (heads[1]) setText(heads[1], "Not in pool (" + info.notInPool.length + ")");
     updatePoolHealth();
+    enforceVisibleAudio();
     if (probe) pvProbePool(info.pool);
   };
 
@@ -1006,25 +1074,129 @@
     }
     return el;
   }
+  /* ---- R-12 freebie validation: first invalid field, explicitly ---- */
+  function savedFreebieById(id) {
+    const list = (typeof settings !== "undefined" && Array.isArray(settings.freebies)) ? settings.freebies : [];
+    return list.find((f) => String(f && f.id) === String(id)) || null;
+  }
+  // New/changed preview & cover URLs must be https:// (cover may also be a
+  // data:image/, which the existing pool/media rendering already accepts).
+  // A legacy value stored before this rule (http://, relative, data:) is
+  // kept exactly as stored while unchanged, so old records stay saveable;
+  // editing it brings it under the new rule. Same pattern as the existing
+  // commission legacy-link handling.
+  function freebieUrlError(kind, value, savedValue) {
+    const v = String(value || "").trim();
+    if (!v) return "";
+    if (savedValue != null && v === String(savedValue).trim()) return "";
+    if (kind === "cover" && /^data:image\//i.test(v)) return "";
+    let u = null;
+    try { u = new URL(v); } catch (e) { u = null; }
+    // Download keeps its existing rule (valid http/https); the https-only
+    // rule is new for preview/cover.
+    const okProtocol = kind === "download"
+      ? (u && (u.protocol === "https:" || u.protocol === "http:"))
+      : (u && u.protocol === "https:");
+    if (!u || !okProtocol || !u.hostname)
+      return kind === "cover"
+        ? "Cover image URL must be a valid https:// link (or left empty)."
+        : kind === "download"
+          ? "Direct download file URL must be a valid http:// or https:// link."
+          : "Preview MP3 URL must be a valid https:// link (or left empty to fall back to the download file).";
+    return "";
+  }
+  function isRealDateOnly(v) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || ""));
+    if (!m) return false;
+    const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+    const dt = new Date(Date.UTC(y, mo - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+  }
+  // Returns {row, field, message} for the FIRST invalid field in saved
+  // (DOM) order, fields in editor order, or null. Never a
+  // reportValidity() || chain: validity is decided here, explicitly.
+  function firstInvalidFreebie(rows) {
+    for (const row of rows) {
+      const saved = savedFreebieById(row.dataset.freebieId);
+      const title = q("[data-freebie-title]", row);
+      const category = q("[data-freebie-category]", row);
+      const artist = q("[data-freebie-artist]", row);
+      const date = q("[data-freebie-date]", row);
+      const description = q("[data-freebie-description]", row);
+      const download = q("[data-freebie-download]", row);
+      const previewUrl = q("[data-freebie-preview]", row);
+      const cover = q("[data-freebie-cover]", row);
+      const usage = q("[data-freebie-usage]", row);
+      const checks = [
+        [title, !title.value.trim() ? "Release title is required."
+          : title.value.trim().length > 100 ? "Release title must be 100 characters or fewer." : ""],
+        [category, !category.value ? "Choose an audio type." : ""],
+        [artist, !artist.value ? "Choose an artist / producer." : ""],
+        [date, !date.value ? "Release date is required."
+          : !isRealDateOnly(date.value) ? "Release date must be a real calendar date." : ""],
+        [description, description.validity && description.validity.tooLong
+          ? "Short description is too long (420 characters max)." : ""],
+        [download, !download.value.trim() ? "Direct download file URL is required."
+          : freebieUrlError("download", download.value, saved && saved.download_url)],
+        [previewUrl, freebieUrlError("preview", previewUrl.value, saved && saved.preview_url)],
+        [cover, freebieUrlError("cover", cover.value, saved && saved.cover_url)],
+        [usage, usage.validity && usage.validity.tooLong
+          ? "Usage notes are too long (700 characters max)." : ""],
+      ];
+      for (const [field, message] of checks) {
+        if (field && message) return { row, field, message };
+      }
+    }
+    return null;
+  }
+  function revealInvalidFreebie(bad) {
+    const { row, field, message } = bad;
+    // Search/filter must not hide the invalid row: clear both, then expand
+    // the row and its Files & advanced group before focusing/reporting.
+    const search = q("#freebieSearch");
+    if (search && search.value) search.value = "";
+    if (freebieView.filter !== "all") {
+      freebieView.filter = "all";
+      const sel = q("#s6FreebieFilter"); if (sel) sel.value = "all";
+    }
+    syncFreebieChrome(false);
+    row.classList.remove("is-collapsed");
+    const t = q("[data-toggle-freebie]", row);
+    if (t) { t.classList.add("is-open"); t.setAttribute("aria-expanded", "true"); }
+    const adv = field.closest("details");
+    if (adv) adv.open = true;
+    qa(".freebie-entry [aria-invalid='true']").forEach((el) => el.removeAttribute("aria-invalid"));
+    field.setAttribute("aria-invalid", "true");
+    field.setCustomValidity(message);
+    const clear = () => { field.setCustomValidity(""); field.removeAttribute("aria-invalid"); };
+    field.addEventListener("input", clear, { once: true });
+    field.addEventListener("change", clear, { once: true });
+    const name = q("[data-freebie-title]", row).value.trim() || "New free audio";
+    const text = "Cannot save yet — \"" + name + "\": " + message + " Nothing was saved; your draft is kept.";
+    const bar = q("#freebieSaveBar");
+    const errEl = saveErrorEl(bar, "s6FreebieSaveError");
+    if (errEl) { errEl.hidden = false; setText(errEl, text); }
+    q("#globalMessage").textContent = text;
+    field.scrollIntoView({ block: "center" });
+    field.focus({ preventScroll: true });
+    field.reportValidity();
+  }
   async function saveFreebiesLocked() {
     if (saving.freebies) return;
     if (anyPending("freebie:") || anyPending("media:picker")) { showToast("Wait for every upload to finish before saving.", "error"); return; }
     const rows = qa(".freebie-entry");
+    // Clear any stale custom validity from a previous failed save so the
+    // explicit scan below decides from current values only.
+    rows.forEach((row) => qa("input,select,textarea", row).forEach((el) => {
+      if (el.setCustomValidity) el.setCustomValidity("");
+    }));
+    const bad = firstInvalidFreebie(rows);
+    if (bad) { revealInvalidFreebie(bad); return; } // no PATCH, draft untouched
     const items = [];
     for (const row of rows) {
       const title = q("[data-freebie-title]", row);
       const date = q("[data-freebie-date]", row);
       const download = q("[data-freebie-download]", row);
-      if (!title.checkValidity() || !date.checkValidity() || !download.checkValidity()) {
-        row.classList.remove("is-collapsed");
-        const t = q("[data-toggle-freebie]", row);
-        if (t) { t.classList.add("is-open"); t.setAttribute("aria-expanded", "true"); }
-        const adv = download.closest("details");
-        if (adv) adv.open = true;
-        row.scrollIntoView({ block: "center" });
-        title.reportValidity() || date.reportValidity() || download.reportValidity();
-        return;
-      }
       const data = {
         id: row.dataset.freebieId,
         title: title.value.trim(),
@@ -1038,10 +1210,6 @@
         usage_note: q("[data-freebie-usage]", row).value.trim(),
         published: q("[data-freebie-published]", row).checked,
       };
-      if (!data.title || !data.download_url || !data.release_date) {
-        q("#globalMessage").textContent = "Each freebie needs a title, release date, and direct download URL.";
-        return;
-      }
       items.push(data);
     }
     const panel = q("#freebiesPanel"), bar = q("#freebieSaveBar");
@@ -1143,7 +1311,21 @@
     const toggle = e.target.closest("[data-toggle-freebie],[data-toggle-audio]");
     if (toggle) {
       const row = toggle.closest(".freebie-entry,.audio-track-row");
-      if (row && !row.classList.contains("is-collapsed") && preview && row.contains(preview.btn)) stopPreview();
+      if (row && !row.classList.contains("is-collapsed")) {
+        if (preview && row.contains(preview.btn)) stopPreview();
+        qa("audio", row).forEach((a) => { if (!a.paused) a.pause(); nativePlaying.delete(a); });
+      }
+      return;
+    }
+    if (e.target.closest("#freebieCollapseAll,#audioCollapseAll")) {
+      // Collapse-all closes every open editor: stop audio whose row is
+      // being collapsed (a preview started from a collapsed row head is
+      // still visible, so it is not hidden playback and keeps playing).
+      const scope = e.target.closest("#freebieCollapseAll") ? ".freebie-entry" : ".audio-track-row";
+      qa(scope + ":not(.is-collapsed)").forEach((row) => {
+        if (preview && row.contains(preview.btn)) stopPreview();
+        qa("audio", row).forEach((a) => { if (!a.paused) a.pause(); nativePlaying.delete(a); });
+      });
       return;
     }
     const removeFreebie = e.target.closest("[data-remove-freebie]");
@@ -1155,6 +1337,7 @@
         return;
       }
       if (preview && row && row.contains(preview.btn)) stopPreview();
+      if (row) qa("audio", row).forEach((a) => { if (!a.paused) a.pause(); nativePlaying.delete(a); });
       return; // existing confirm + staged cleanup handler runs
     }
     if (e.target.closest("#addAudioTrack") && (saving.audio || anyPending("legacy:"))) {
@@ -1176,40 +1359,93 @@
         return;
       }
       if (preview && row && row.contains(preview.btn)) stopPreview();
+      if (row) qa("audio", row).forEach((a) => { if (!a.paused) a.pause(); nativePlaying.delete(a); });
       return; // existing remove handler runs
     }
+    if (e.target.closest("#logoutTop,[data-shell-signout]")) { stopAllAudio(); return; }
     if (e.target.closest("#mediaPickerClose") ||
         (e.target.id === "mediaOverlay") ||
-        e.target.closest("#cmsCancelEdit,#cmsCancelEditBottom")) {
-      stopPreview();
+        e.target.closest("#cmsCancelEdit,#cmsCancelEditBottom,#cmsEditorScrim")) {
+      // Editor/picker closing stops native Portfolio audio too, not only
+      // the manager preview.
+      stopAllAudio();
       return;
     }
-    const nav = e.target.closest("[data-tab],[data-goto-cms],[data-shell-nav],[data-ov-action],[data-pool-edit-work],[data-pool-edit-freebie]");
-    if (nav && !e.defaultPrevented) stopPreview();
+    if (e.target.closest("[data-cms-archive],[data-cms-edit],#cmsSaveRecord,#cmsAddRecord,[data-s5-clear]")) {
+      // The record may be removed/hidden/re-rendered by this action; stop
+      // anything left playing invisibly once it has applied. (No stop
+      // before the archive confirm, so cancelling keeps playback.)
+      queueEnforceVisibleAudio();
+      setTimeout(enforceVisibleAudio, 350);
+      return;
+    }
+    const nav = e.target.closest("[data-tab],[data-goto-cms],[data-shell-nav],[data-ov-action],[data-pool-edit-work],[data-pool-edit-freebie],[data-s6-use-go],[data-cms-resource],[data-s5-section]");
+    if (nav && !e.defaultPrevented) stopAllAudio();
   }, true);
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") stopPreview();
+    if (e.key === "Escape") stopAllAudio();
   }, true);
 
-  /* Add-freebie / pool-jump must not land hidden behind a filter. */
-  document.addEventListener("click", (e) => {
-    if (e.target.closest("#addFreebie,[data-pool-edit-freebie]")) {
-      setTimeout(() => {
-        if (freebieView.filter !== "all") {
-          freebieView.filter = "all";
-          const sel = q("#s6FreebieFilter"); if (sel) sel.value = "all";
-        }
-        syncFreebieChrome(false);
-      }, 80);
+  /* ---- R-13 Add Freebie / Audio Player -> Freebies jump ----
+     The new/target record must land visible: reset the search and any
+     conflicting status filter BEFORE the existing handler runs (capture),
+     then scroll to the row and focus its Title. Sorting is view-only
+     (CSS order); the saved/DOM order is never changed by it. */
+  function resetFreebieSearch() {
+    const search = q("#freebieSearch");
+    if (search && search.value) search.value = "";
+  }
+  function resetConflictingFreebieFilter(wantedState) {
+    if (freebieView.filter !== "all" && freebieView.filter !== wantedState) {
+      freebieView.filter = "all";
+      const sel = q("#s6FreebieFilter"); if (sel) sel.value = "all";
     }
-  });
+  }
+  function revealFreebieRow(row, focusTitle) {
+    if (!row || !row.isConnected) return;
+    syncFreebieChrome(false);
+    row.classList.remove("is-collapsed");
+    const t = q("[data-toggle-freebie]", row);
+    if (t) { t.classList.add("is-open"); t.setAttribute("aria-expanded", "true"); }
+    if (focusTitle) {
+      const title = q("[data-freebie-title]", row);
+      if (title) { title.scrollIntoView({ block: "center" }); title.focus({ preventScroll: true }); }
+      else row.scrollIntoView({ block: "center" });
+    } else row.scrollIntoView({ block: "center" });
+  }
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("#addFreebie")) {
+      if (saving.freebies) return;
+      const before = new Set(qa(".freebie-entry"));
+      // A new freebie is a Draft: search always resets, a status filter
+      // that would hide a draft resets, a Draft filter may stay.
+      resetFreebieSearch();
+      resetConflictingFreebieFilter("draft");
+      setTimeout(() => {
+        const added = qa(".freebie-entry").find((row) => !before.has(row));
+        if (added) revealFreebieRow(added, true);
+        else syncFreebieChrome(false);
+      }, 0);
+      return;
+    }
+    const poolEdit = e.target.closest("[data-pool-edit-freebie]");
+    if (poolEdit) {
+      const row = qa(".freebie-entry")
+        .find((r) => String(r.dataset.freebieId) === String(poolEdit.dataset.poolEditFreebie));
+      const state = row ? (q("[data-freebie-state]", row)?.dataset.state || "draft") : "all";
+      resetConflictingFreebieFilter(state);
+      // Existing gotoFreebieById clears the search and expands the row at
+      // ~60ms; re-reveal after it so scroll/focus land on the visible row.
+      setTimeout(() => revealFreebieRow(row, true), 140);
+    }
+  }, true);
 
   /* ---------------- boot / keep enhanced after re-renders --------------- */
   function enhanceAll() {
     buildToolbars();
     qa(".freebie-entry").forEach((row) => enhanceRow(row, "freebie"));
     qa(".audio-track-row").forEach((row) => enhanceRow(row, "legacy"));
-    if (preview && preview.btn && !preview.btn.isConnected) stopPreview();
+    enforceVisibleAudio();
     syncSaveStates();
   }
   let enhanceScheduled = false;
