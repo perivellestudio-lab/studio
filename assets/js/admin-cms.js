@@ -2,6 +2,47 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const state = { data: {}, resource: "works", editing: null, editorTarget: null, loading: false, loaded: false };
+  // Stage 5 (Portfolio & Services + Producers): display-only view state.
+  // Filters/sort/view never change payloads or record identity (edit and
+  // archive keep using the original index into state.data[resource]).
+  const CONTENT_RESOURCES = ["works", "categories", "services", "service_packages", "service_addons", "producers", "work_producers"];
+  const SECTION_TABS = {
+    works: [["works", "Works"], ["categories", "Categories"]],
+    categories: [["works", "Works"], ["categories", "Categories"]],
+    services: [["services", "Services"], ["service_packages", "Packages"], ["service_addons", "Add-ons"]],
+    service_packages: [["services", "Services"], ["service_packages", "Packages"], ["service_addons", "Add-ons"]],
+    service_addons: [["services", "Services"], ["service_packages", "Packages"], ["service_addons", "Add-ons"]],
+    producers: [["producers", "Producers"], ["work_producers", "Work credits"]],
+    work_producers: [["producers", "Producers"], ["work_producers", "Work credits"]]
+  };
+  const SECTION_COPY = {
+    works: ["Portfolio", "Works with cover, category, credits and preview. Categories live here, inside Portfolio."],
+    categories: ["Portfolio · Categories", "Portfolio categories. Empty categories are hidden on Works."],
+    services: ["Services", "Prices in USD. Packages and add-ons are edited inside each service."],
+    service_packages: ["Services · Packages", "All packages across services. They can also be edited inside their service."],
+    service_addons: ["Services · Add-ons", "All add-ons across services. They can also be edited inside their service."],
+    producers: ["Producers", "Studio team members and the works they are credited on."],
+    work_producers: ["Producers · Work credits", "Producer credits per work. They can also be edited inside each work."]
+  };
+  const view = { worksMode: "grid", status: "all", category: "all", producer: "all", featuredOnly: false, sort: "order" };
+  try { if (localStorage.getItem("pv_admin_works_view") === "list") view.worksMode = "list"; } catch {}
+  let cmsSaving = false;
+  // R5-01: while a write is in flight the drawer must not close or switch
+  // records (same rule as Commissions Stage 4 requestCloseCommDrawer), so a
+  // failed save keeps the drawer + draft + inline error. Internal
+  // closeEditor() after a successful write is not guarded.
+  function setCmsSaving(on) {
+    cmsSaving = on;
+    ["#cmsCancelEdit", "#cmsCancelEditBottom"].forEach(sel => {
+      const btn = $(sel);
+      if (btn) btn.disabled = on;
+    });
+  }
+  function blockedWhileSaving() {
+    if (!cmsSaving) return false;
+    setNotice("Wait for the current action to finish.", "error");
+    return true;
+  }
   const definitions = [
     {
       id: "producers", label: "Producers", noun: "producer", keys: ["producer_id"], title: r => r.display_name || r.producer_id,
@@ -58,7 +99,7 @@
     },
     {
       id: "services", label: "Services", noun: "service", keys: ["service_id"], title: r => r.name || r.service_id,
-      subtitle: r => [r.slug, r.legacy_price_label || (r.starting_price != null ? r.currency + " " + r.starting_price : "")].filter(Boolean).join(" · "),
+      subtitle: r => [r.slug, r.legacy_price_label || (r.starting_price != null && String(r.starting_price).trim() !== "" ? r.currency + " " + r.starting_price : "")].filter(Boolean).join(" · "),
       status: r => r.status === "published" ? "Published" : r.status === "archived" ? "Archived" : "Draft",
       fields: [
         { key: "service_id", label: "Service ID", type: "text", required: true, hint: "Stable ID, lowercase with hyphens." },
@@ -210,8 +251,16 @@
   // Technical fields live in a collapsed Advanced section; nothing is removed
   // and serialize order/payload shape are unchanged (def.fields order).
   const ADVANCED_KEYS = new Set(["slug", "display_order", "legacy_price_label", "is_visible", "section_key", "published_at"]);
+  // Stage 5 progressive disclosure: important fields first, the rest grouped
+  // under Advanced. Serialize order/payload shape are unchanged.
+  const ADVANCED_BY_RESOURCE = {
+    services: new Set(["client_requirements", "terms_markdown", "faq"]),
+    producers: new Set(["equipment", "appearance"]),
+    works: new Set(["metadata"])
+  };
   function isAdvancedField(def, field) {
     if (ADVANCED_KEYS.has(field.key)) return true;
+    if (ADVANCED_BY_RESOURCE[def.id]?.has(field.key)) return true;
     // Record IDs/keys, but never relation keys (parent service, work, producer…)
     return def.keys.includes(field.key) && field.type !== "relation";
   }
@@ -240,14 +289,14 @@
       <label class="cms-works-url"><span>MP3 preview URL</span><input type="url" data-cms-field="audio_url" value="${escapeHtml(audioVal)}" placeholder="https://…"><small class="cms-field-hint" data-upload-status="audio_url">MP3 only · max 15 MB</small></label>
       <label class="cms-works-url"><span>Cover image URL</span><input type="url" data-cms-field="cover_image_url" value="${escapeHtml(coverVal)}" placeholder="https://…"><small class="cms-field-hint" data-upload-status="cover_image_url">JPG, PNG, WebP or AVIF · max 10 MB</small></label>
     </div>`;
-    html += ["visibility", "is_featured", "metadata"].map(key => render(byKey(key))).join("");
+    html += ["visibility", "is_featured"].map(key => render(byKey(key))).join("");
     html += `<details class="cms-advanced cms-legacy"><summary>Legacy — old video link (read-only)</summary><div class="cms-legacy-body">`
       + (String(videoVal).trim()
         ? `<label class="cms-field"><span>Legacy video link</span><input type="url" data-cms-field="video_url" value="${escapeHtml(videoVal)}" readonly></label><small class="cms-field-hint">Kept from before and saved as-is. It cannot be changed here; new works use an MP3 preview and cover.</small>`
         : `<p class="cms-legacy-empty">No old video link on this work. New works use an MP3 preview and cover.</p>`)
       + `</div></details>`;
     const advanced = def.fields.filter(field => isAdvancedField(def, field));
-    html += `<details class="cms-advanced"><summary>Advanced — ID, order &amp; technical fields</summary>`
+    html += `<details class="cms-advanced"><summary>Advanced — ID, slug, order &amp; metadata</summary>`
       + `<div class="cms-editor-fields cms-advanced-fields">${advanced.map(render).join("")}</div></details>`;
     return html;
   }
@@ -313,6 +362,8 @@
     editorDirty = dirty;
     window.__pvCmsDirty = dirty;
     $("#cmsEditor")?.classList.toggle("is-dirty", dirty);
+    const unsaved = $("#cmsUnsaved");
+    if (unsaved) unsaved.hidden = !dirty;
     if (changed || force) window.dispatchEvent(new CustomEvent("admin-cms-dirty", { detail: { dirty } }));
   }
   function refreshDirty() {
@@ -339,6 +390,15 @@
     const result = await response.json().catch(() => ({}));
     if (!response.ok || result.ok === false) throw new Error(result.message || "The CMS request failed.");
     return result;
+  }
+
+  function setEditorError(message, retryRefresh = false) {
+    const node = $("#cmsEditorError");
+    if (!node) return;
+    node.hidden = !message;
+    node.innerHTML = message
+      ? escapeHtml(message) + (retryRefresh ? ' <button type="button" class="btn alt" data-cms-retry-refresh>Retry refresh</button>' : "")
+      : "";
   }
 
   function setNotice(message, tone = "info") {
@@ -377,6 +437,8 @@
   function closeEditor() {
     const editor = $("#cmsEditor");
     if (editor) editor.classList.add("hidden");
+    document.body.classList.remove("cms-editor-open");
+    setEditorError("");
     editorBaseline = null;
     relatedDirty = false;
     setDirty(false, true);
@@ -388,11 +450,13 @@
     placeEditorUnderTarget();
   }
 
-  async function loadData() {
-    if (state.loading) return;
+  async function loadData(options = {}) {
+    if (state.loading) return false;
     state.loading = true;
     returnEditorToHost();
-    $("#cmsRecords").innerHTML = '<div class="cms-empty">Loading CMS records…</div>';
+    if (!options.keepList) {
+      $("#cmsRecords").innerHTML = '<div class="cms-empty" role="status">Loading records…</div>';
+    }
     try {
       const result = await api("all");
       state.data = result.data || {};
@@ -400,10 +464,15 @@
       window.__pvCmsData = state.data;
       document.dispatchEvent(new Event("admin-cms-loaded"));
       renderRecords();
-      setNotice("CMS records are up to date.", "success");
+      if (!options.quiet) setNotice("Records are up to date.", "success");
+      return true;
     } catch (error) {
-      $("#cmsRecords").innerHTML = '<div class="cms-empty">Could not load the CMS records.</div>';
-      setNotice(error.message, "error");
+      if (!options.keepList) {
+        $("#cmsRecords").innerHTML = '<div class="cms-empty cms-empty-error" role="alert"><strong>Could not load these records.</strong><p>'
+          + escapeHtml(error.message) + '</p><button class="btn" type="button" data-cms-retry>Retry refresh</button></div>';
+      }
+      if (!options.quiet) setNotice(error.message, "error");
+      return false;
     } finally {
       state.loading = false;
     }
@@ -488,28 +557,346 @@
           : "No form version yet — the public site uses its built-in static commission form until you publish a version."
             + goBtn("commission_forms", "＋ Create commission form first");
       default:
-        return "No records yet. Add the first one to get started.";
+        return "No " + activeDefinition().label.toLowerCase() + " yet. Add the first one to get started."
+          + addBtn("＋ Add " + activeDefinition().noun);
     }
   }
+
+  // --- Stage 5 Portfolio / Services / Producers rendering ---
+  const isContentResource = () => CONTENT_RESOURCES.includes(state.resource);
+  const safeImg = url => /^(https:\/\/|data:image\/)/i.test(String(url || "").trim()) ? String(url).trim() : "";
+  const safeHttps = url => /^https:\/\//i.test(String(url || "").trim()) ? String(url).trim() : "";
+  function moneyUsd(amount, currency) {
+    if (amount == null || amount === "") return "";
+    const cur = String(currency || "USD").trim() || "USD";
+    const num = Number(amount);
+    if (!Number.isFinite(num)) return cur + " " + amount;
+    const text = num.toLocaleString("en-US", { maximumFractionDigits: 2 });
+    return cur.toUpperCase() === "USD" ? "$" + text : cur + " " + text;
+  }
+  function servicePrice(record) {
+    if (record.legacy_price_label) return String(record.legacy_price_label);
+    if (record.starting_price == null || String(record.starting_price).trim() === "") return "Quote";
+    const price = moneyUsd(record.starting_price, record.currency);
+    if (!price) return "Quote";
+    return record.pricing_model === "fixed" ? price : "from " + price;
+  }
+  function priceOrQuote(amount, currency) {
+    return moneyUsd(amount, currency) || "Quote";
+  }
+  function categoryName(id) {
+    return (state.data.categories || []).find(c => c.category_id === id)?.name || (id || "Uncategorized");
+  }
+  function workCredits(workId) {
+    return (state.data.work_producers || []).filter(r => r.work_id === workId)
+      .slice().sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
+  }
+  function creditsText(workId) {
+    const credits = workCredits(workId);
+    if (!credits.length) return "No credits yet";
+    return credits.map(r => producerName(r.producer_id) + (r.credit_role && r.credit_role !== "Producer" ? " · " + r.credit_role : "")).join(", ");
+  }
+  function statusPill(status) {
+    const key = String(status).toLowerCase().replace(/[^a-z]+/g, "-");
+    return '<span class="cms-status" data-status="' + escapeHtml(key) + '">' + escapeHtml(status) + "</span>";
+  }
+  function recordActions(record, index, editLabel, archiveLabel = "Archive") {
+    return '<div class="cms-record-actions s5-actions">'
+      + '<button class="btn alt" type="button" data-cms-edit="' + index + '">' + escapeHtml(editLabel) + "</button>"
+      + '<button class="btn alt s5-archive" type="button" data-cms-archive="' + index + '">' + escapeHtml(archiveLabel) + "</button></div>";
+  }
+  function coverHtml(url, title, cls) {
+    const src = safeImg(url);
+    return '<span class="s5-cover ' + cls + '">' + (src
+      ? '<img src="' + escapeHtml(src) + '" alt="" loading="lazy" onerror="this.remove()">'
+      : '<span class="s5-cover-empty" aria-hidden="true">♪</span><small>No cover yet</small>')
+      + "</span>";
+  }
+  function workPreviewHtml(record) {
+    const audio = safeHttps(record.audio_url);
+    const video = safeHttps(record.video_url);
+    let html = "";
+    if (audio) html += '<audio class="s5-audio" controls preload="none" src="' + escapeHtml(audio) + '" aria-label="Audio preview for ' + escapeHtml(record.title || record.work_id) + '"></audio>';
+    else if (String(record.audio_url || "").trim()) html += '<small class="s5-warn">Audio link is not HTTPS — preview unavailable.</small>';
+    if (video && /\.(mp4|webm)(\?|#|$)/i.test(video)) {
+      html += '<video class="s5-video" controls preload="metadata" src="' + escapeHtml(video) + '" aria-label="Legacy video preview"></video>';
+    } else if (video) {
+      html += '<a class="s5-legacy-link" href="' + escapeHtml(video) + '" target="_blank" rel="noopener noreferrer">Legacy video ↗</a>';
+    }
+    return html;
+  }
+  function workCardHtml(record, index) {
+    const status = record.visibility === "published" ? "Published" : record.visibility === "archived" ? "Archived" : "Draft";
+    const list = view.worksMode === "list";
+    return '<div class="cms-record-wrap s5-wrap" data-cms-record-index="' + index + '">'
+      + '<article class="cms-record s5-work' + (list ? " is-list" : " is-grid") + '">'
+      + coverHtml(record.cover_image_url, record.title, list ? "is-thumb" : "is-card")
+      + '<div class="cms-record-copy s5-copy">'
+      + '<div class="cms-record-topline"><strong>' + escapeHtml(record.title || record.work_id) + "</strong>"
+      + (record.is_featured ? '<span class="s5-featured">★ Featured</span>' : "") + statusPill(status) + recordChips(record) + "</div>"
+      + '<p class="s5-meta">' + escapeHtml(creditsText(record.work_id)) + " · " + escapeHtml(categoryName(record.category_id)) + "</p>"
+      + (record.description ? '<p class="s5-desc">' + escapeHtml(record.description) + "</p>" : "")
+      + workPreviewHtml(record)
+      + '<small class="s5-order">Order ' + escapeHtml(record.display_order ?? 0) + " · " + escapeHtml(record.slug || record.work_id) + "</small>"
+      + "</div>" + recordActions(record, index, "Edit work") + "</article></div>";
+  }
+  function serviceRowHtml(record, index) {
+    const status = record.status === "published" ? "Published" : record.status === "archived" ? "Archived" : "Draft";
+    const packages = (state.data.service_packages || []).filter(r => r.service_id === record.service_id)
+      .slice().sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
+    const addons = (state.data.service_addons || []).filter(r => r.service_id === record.service_id)
+      .slice().sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
+    const meta = [record.estimated_delivery_days != null ? record.estimated_delivery_days + " days" : "",
+      record.included_revisions != null ? record.included_revisions + (record.included_revisions === 1 ? " revision" : " revisions") : "",
+      packages.length + (packages.length === 1 ? " package" : " packages"),
+      addons.length + (addons.length === 1 ? " add-on" : " add-ons")].filter(Boolean).join(" · ");
+    const related = [...packages.map(r => r.name + " " + priceOrQuote(r.price_amount, r.currency) + (r.is_active ? "" : " (inactive)")),
+      ...addons.map(r => "+ " + r.name + " " + priceOrQuote(r.price_amount, r.currency) + (r.is_active ? "" : " (inactive)"))];
+    const deliverables = Array.isArray(record.deliverables) ? record.deliverables.filter(Boolean) : [];
+    return '<div class="cms-record-wrap s5-wrap" data-cms-record-index="' + index + '">'
+      + '<article class="cms-record s5-service">'
+      + coverHtml(record.thumbnail_url, record.name, "is-thumb")
+      + '<div class="cms-record-copy s5-copy">'
+      + '<div class="cms-record-topline"><strong>' + escapeHtml(record.name || record.service_id) + "</strong>" + statusPill(status) + "</div>"
+      + (record.short_description ? '<p class="s5-desc">' + escapeHtml(record.short_description) + "</p>" : "")
+      + (record.description ? '<p class="s5-desc s5-desc-full">' + escapeHtml(record.description) + "</p>" : "")
+      + '<p class="s5-meta">' + escapeHtml(meta) + "</p>"
+      + (deliverables.length ? '<p class="s5-deliverables">Deliverables: ' + escapeHtml(deliverables.slice(0, 4).join(" · ")) + (deliverables.length > 4 ? " · +" + (deliverables.length - 4) + " more" : "") + "</p>" : "")
+      + (related.length ? '<p class="s5-related-line">' + escapeHtml(related.join(" · ")) + "</p>" : '<p class="s5-related-line">No packages or add-ons yet — add them inside Edit service.</p>')
+      + '<small class="s5-order">Order ' + escapeHtml(record.display_order ?? 0) + " · " + escapeHtml(record.slug || record.service_id) + "</small>"
+      + '</div><div class="s5-price">' + escapeHtml(servicePrice(record)) + "</div>"
+      + recordActions(record, index, "Edit service") + "</article></div>";
+  }
+  function producerRowHtml(record, index) {
+    const credits = (state.data.work_producers || []).filter(r => r.producer_id === record.producer_id);
+    const workTitles = credits.map(r => (state.data.works || []).find(w => w.work_id === r.work_id)?.title || r.work_id);
+    const tags = [...(Array.isArray(record.specializations) ? record.specializations : []),
+      ...(Array.isArray(record.genres) ? record.genres : [])].filter(Boolean);
+    const avatar = safeImg(record.avatar_url);
+    return '<div class="cms-record-wrap s5-wrap" data-cms-record-index="' + index + '">'
+      + '<article class="cms-record s5-producer">'
+      + '<span class="s5-avatar">' + (avatar ? '<img src="' + escapeHtml(avatar) + '" alt="" loading="lazy" onerror="this.remove()">' : escapeHtml(String(record.display_name || record.producer_id || "?").slice(0, 1).toUpperCase())) + "</span>"
+      + '<div class="cms-record-copy s5-copy">'
+      + '<div class="cms-record-topline"><strong>' + escapeHtml(record.display_name || record.producer_id) + "</strong>"
+      + statusPill(record.is_visible ? "Visible" : "Hidden")
+      + '<span class="cms-chip">' + escapeHtml(String(record.commission_status || "not_listed").replace(/_/g, " ")) + "</span></div>"
+      + '<p class="s5-meta">' + escapeHtml([record.alias, record.role_title].filter(Boolean).join(" · ") || record.producer_id) + "</p>"
+      + (tags.length ? '<p class="s5-desc">' + escapeHtml(tags.join(" · ")) + "</p>" : "")
+      + '<p class="s5-related-line">' + (workTitles.length
+          ? "Credited on " + workTitles.length + (workTitles.length === 1 ? " work: " : " works: ") + escapeHtml(workTitles.join(", "))
+          : "Not credited on any work yet — add credits inside Edit work.") + "</p>"
+      + '<small class="s5-order">Order ' + escapeHtml(record.display_order ?? 0) + " · " + escapeHtml(record.producer_id) + "</small>"
+      + "</div>" + recordActions(record, index, "Edit producer") + "</article></div>";
+  }
+  function categoryRowHtml(record, index) {
+    const works = (state.data.works || []).filter(w => w.category_id === record.category_id);
+    const published = works.filter(w => w.visibility === "published").length;
+    return '<div class="cms-record-wrap s5-wrap" data-cms-record-index="' + index + '">'
+      + '<article class="cms-record s5-simple"><div class="cms-record-copy s5-copy">'
+      + '<div class="cms-record-topline"><strong>' + escapeHtml(record.name || record.category_id) + "</strong>"
+      + statusPill(record.is_visible ? "Visible" : "Hidden") + recordChips(record) + "</div>"
+      + (record.description ? '<p class="s5-desc">' + escapeHtml(record.description) + "</p>" : "")
+      + '<p class="s5-meta">' + works.length + (works.length === 1 ? " work" : " works") + " · " + published + " published</p>"
+      + '<small class="s5-order">Order ' + escapeHtml(record.display_order ?? 0) + " · " + escapeHtml(record.category_id) + "</small>"
+      + "</div>" + recordActions(record, index, "Edit category") + "</article></div>";
+  }
+  function packageRowHtml(record, index) {
+    const def = activeDefinition();
+    const service = (state.data.services || []).find(s => s.service_id === record.service_id);
+    const deliverables = Array.isArray(record.deliverables) ? record.deliverables.filter(Boolean) : [];
+    const meta = [service?.name || record.service_id,
+      record.estimated_delivery_days != null ? record.estimated_delivery_days + " days" : "",
+      record.additional_delivery_days != null ? "+" + record.additional_delivery_days + " days" : "",
+      record.included_revisions != null ? record.included_revisions + " revisions" : ""].filter(Boolean).join(" · ");
+    return '<div class="cms-record-wrap s5-wrap" data-cms-record-index="' + index + '">'
+      + '<article class="cms-record s5-simple"><div class="cms-record-copy s5-copy">'
+      + '<div class="cms-record-topline"><strong>' + escapeHtml(record.name) + "</strong>"
+      + statusPill(record.is_active ? "Active" : "Inactive") + "</div>"
+      + (record.description ? '<p class="s5-desc">' + escapeHtml(record.description) + "</p>" : "")
+      + '<p class="s5-meta">' + escapeHtml(meta) + "</p>"
+      + (deliverables.length ? '<p class="s5-deliverables">Deliverables: ' + escapeHtml(deliverables.join(" · ")) + "</p>" : "")
+      + '<small class="s5-order">Order ' + escapeHtml(record.display_order ?? 0) + "</small>"
+      + '</div><div class="s5-price">' + escapeHtml(priceOrQuote(record.price_amount, record.currency)) + "</div>"
+      + recordActions(record, index, "Edit " + def.noun) + "</article></div>";
+  }
+  function creditRowHtml(record, index) {
+    const work = (state.data.works || []).find(w => w.work_id === record.work_id);
+    return '<div class="cms-record-wrap s5-wrap" data-cms-record-index="' + index + '">'
+      + '<article class="cms-record s5-simple"><div class="cms-record-copy s5-copy">'
+      + '<div class="cms-record-topline"><strong>' + escapeHtml((work?.title || record.work_id) + " — " + producerName(record.producer_id)) + "</strong>"
+      + statusPill("Linked") + "</div>"
+      + '<p class="s5-meta">' + escapeHtml(record.credit_role || "Producer") + " · Order " + escapeHtml(record.display_order ?? 0) + "</p>"
+      + "</div>" + recordActions(record, index, "Edit credit", "Remove link") + "</article></div>";
+  }
+  function stage5RecordHtml(record, def, index) {
+    switch (state.resource) {
+      case "works": return workCardHtml(record, index);
+      case "services": return serviceRowHtml(record, index);
+      case "producers": return producerRowHtml(record, index);
+      case "categories": return categoryRowHtml(record, index);
+      case "service_packages": case "service_addons": return packageRowHtml(record, index);
+      case "work_producers": return creditRowHtml(record, index);
+      default: return recordSummary(record, def, index);
+    }
+  }
+  function statusFilterOptions() {
+    switch (state.resource) {
+      case "works": case "services":
+        return [["all", "All statuses"], ["published", "Published"], ["draft", "Draft"], ["archived", "Archived"]];
+      case "producers": case "categories":
+        return [["all", "All visibility"], ["visible", "Visible"], ["hidden", "Hidden"]];
+      case "service_packages": case "service_addons":
+        return [["all", "All"], ["active", "Active"], ["inactive", "Inactive"]];
+      default: return null;
+    }
+  }
+  function matchesStatus(record) {
+    if (view.status === "all") return true;
+    if (state.resource === "works") return (record.visibility || "draft") === view.status;
+    if (state.resource === "services") return (record.status || "draft") === view.status;
+    if (state.resource === "producers" || state.resource === "categories") {
+      return view.status === "visible" ? Boolean(record.is_visible) : !record.is_visible;
+    }
+    if (state.resource === "service_packages" || state.resource === "service_addons") {
+      return view.status === "active" ? Boolean(record.is_active) : !record.is_active;
+    }
+    return true;
+  }
+  function sortRecords(items) {
+    const title = r => String(activeDefinition().title(r) || "").toLowerCase();
+    const order = r => Number(r.display_order ?? 0) || 0;
+    // No conversion exists, so raw amounts must not be compared across
+    // currencies: USD first (by amount), then other currencies grouped
+    // A-Z (by amount inside each), legacy-label / no-price last.
+    const priceKey = r => {
+      const v = state.resource === "services" ? r.starting_price : r.price_amount;
+      const legacy = state.resource === "services" && Boolean(r.legacy_price_label);
+      if (legacy || v == null || String(v).trim() === "" || !Number.isFinite(Number(v))) {
+        return [2, "", 0];
+      }
+      const cur = String(r.currency || "USD").trim().toUpperCase() || "USD";
+      return [cur === "USD" ? 0 : 1, cur, Number(v)];
+    };
+    const byPrice = dir => (a, b) => {
+      const ka = priceKey(a.record), kb = priceKey(b.record);
+      return ka[0] - kb[0] || ka[1].localeCompare(kb[1]) || dir * (ka[2] - kb[2])
+        || title(a.record).localeCompare(title(b.record));
+    };
+    const by = {
+      order: (a, b) => order(a.record) - order(b.record) || title(a.record).localeCompare(title(b.record)),
+      title: (a, b) => title(a.record).localeCompare(title(b.record)),
+      "title-desc": (a, b) => title(b.record).localeCompare(title(a.record)),
+      status: (a, b) => String(activeDefinition().status(a.record)).localeCompare(String(activeDefinition().status(b.record))) || order(a.record) - order(b.record),
+      featured: (a, b) => Number(Boolean(b.record.is_featured)) - Number(Boolean(a.record.is_featured)) || order(a.record) - order(b.record),
+      "price-asc": byPrice(1),
+      "price-desc": byPrice(-1)
+    }[view.sort] || (() => 0);
+    return items.slice().sort(by);
+  }
+  function renderStage5Tools() {
+    const host = $("#cmsStage5Tools");
+    if (!host) return;
+    if (!isContentResource()) { host.innerHTML = ""; host.hidden = true; return; }
+    host.hidden = false;
+    const tabs = (SECTION_TABS[state.resource] || []).map(([resource, label]) =>
+      '<button type="button" class="s5-tab' + (resource === state.resource ? " is-active" : "")
+      + '" data-s5-section="' + resource + '" aria-pressed="' + String(resource === state.resource) + '">'
+      + escapeHtml(label) + ' <span>' + (state.data[resource] || []).length + "</span></button>").join("");
+    const statusOptions = statusFilterOptions();
+    const statusSelect = statusOptions
+      ? '<label class="s5-filter"><span>Status</span><select data-s5-status aria-label="Filter by status">'
+        + statusOptions.map(([v, l]) => '<option value="' + v + '"' + (view.status === v ? " selected" : "") + ">" + l + "</option>").join("")
+        + "</select></label>" : "";
+    let extra = "";
+    if (state.resource === "works") {
+      const cats = (state.data.categories || []).slice().sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
+      const producers = (state.data.producers || []).slice().sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
+      extra = '<label class="s5-filter"><span>Category</span><select data-s5-category aria-label="Filter by category">'
+        + '<option value="all"' + (view.category === "all" ? " selected" : "") + ">All categories</option>"
+        + cats.map(c => '<option value="' + escapeHtml(c.category_id) + '"' + (view.category === c.category_id ? " selected" : "") + ">" + escapeHtml(c.name || c.category_id) + "</option>").join("")
+        + '<option value="__none"' + (view.category === "__none" ? " selected" : "") + ">Uncategorized</option></select></label>"
+        + '<label class="s5-filter"><span>Producer</span><select data-s5-producer aria-label="Filter by producer">'
+        + '<option value="all"' + (view.producer === "all" ? " selected" : "") + ">All producers</option>"
+        + producers.map(p => '<option value="' + escapeHtml(p.producer_id) + '"' + (view.producer === p.producer_id ? " selected" : "") + ">" + escapeHtml(p.display_name || p.producer_id) + "</option>").join("")
+        + "</select></label>"
+        + '<label class="s5-check"><input type="checkbox" data-s5-featured' + (view.featuredOnly ? " checked" : "") + "> Featured only</label>";
+    }
+    const sortOptions = [["order", "Manual order"], ["title", "Title A–Z"], ["title-desc", "Title Z–A"], ["status", "Status"]];
+    if (state.resource === "works") sortOptions.push(["featured", "Featured first"]);
+    if (["services", "service_packages", "service_addons"].includes(state.resource)) {
+      sortOptions.push(["price-asc", "Price: low to high (USD first)"], ["price-desc", "Price: high to low (USD first)"]);
+    }
+    const sortSelect = '<label class="s5-filter"><span>Sort</span><select data-s5-sort aria-label="Sort records">'
+      + sortOptions.map(([v, l]) => '<option value="' + v + '"' + (view.sort === v ? " selected" : "") + ">" + l + "</option>").join("")
+      + "</select></label>";
+    const viewToggle = state.resource === "works"
+      ? '<div class="s5-viewtoggle" role="group" aria-label="Works view">'
+        + '<button type="button" data-s5-view="grid" aria-pressed="' + String(view.worksMode === "grid") + '" class="' + (view.worksMode === "grid" ? "is-active" : "") + '">▦ Grid</button>'
+        + '<button type="button" data-s5-view="list" aria-pressed="' + String(view.worksMode === "list") + '" class="' + (view.worksMode === "list" ? "is-active" : "") + '">☰ List</button></div>'
+      : "";
+    host.innerHTML = '<div class="s5-tabs" role="group" aria-label="Section">' + tabs + "</div>"
+      + '<div class="s5-filterrow">' + statusSelect + extra + sortSelect + viewToggle + "</div>";
+  }
+  function resetStage5Filters() {
+    view.status = "all"; view.category = "all"; view.producer = "all"; view.featuredOnly = false;
+  }
+  // R5-02: Overview health / Ctrl K / pool jumps (gotoCms) must land on the
+  // target record even when a Stage 5 filter on the already-active resource
+  // hides it, so a jump always resets filters/search state first.
+  window.__pvCmsResetFiltersForJump = () => {
+    resetStage5Filters();
+    const box = $("#cmsSearch");
+    if (box) box.value = "";
+    if (state.loaded) renderRecords();
+  };
 
   function renderRecords() {
     const def = activeDefinition();
     const search = ($("#cmsSearch")?.value || "").trim().toLowerCase();
     const records = activeRecords();
-    const visible = records.map((record, index) => ({ record, index })).filter(({ record }) => {
-      return !search || JSON.stringify(record).toLowerCase().includes(search);
+    let visible = records.map((record, index) => ({ record, index })).filter(({ record }) => {
+      if (search && !JSON.stringify(record).toLowerCase().includes(search)) return false;
+      if (!isContentResource()) return true;
+      if (!matchesStatus(record)) return false;
+      if (state.resource === "works") {
+        if (view.featuredOnly && !record.is_featured) return false;
+        if (view.category === "__none" && record.category_id) return false;
+        if (view.category !== "all" && view.category !== "__none" && record.category_id !== view.category) return false;
+        if (view.producer !== "all" && !workCredits(record.work_id).some(r => r.producer_id === view.producer)) return false;
+      }
+      return true;
     });
+    if (isContentResource()) visible = sortRecords(visible);
     returnEditorToHost();
     poolWorkIdSet = new Set(typeof window.pvComputePool === "function"
       ? window.pvComputePool(state.data.works || [], state.data.categories || [],
           window.__pvFreebiesSaved || []).poolWorkIds
       : []);
     renderResources();
+    const panel = $("#cmsPanel");
+    if (panel) panel.dataset.cmsResource = state.resource;
+    const copy = SECTION_COPY[state.resource];
+    if (copy && panel?.dataset.cmsMode !== "legal") {
+      $("#cmsTitle").textContent = copy[0];
+      $("#cmsIntro").textContent = copy[1];
+      $("#cmsEyebrow").textContent = "Content";
+      $("#cmsPhaseLabel").textContent = "PORTFOLIO & SERVICES";
+    }
+    renderStage5Tools();
     $("#cmsCollectionTitle").textContent = def.label;
-    $("#cmsCollectionMeta").textContent = search ? "Showing " + visible.length + " of " + records.length + " records" : records.length + (records.length === 1 ? " record" : " records");
-    $("#cmsRecords").innerHTML = visible.length
-      ? visible.map(({ record, index }) => recordSummary(record, def, index)).join("")
-      : '<div class="cms-empty">' + (search ? "No records match this search." : emptyStateHtml()) + '</div>';
+    const filtered = Boolean(search) || (isContentResource() && (view.status !== "all" || view.category !== "all" || view.producer !== "all" || view.featuredOnly));
+    $("#cmsCollectionMeta").textContent = filtered
+      ? "Showing " + visible.length + " of " + records.length + " records"
+      : records.length + (records.length === 1 ? " record" : " records");
+    const list = $("#cmsRecords");
+    list.classList.toggle("s5-grid", state.resource === "works" && view.worksMode === "grid");
+    list.classList.toggle("s5-list", !(state.resource === "works" && view.worksMode === "grid"));
+    list.innerHTML = visible.length
+      ? visible.map(({ record, index }) => stage5RecordHtml(record, def, index)).join("")
+      : '<div class="cms-empty">' + (filtered
+          ? "No records match this search or filter."
+            + '<div class="cms-empty-action"><button class="btn alt" type="button" data-s5-clear>Clear search &amp; filters</button></div>'
+          : emptyStateHtml()) + "</div>";
     $("#cmsAddRecord").textContent = "＋ Add " + def.noun;
     placeEditorUnderTarget();
   }
@@ -1146,18 +1533,28 @@
   }
 
   async function refreshRelated(message) {
-    await loadData();
+    const ok = await loadData({ quiet: true, keepList: true });
     renderRelated();
     refreshDirty();
     placeEditorUnderTarget();
-    if (message) setNotice(message, "success");
+    if (ok) {
+      setEditorError("");
+      if (message) setNotice(message, "success");
+    } else {
+      // The write succeeded; only the reload failed. Never repeat the write.
+      const text = "Saved, but the latest data could not be loaded. Retry refresh — do not save again.";
+      setNotice(text, "error");
+      setEditorError(text, true);
+    }
+    return ok;
   }
 
   async function relatedAction(event) {
     const host = $("#cmsRelated");
-    if (!host || !state.editing) return;
+    if (!host || !state.editing || cmsSaving) return;
     const workId = state.editing.work_id;
     const serviceId = state.editing.service_id;
+    setCmsSaving(true);
     try {
       const creditAdd = event.target.closest("[data-credit-add]");
       const creditSave = event.target.closest("[data-credit-save]");
@@ -1252,8 +1649,11 @@
       refreshDirty();
     } catch (error) {
       setNotice(error.message, "error");
+      setEditorError(error.message);
       renderRelated();
       refreshDirty();
+    } finally {
+      setCmsSaving(false);
     }
   }
 
@@ -1263,6 +1663,7 @@
     closeEditor();
     const searchBox = $("#cmsSearch");
     if (searchBox) searchBox.value = "";
+    resetStage5Filters();
     state.resource = resource;
     renderRecords();
     openEditor(record, preset);
@@ -1275,7 +1676,8 @@
     state.editorTarget = record ? Object.fromEntries(def.keys.map(key => [key, record[key]])) : null;
     $("#cmsEditorTitle").textContent = record ? "Edit " + def.noun : "Add " + def.noun;
     const saveButton = $("#cmsSaveRecord");
-    if (saveButton) saveButton.textContent = "Save record";
+    if (saveButton) saveButton.textContent = "Save " + def.noun;
+    setEditorError("");
     $("#cmsEditorFields").innerHTML = fieldsHtml(def, values, Boolean(record));
     if (state.resource === "commission_form_versions") initCommissionFormBuilder();
     if (state.resource === "producers") {
@@ -1294,15 +1696,17 @@
     if (badge) {
       const status = record ? def.status(record) : "";
       badge.hidden = !record;
-      badge.textContent = status === "Published" ? "Live" : status;
+      badge.textContent = status;
       badge.dataset.status = String(status).toLowerCase().replace(/[^a-z]+/g, "-");
     }
     relatedForm = null;
     renderRelated();
     $("#cmsEditor").classList.remove("hidden");
+    document.body.classList.add("cms-editor-open");
     placeEditorUnderTarget();
     resetDirtyBaseline();
-    if (window.innerWidth <= 1080) $("#cmsEditor").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const firstField = $("#cmsEditorFields [data-cms-field]:not([disabled])");
+    if (firstField && window.innerWidth > 560) firstField.focus({ preventScroll: true });
   }
 
   function serializeEditor() {
@@ -1343,21 +1747,25 @@
   }
 
   async function saveEditor() {
+    if (cmsSaving) return;
     const def = activeDefinition();
     let payload;
     try { payload = serializeEditor(); }
-    catch (error) { setNotice(error.message, "error"); return; }
+    catch (error) { setNotice(error.message, "error"); setEditorError(error.message); return; }
     for (const field of def.fields.filter(item => item.required)) {
       const node = $(`[data-cms-field="${field.key}"]`, $("#cmsEditorFields"));
       if (!node || !String(node.value || "").trim()) {
         setNotice("Please complete " + field.label + ".", "error");
+        setEditorError("Please complete " + field.label + ".");
         focusField(node);
         return;
       }
     }
     const saveButton = $("#cmsSaveRecord");
+    setCmsSaving(true);
     saveButton.disabled = true;
     saveButton.textContent = "Saving…";
+    setEditorError("");
     try {
       if (state.editing) {
         const keys = Object.fromEntries(def.keys.map(key => [key, state.editing[key]]));
@@ -1367,30 +1775,46 @@
       }
       setDirty(false, true); // saved: closing must not ask to confirm
       closeEditor();
-      await loadData();
-      setNotice(def.noun[0].toUpperCase() + def.noun.slice(1) + " saved successfully.", "success");
+      const refreshed = await loadData({ quiet: true });
+      if (refreshed) {
+        setNotice(def.noun[0].toUpperCase() + def.noun.slice(1) + " saved successfully.", "success");
+      } else {
+        // Write succeeded, reload failed: do not claim the save failed and
+        // do not repeat it. Retry is GET-only via the error state button.
+        setNotice("Saved, but the latest data could not be loaded. Use Retry refresh — do not save again.", "error");
+      }
     } catch (error) {
       setNotice(error.message, "error");
+      setEditorError(error.message);
     } finally {
+      setCmsSaving(false);
       saveButton.disabled = false;
-      saveButton.textContent = "Save record";
+      saveButton.textContent = "Save " + def.noun;
     }
   }
 
   async function archiveRecord(index) {
+    if (cmsSaving) return;
     const def = activeDefinition();
     const record = activeRecords()[index];
     if (!record) return;
     const action = state.resource === "work_producers" ? "remove this producer credit" : "archive this " + def.noun;
     if (!window.confirm("Are you sure you want to " + action + "?")) return;
     const keys = Object.fromEntries(def.keys.map(key => [key, record[key]]));
+    setCmsSaving(true);
     try {
       await api(state.resource, "DELETE", {}, keys);
       closeEditor();
-      await loadData();
-      setNotice(state.resource === "work_producers" ? "Credit link removed." : "Record archived. Its data remains in the database.", "success");
+      const refreshed = await loadData({ quiet: true });
+      if (refreshed) {
+        setNotice(state.resource === "work_producers" ? "Credit link removed." : "Record archived. Its data remains in the database.", "success");
+      } else {
+        setNotice("Archived, but the latest data could not be loaded. Use Retry refresh.", "error");
+      }
     } catch (error) {
       setNotice(error.message, "error");
+    } finally {
+      setCmsSaving(false);
     }
   }
 
@@ -1497,14 +1921,95 @@
   }
 
   function bindEvents() {
+    // Stage 5: section tabs, filters, sort, grid/list, retry, clear.
+    $("#cmsStage5Tools")?.addEventListener("click", event => {
+      const section = event.target.closest("[data-s5-section]");
+      if (section) {
+        const resource = section.dataset.s5Section;
+        if (resource === state.resource) return;
+        if (blockedWhileSaving() || !confirmLeaveIfDirty()) return;
+        closeEditor();
+        const searchBox = $("#cmsSearch");
+        if (searchBox) searchBox.value = "";
+        resetStage5Filters();
+        state.resource = resource;
+        setNotice("");
+        renderRecords();
+        return;
+      }
+      const mode = event.target.closest("[data-s5-view]");
+      if (mode) {
+        view.worksMode = mode.dataset.s5View === "list" ? "list" : "grid";
+        try { localStorage.setItem("pv_admin_works_view", view.worksMode); } catch {}
+        renderRecords();
+      }
+    });
+    $("#cmsStage5Tools")?.addEventListener("change", event => {
+      const node = event.target;
+      if (node.matches("[data-s5-status]")) view.status = node.value;
+      else if (node.matches("[data-s5-category]")) view.category = node.value;
+      else if (node.matches("[data-s5-producer]")) view.producer = node.value;
+      else if (node.matches("[data-s5-featured]")) view.featuredOnly = node.checked;
+      else if (node.matches("[data-s5-sort]")) view.sort = node.value;
+      else return;
+      renderRecords();
+      const again = $("#cmsStage5Tools " + (node.dataset.s5Status !== undefined ? "[data-s5-status]"
+        : node.dataset.s5Category !== undefined ? "[data-s5-category]"
+        : node.dataset.s5Producer !== undefined ? "[data-s5-producer]"
+        : node.dataset.s5Featured !== undefined ? "[data-s5-featured]" : "[data-s5-sort]"));
+      if (again) again.focus({ preventScroll: true });
+    });
+    // Sidebar Portfolio / Services / Producers open their own resource.
+    $$("#sidebar [data-shell-route]").forEach(button => {
+      const route = button.dataset.shellRoute;
+      const resource = { portfolio: "works", services: "services", producers: "producers" }[route];
+      if (!resource) return;
+      button.addEventListener("click", () => {
+        setTimeout(() => {
+          if (blockedWhileSaving()) return;
+          if (state.resource === resource) { renderRecords(); return; }
+          closeEditor();
+          const searchBox = $("#cmsSearch");
+          if (searchBox) searchBox.value = "";
+          resetStage5Filters();
+          state.resource = resource;
+          setNotice("");
+          if (state.loaded) renderRecords();
+          else loadData();
+        }, 0);
+      });
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || cmsSaving) return;
+      // R5-03: an overlay above the drawer owns Escape (it closes itself).
+      const overlayOpen = ["#cmdOverlay", "#mediaOverlay"].some(sel => {
+        const el = $(sel);
+        return el && !el.hidden;
+      });
+      if (overlayOpen) return;
+      if (document.body.classList.contains("cms-editor-open") && confirmLeaveIfDirty()) closeEditor();
+      // Capture: the overlay handlers (bubble) close their overlay first,
+      // so overlay state must be read before they run.
+    }, true);
+    $("#cmsEditorScrim")?.addEventListener("click", () => {
+      if (!cmsSaving && confirmLeaveIfDirty()) closeEditor();
+    });
+    $("#cmsEditor")?.addEventListener("click", event => {
+      if (event.target.closest("[data-cms-retry-refresh]")) {
+        loadData({ quiet: true, keepList: true }).then(ok => {
+          if (ok) { setEditorError(""); renderRelated(); refreshDirty(); setNotice("Records are up to date.", "success"); }
+        });
+      }
+    });
     $("#cmsResourceNav").addEventListener("click", event => {
       const button = event.target.closest("[data-cms-resource]");
       if (!button) return;
       if (state.resource !== button.dataset.cmsResource) {
-        if (!confirmLeaveIfDirty()) return;
+        if (blockedWhileSaving() || !confirmLeaveIfDirty()) return;
         closeEditor();
         const searchBox = $("#cmsSearch");
         if (searchBox) searchBox.value = "";
+        resetStage5Filters();
       }
       state.resource = button.dataset.cmsResource;
       renderRecords();
@@ -1514,19 +2019,27 @@
       const archive = event.target.closest("[data-cms-archive]");
       const publish = event.target.closest("[data-cms-publish]");
       const nextVersion = event.target.closest("[data-cms-next-version]");
-      const emptyAdd = event.target.closest("[data-cms-empty-add]");
-      const emptyResource = event.target.closest("[data-cms-empty-resource]");
-      if (emptyAdd) { if (confirmLeaveIfDirty()) openEditor(); return; }
-      if (emptyResource) {
-        if (confirmLeaveIfDirty()) switchResource(emptyResource.dataset.cmsEmptyResource);
+      if (event.target.closest("[data-cms-retry]")) { loadData(); return; }
+      if (event.target.closest("[data-s5-clear]")) {
+        resetStage5Filters();
+        const box = $("#cmsSearch");
+        if (box) box.value = "";
+        renderRecords();
         return;
       }
-      if (edit) { if (confirmLeaveIfDirty()) openEditor(activeRecords()[Number(edit.dataset.cmsEdit)]); }
-      if (archive) { if (confirmLeaveIfDirty()) archiveRecord(Number(archive.dataset.cmsArchive)); }
-      if (publish) publishVersion(Number(publish.dataset.cmsPublish));
-      if (nextVersion) { if (confirmLeaveIfDirty()) createNextVersion(Number(nextVersion.dataset.cmsNextVersion)); }
+      const emptyAdd = event.target.closest("[data-cms-empty-add]");
+      const emptyResource = event.target.closest("[data-cms-empty-resource]");
+      if (emptyAdd) { if (!blockedWhileSaving() && confirmLeaveIfDirty()) openEditor(); return; }
+      if (emptyResource) {
+        if (!blockedWhileSaving() && confirmLeaveIfDirty()) switchResource(emptyResource.dataset.cmsEmptyResource);
+        return;
+      }
+      if (edit) { if (!blockedWhileSaving() && confirmLeaveIfDirty()) openEditor(activeRecords()[Number(edit.dataset.cmsEdit)]); }
+      if (archive) { if (!blockedWhileSaving() && confirmLeaveIfDirty()) archiveRecord(Number(archive.dataset.cmsArchive)); }
+      if (publish) { if (!blockedWhileSaving()) publishVersion(Number(publish.dataset.cmsPublish)); }
+      if (nextVersion) { if (!blockedWhileSaving() && confirmLeaveIfDirty()) createNextVersion(Number(nextVersion.dataset.cmsNextVersion)); }
     });
-    $("#cmsAddRecord").addEventListener("click", () => { if (confirmLeaveIfDirty()) openEditor(); });
+    $("#cmsAddRecord").addEventListener("click", () => { if (!blockedWhileSaving() && confirmLeaveIfDirty()) openEditor(); });
     $("#cmsEditor").addEventListener("click", event => {
       const create = event.target.closest("[data-cms-relation-create]");
       if (!create) {
@@ -1536,6 +2049,7 @@
         return;
       }
       event.preventDefault();
+      if (blockedWhileSaving()) return;
       const target = create.dataset.cmsRelationCreate;
       if (!definitions.some(def => def.id === target)) return;
       if (!window.confirm("Leave this unsaved record and create a new " + byId(target).noun + " first? Unsaved changes here will be lost.")) return;
@@ -1565,13 +2079,13 @@
       refreshDirty();
     });
     $("#cmsRelated")?.addEventListener("click", relatedAction);
-    const closeEditorAction = () => { if (confirmLeaveIfDirty()) closeEditor(); };
+    const closeEditorAction = () => { if (!blockedWhileSaving() && confirmLeaveIfDirty()) closeEditor(); };
     // Console owns the single Cancel; guard both ids so removing one is safe.
     $("#cmsCancelEdit")?.addEventListener("click", closeEditorAction);
     $("#cmsCancelEditBottom")?.addEventListener("click", closeEditorAction);
     $("#cmsSaveRecord")?.addEventListener("click", saveEditor);
     const saveButton = $("#cmsSaveRecord");
-    if (saveButton) saveButton.textContent = "Save record";
+    if (saveButton) saveButton.textContent = "Save " + activeDefinition().noun;
     $("#cmsRefresh").addEventListener("click", loadData);
     $("#cmsSearch").addEventListener("input", renderRecords);
     // One upload path for the Upload dropdown and the Works dropzone:
