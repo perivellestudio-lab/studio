@@ -3,12 +3,12 @@ const $=s=>document.querySelector(s);let orders=[],settings={},toastTimer;const 
 function notifyFromGlobal(){const el=$("#globalMessage");if(!el)return;new MutationObserver(()=>{const msg=el.textContent.trim();if(!msg)return;const bad=/could not|failed|stale|out of date/i.test(msg);const ok=!bad&&/saved|copied|uploaded|discarded|updated|deleted/i.test(msg);const busy=/uploading|signing/i.test(msg);showToast(msg,ok||busy?undefined:"error")}).observe(el,{childList:true,characterData:true,subtree:true})}const statuses=["Awaiting Review","Quotation Sent","Awaiting Payment","In Production","Revision","Completed","On Hold","Cancelled","Waiting for client response","Demo ready — Awaiting feedback","Preparing final delivery"];const paymentStatuses=["Unpaid","Partially paid","Paid","Refunded"];
 const ACTIVE_STATUSES=["In Production","Revision","Quotation Sent","Awaiting Payment","Waiting for client response","Demo ready — Awaiting feedback","Preparing final delivery","On Hold"];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-async function api(path,options={}){const r=await fetch(path,{credentials:"same-origin",...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok||d.ok===false)throw new Error(d.message||"Request failed.");return d}
+async function api(path,options={}){const r=await fetch(path,{credentials:"same-origin",...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok||d.ok!==true)throw new Error(d.message||"Unexpected response from the server. Your change may not have been saved \u2014 press Refresh to check.");return d}
 function setupPanelMinimize(){document.querySelectorAll('section.panel[id$="Panel"]').forEach(panel=>{if(panel.dataset.minimizeReady)return;panel.dataset.minimizeReady="true";const first=panel.firstElementChild;if(!first)return;const head=document.createElement("div");head.className="panel-collapse-head";const body=document.createElement("div");body.className="panel-content";head.appendChild(first);const toggle=document.createElement("button");toggle.type="button";toggle.className="panel-collapse-toggle";toggle.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg>';toggle.setAttribute("aria-expanded","true");toggle.setAttribute("aria-label","Minimize section");toggle.classList.add("is-open");head.appendChild(toggle);while(panel.firstChild)body.appendChild(panel.firstChild);panel.append(head,body);toggle.addEventListener("click",()=>{const collapsed=body.classList.toggle("is-collapsed");panel.classList.toggle("is-minimized",collapsed);toggle.classList.toggle("is-open",!collapsed);toggle.setAttribute("aria-expanded",String(!collapsed));toggle.setAttribute("aria-label",collapsed?"Expand section":"Minimize section");});});}
 function showAuth(on){const co=$("#cmdOpen");if(co)co.hidden=on;$("#loginView").classList.toggle("hidden",!on);$("#dashboard").classList.toggle("hidden",on);$("#logoutTop").hidden=on;document.body.classList.toggle("is-authed",!on);if(on)document.body.classList.remove("nav-open")}
 async function init(){setupPanelMinimize();try{const a=await api("/api/admin-auth");if(a.authenticated){showAuth(false);await load()}else showAuth(true)}catch{showAuth(true)}}
 $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();$("#loginButton").disabled=true;$("#loginMessage").textContent="Signing in…";try{await api("/api/admin-auth",{method:"POST",body:JSON.stringify({password:$("#password").value})});$("#password").value="";showAuth(false);await load()}catch(err){$("#loginMessage").textContent=err.message}finally{$("#loginButton").disabled=false}});
-async function signOut(){try{await api("/api/admin-auth?action=logout",{method:"POST",body:JSON.stringify({action:"logout"})})}finally{showAuth(true)}}$("#logoutTop").addEventListener("click",signOut);
+async function signOut(){try{await api("/api/admin-auth?action=logout",{method:"POST",body:JSON.stringify({action:"logout"})})}catch{}finally{showAuth(true)}}$("#logoutTop").addEventListener("click",signOut);
 function setLoading(on){const dash=$("#dashboard");if(!dash)return;dash.setAttribute("aria-busy",String(on));let sk=$("#pvSkeleton");if(on&&!sk){sk=document.createElement("div");sk.id="pvSkeleton";sk.className="pv-skeleton";sk.setAttribute("role","status");sk.innerHTML="<p>Loading admin data\u2026</p><div class=\"pv-skel-row\"></div><div class=\"pv-skel-row\"></div><div class=\"pv-skel-row short\"></div>";const c=dash.querySelector(".content");if(c)c.prepend(sk)}if(!on&&sk)sk.remove()}
 /* R-07 fix (CR): stale is per-record (Map id -> info), never one slot, and
    load() carries a sequence token: only the most recently started load may
@@ -462,7 +462,7 @@ function commSearchText(o){
  return [o.request_id,o.id,o.order_id,o.legacy_id,b.name,b.contact,b.type,b.license,b.moodBpm,
   b.duration,b.character,b.reference,b.extra,b.budget,o.status,payStatus(o),o.quoted_price,
   b.deadline||"",deadlineOf(o)?fmtDate(b.deadline):"",o.quotation_note,
-  (o.production_updates||[]).map(u=>typeof u==="string"?u:u.text||"").join(" "),
+  (Array.isArray(o.production_updates)?o.production_updates:[]).map(u=>typeof u==="string"?u:u.text||"").join(" "),
   Object.values(o.answers||{}).join(" ")].join(" ").toLowerCase();
 }
 function commFilterValues(){
@@ -976,7 +976,7 @@ function isCommDrawerDirty(){return !!(drawerState.id&&drawerState.dirty)}
 function drawerFieldValues(o){
  return{status:o.status,payment_status:payStatus(o),quoted_price:o.quoted_price??"",
   quotation_note:o.quotation_note||"",preview_url:o.preview_url||"",delivery_url:o.delivery_url||"",
-  production_updates:(o.production_updates||[]).map(u=>typeof u==="string"?u:u.text||"").join("\n"),
+  production_updates:(Array.isArray(o.production_updates)?o.production_updates:[]).map(u=>typeof u==="string"?u:u.text||"").join("\n"),
   admin_note:o.admin_note||""};
 }
 function drawerDraft(){
