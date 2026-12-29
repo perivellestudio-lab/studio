@@ -1,6 +1,6 @@
 
 const $=s=>document.querySelector(s);let orders=[],settings={},toastTimer;const collapsedOrders=new Set(),knownOrderIds=new Set();let lastToast={msg:"",at:0};function showToast(message,type){const now=Date.now();if(message===lastToast.msg&&now-lastToast.at<800)return;lastToast={msg:message,at:now};const stack=$("#toastStack");if(!stack)return;const el=document.createElement("div");el.className="toast-item"+(type==="error"?" is-error":"");el.setAttribute("role","status");const icon=document.createElement("span");icon.className="toast-icon";icon.textContent=type==="error"?"!":"✓";const text=document.createElement("span");text.textContent=message;el.append(icon,text);stack.appendChild(el);requestAnimationFrame(()=>el.classList.add("show"));setTimeout(()=>{el.classList.remove("show");setTimeout(()=>el.remove(),250)},type==="error"?5200:3400)}
-function notifyFromGlobal(){const el=$("#globalMessage");if(!el)return;new MutationObserver(()=>{const msg=el.textContent.trim();if(!msg)return;const ok=/saved|copied|uploaded|discarded|updated|deleted/i.test(msg);const busy=/uploading|signing/i.test(msg);showToast(msg,ok||busy?undefined:"error")}).observe(el,{childList:true,characterData:true,subtree:true})}const statuses=["Awaiting Review","Quotation Sent","Awaiting Payment","In Production","Revision","Completed","On Hold","Cancelled","Waiting for client response","Demo ready — Awaiting feedback","Preparing final delivery"];const paymentStatuses=["Unpaid","Partially paid","Paid","Refunded"];
+function notifyFromGlobal(){const el=$("#globalMessage");if(!el)return;new MutationObserver(()=>{const msg=el.textContent.trim();if(!msg)return;const bad=/could not|failed|stale|out of date/i.test(msg);const ok=!bad&&/saved|copied|uploaded|discarded|updated|deleted/i.test(msg);const busy=/uploading|signing/i.test(msg);showToast(msg,ok||busy?undefined:"error")}).observe(el,{childList:true,characterData:true,subtree:true})}const statuses=["Awaiting Review","Quotation Sent","Awaiting Payment","In Production","Revision","Completed","On Hold","Cancelled","Waiting for client response","Demo ready — Awaiting feedback","Preparing final delivery"];const paymentStatuses=["Unpaid","Partially paid","Paid","Refunded"];
 const ACTIVE_STATUSES=["In Production","Revision","Quotation Sent","Awaiting Payment","Waiting for client response","Demo ready — Awaiting feedback","Preparing final delivery","On Hold"];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(path,options={}){const r=await fetch(path,{credentials:"same-origin",...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok||d.ok===false)throw new Error(d.message||"Request failed.");return d}
@@ -10,7 +10,53 @@ async function init(){setupPanelMinimize();try{const a=await api("/api/admin-aut
 $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();$("#loginButton").disabled=true;$("#loginMessage").textContent="Signing in…";try{await api("/api/admin-auth",{method:"POST",body:JSON.stringify({password:$("#password").value})});$("#password").value="";showAuth(false);await load()}catch(err){$("#loginMessage").textContent=err.message}finally{$("#loginButton").disabled=false}});
 async function signOut(){try{await api("/api/admin-auth?action=logout",{method:"POST",body:JSON.stringify({action:"logout"})})}finally{showAuth(true)}}$("#logoutTop").addEventListener("click",signOut);
 function setLoading(on){const dash=$("#dashboard");if(!dash)return;dash.setAttribute("aria-busy",String(on));let sk=$("#pvSkeleton");if(on&&!sk){sk=document.createElement("div");sk.id="pvSkeleton";sk.className="pv-skeleton";sk.setAttribute("role","status");sk.innerHTML="<p>Loading admin data\u2026</p><div class=\"pv-skel-row\"></div><div class=\"pv-skel-row\"></div><div class=\"pv-skel-row short\"></div>";const c=dash.querySelector(".content");if(c)c.prepend(sk)}if(!on&&sk)sk.remove()}
-async function load(){setLoading(true);ovLoadError="";ovLoading=true;renderOverview();try{const d=await api("/api/admin-data");if(!Array.isArray(d.orders))throw new Error("Dashboard data was incomplete. Press Refresh to try again.");orders=d.orders;orders.forEach(o=>{if(!knownOrderIds.has(o.request_id)){collapsedOrders.add(o.request_id);knownOrderIds.add(o.request_id)}});settings=d.settings||{};ovLoadedAt=new Date();renderStats();renderOrders();renderFreebies();renderLinks();renderCommissionStatus();renderIdentity();renderAudioTracks();renderPoolPanel(false);renderMedia();showPage(pageFromHash());document.dispatchEvent(new Event("admin-dashboard-loaded"))}catch(err){ovLoadError=err.message;renderOverview();const m=$("#globalMessage");if(m)m.textContent="Could not load commissions: "+err.message+(ovLoadedAt?" Showing the last loaded data — press Refresh to retry.":" Press Refresh to retry.");if(!orders.length){const rc=$("#ordersResultCount");if(rc)rc.textContent="Commissions failed to load — press Refresh."}}finally{ovLoading=false;renderOverview();setLoading(false)}}
+/* R-07 fix (CR): stale is per-record (Map id -> info), never one slot, and
+   load() carries a sequence token: only the most recently started load may
+   apply its snapshot or clear stale entries. A stale entry is cleared only
+   by an applied load that started after that mutation completed
+   (entry.baseSeq < load seq), so a slow older GET can neither overwrite
+   newer orders nor unblock another record. */
+const commStale=new Map();let commStaleRetrying=false,commLoadSeq=0,commAppliedSeq=0;
+async function load(opts={}){
+ const seq=++commLoadSeq;
+ setLoading(true);ovLoadError="";ovLoading=true;renderOverview();
+ try{
+  const d=await api("/api/admin-data");
+  if(seq!==commLoadSeq)return "superseded"; /* older GET: never apply, never clear stale */
+  if(!Array.isArray(d.orders))throw new Error("Dashboard data was incomplete. Press Refresh to try again.");
+  const drawerId=drawerState.id,drawerWasStale=!!(drawerId&&commStale.has(drawerId));
+  orders=d.orders;
+  orders.forEach(o=>{if(!knownOrderIds.has(o.request_id)){collapsedOrders.add(o.request_id);knownOrderIds.add(o.request_id)}});
+  settings=d.settings||{};ovLoadedAt=new Date();commAppliedSeq=seq;
+  for(const [staleId,info] of commStale)if(info.baseSeq<seq)commStale.delete(staleId);
+  renderCommStaleBanner();renderStats();renderOrders();renderFreebies();renderLinks();
+  renderCommissionStatus();renderIdentity();renderAudioTracks();renderPoolPanel(false);
+  renderMedia();showPage(pageFromHash());
+  /* Drawer reconciliation on fresh data: a record that no longer exists
+     (deleted) closes the drawer so Save can never PATCH it again; a clean
+     formerly-stale drawer re-renders fresh, a dirty one stays view-only. */
+  if(drawerId&&drawerState.id===drawerId){
+   if(!orders.some(o=>o.request_id===drawerId)){drawerState.dirty=false;closeCommDrawer(true)}
+   else if(drawerWasStale&&!commStale.has(drawerId)){
+    if(drawerState.dirty||commActionLocks.size){
+     drawerState.staleDraft=true;
+     const inline=document.querySelector(".cm4-stale-inline");if(inline)inline.remove();
+    }else openCommDrawer(drawerId);
+   }
+  }
+  syncCommActionUi();
+  document.dispatchEvent(new Event("admin-dashboard-loaded"));
+  return true;
+ }catch(err){
+  if(seq!==commLoadSeq)return "superseded";
+  ovLoadError=err.message;renderOverview();renderCommStaleBanner();
+  if(!opts.suppressGlobalMessage){const m=$("#globalMessage");if(m)m.textContent="Could not load commissions: "+err.message+(ovLoadedAt?" Showing the last loaded data \u2014 press Refresh to retry.":" Press Refresh to retry.")}
+  if(!orders.length){const rc=$("#ordersResultCount");if(rc)rc.textContent="Commissions failed to load \u2014 press Refresh."}
+  return false;
+ }finally{
+  if(seq===commLoadSeq){ovLoading=false;renderOverview();setLoading(false)}
+ }
+}
 /* Gate 4 Stage 3 — Overview (Concept D) over the existing loaded data.
    One render layer: this replaces the old Today inbox + stat cards +
    analytics panel, and pvSimplify no longer regroups anything here.
@@ -194,7 +240,7 @@ function renderOverview(){
    const archived=orders.filter(o=>o.is_archived).length;
    const cancelled=orders.filter(o=>o.status==="Cancelled").length;
    const rate=orders.length?Math.round(orders.filter(o=>o.status==="Completed").length/orders.length*100):0;
-   const quotes=quoteTotals(orders);
+   const quotes=quoteTotals(orders),legacyQuotes=legacyQuoteCount(orders);
    const unpaidCount=orders.filter(o=>["Unpaid","Partially paid"].includes(payStatus(o))).length;
    const works=Array.isArray(cms.works)?cms.works:[],services=Array.isArray(cms.services)?cms.services:[];
    const pubWorks=works.filter(w=>w.visibility==="published").length;
@@ -224,7 +270,7 @@ function renderOverview(){
     +ovStatline("Published works",cmsReady?pubWorks+" of "+liveWorks:"—")
     +ovStatline("Published services",cmsReady?pubServices+" of "+services.filter(s=>s.status!=="archived").length:"—")
     +ovStatline("Tracks in player pool",pool==null?"—":pool)
-    +'<p class="ov3-note">Money figures are quoted amounts (quoted USD) from the loaded requests, not actual revenue received or verified amounts owed: Paid quotes is the quoted amount on orders marked Paid. Unpaid quotes is only an outstanding estimate — the quoted amount on Unpaid orders that are not Cancelled and not archived. Partially paid orders are not in that estimate (their full quoted amount is not treated as unpaid) and no remaining balance is estimated; they appear only in the count above. Completion rate is Completed ÷ all loaded, including cancelled and archived in the total.</p>'
+    +'<p class="ov3-note">Money figures are quoted amounts (quoted USD) from the loaded requests, not actual revenue received or verified amounts owed: Paid quotes is the quoted amount on orders marked Paid. Unpaid quotes is only an outstanding estimate — the quoted amount on Unpaid orders that are not Cancelled and not archived. Partially paid orders are not in that estimate (their full quoted amount is not treated as unpaid) and no remaining balance is estimated; they appear only in the count above. Completion rate is Completed ÷ all loaded, including cancelled and archived in the total.'+(legacyQuotes?" "+legacyQuotes+" stored quote(s) are legacy/non-USD (e.g. Rp/IDR or text) and are excluded from the USD figures above — shown exactly as stored, never converted.":"")+'</p>'
     +'<h3 class="ov3-glance-h">Requests — last 6 months (Asia/Jakarta)</h3>'
     +(orders.length?months.map(m=>'<div class="ov3-bar-row"><span>'+esc(m.label)+'</span><span class="ov3-bar"><i style="width:'+Math.round(m.count/maxM*100)+'%"></i></span><span class="ov3-bar-n">'+m.count+'</span></div>').join("")
       :'<p class="ov3-note">No requests loaded yet — monthly counts appear once requests arrive.</p>')
@@ -252,9 +298,31 @@ function renderCmsSubmissionDetails(order){
  const termsHtml=terms?'<div class="order-fields cms-order-terms">'+field("Terms of Service",(terms.title||"Terms of Service")+" · v"+terms.version_number)+field("Accepted at",accepted)+'</div>':"";
  return (custom.length?'<div class="order-section-label">Additional form answers</div><div class="order-fields cms-order-answers">'+answerHtml+'</div>':"")+termsHtml;
 }
-function renderTimeline(items){if(!Array.isArray(items)||!items.length)return "No status changes recorded yet.";return items.slice().reverse().map(t=>"<div style=\"padding:6px 0;border-bottom:1px solid #40364f\"><strong>"+esc(t.status||"Update")+"</strong> · "+esc(t.note||"No public note")+"<div class=\"hint\">"+(t.at?esc(new Date(t.at).toLocaleString()):"")+"</div></div>").join("")}function fmtUsd(v){const s=String(v??"").trim();if(!s)return"";return /^[\d,]+(\.\d+)?$/.test(s)?"$"+s:s}
+function renderTimeline(items){if(!Array.isArray(items)||!items.length)return "No status changes recorded yet.";return items.slice().reverse().map(t=>"<div style=\"padding:6px 0;border-bottom:1px solid #40364f\"><strong>"+esc(t.status||"Update")+"</strong> · "+esc(t.note||"No public note")+"<div class=\"hint\">"+(t.at?esc(new Date(t.at).toLocaleString()):"")+"</div></div>").join("")}function fmtUsd(v){const c=classifyQuote(v);if(c.kind==="empty")return"";return c.value==null?String(v).trim():fmtMoney(c.value)}
 function payStatus(o){return o.payment_status||"Unpaid"}
-function parseUsd(v){const s=String(v??"").trim().replace(/[$,\s]/g,"").replace(/USD|Rp/gi,"");if(!/^\d+(\.\d{1,2})?$/.test(s))return null;return parseFloat(s)}
+/* R-06: a stored quote is USD only when it is a plain USD amount (optional
+   $ or USD marker, correctly grouped thousands commas, at most 2 decimals).
+   Rp/IDR/rupiah and other currency markers are legacy values: kept exactly
+   as stored, excluded from every USD total, never converted automatically.
+   Empty, zero, invalid (malformed number) and legacy (text/foreign) are
+   distinct kinds; parseUsd returns null for empty/invalid/legacy, 0 for zero. */
+function classifyQuote(v){
+ if(v==null)return{kind:"empty",value:null};
+ if(typeof v==="number"){
+  if(!Number.isFinite(v)||v<0||Math.abs(Math.round(v*100)-v*100)>1e-9)return{kind:"invalid",value:null};
+  return{kind:v===0?"zero":"usd",value:v};
+ }
+ const s=String(v).trim();
+ if(s==="")return{kind:"empty",value:null};
+ if(/(^|[^A-Za-z])(?:Rp|IDR|rupiah)(?=$|[^A-Za-z])/i.test(s)||/[€£¥₹]/.test(s))return{kind:"legacy",value:null};
+ if(/^-/.test(s)||/^-\$/.test(s)||/^\$-/.test(s))return{kind:"invalid",value:null};
+ const m=s.match(/^(?:\$\s?|USD\s*)?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?(?:\s*USD)?$/i);
+ if(!m)return{kind:/^[\d$.,\s]+$/.test(s)?"invalid":"legacy",value:null};
+ const value=parseFloat(m[1].replace(/,/g,"")+(m[2]?"."+m[2]:""));
+ return{kind:value===0?"zero":"usd",value};
+}
+function parseUsd(v){return classifyQuote(v).value}
+function legacyQuoteCount(list){return list.filter(o=>{const k=classifyQuote(o.quoted_price).kind;return k==="legacy"||k==="invalid"}).length}
 /* Quote totals — the single calculation shared by Overview and Commission Stats.
    The quoted amount is quoted_price via parseUsd (legacy unparseable values skipped).
    paidQuotes: quoted amount on loaded orders marked Paid — not actual revenue received.
@@ -286,7 +354,7 @@ function applyOverviewFilter(kind,openId){
  if(location.hash==="#orders")showPage("orders");else location.hash="orders";
  if(openId)setTimeout(()=>openCommDrawer(openId),60);
 }
-function refreshAdminData(){if(isCommDrawerDirty()&&!confirm("You have unsaved commission changes. Refresh anyway and lose them?"))return;if(drawerState.id)closeCommDrawer(true);load()}
+function refreshAdminData(){if(commActionLocks.size){showToast("Wait for the current action to finish.","error");return}if(commStale.size){retryCommRefresh();return}if(isCommDrawerDirty()&&!confirm("You have unsaved commission changes. Refresh anyway and lose them?"))return;if(drawerState.id)closeCommDrawer(true);load()}
 document.addEventListener("click",e=>{
  const stat=e.target.closest("[data-ov-filter],[data-ov-viewall]");
  if(stat){applyOverviewFilter(stat.dataset.ovFilter||stat.dataset.ovViewall);return}
@@ -371,6 +439,7 @@ function validateQuote(value,original){
  if(v===orig)return{ok:true,value:String(original??"")};
  if(v==="")return{ok:true,value:""};
  if(/^-/.test(v)||/^-\$/.test(v))return{ok:false,error:"Quoted price cannot be negative."};
+ if(/(^|[^A-Za-z])(?:Rp|IDR|rupiah)(?=$|[^A-Za-z])/i.test(v))return{ok:false,error:"Enter a USD amount only — Rp/IDR amounts are not converted. Clear the field or replace it with a numeric USD amount."};
  if(!/^\$?(\d{1,3}(,\d{3})+|\d+)(\.\d{1,2})?$/.test(v))
   return{ok:false,error:"Enter a numeric USD amount, e.g. 150 or 150.50 (no text, at most 2 decimals)."};
  return{ok:true,value:v.replace(/[$,]/g,"")};
@@ -441,11 +510,10 @@ function renderCommQueueCounts(){
  });
 }
 function commQuoteCell(o){
- const raw=o.quoted_price;
- if(raw!=null&&String(raw).trim()!==""){
-  const v=parseUsd(raw);
-  return v==null?esc(String(raw).trim())+' <span class="cm4-legacy" title="Legacy value, not a plain USD number">legacy</span>':esc(fmtMoney(v));
- }
+ const raw=o.quoted_price,c=classifyQuote(raw);
+ if(c.kind==="usd"||c.kind==="zero")return esc(fmtMoney(c.value));
+ if(c.kind==="legacy"||c.kind==="invalid")
+  return esc(String(raw).trim())+' <span class="cm4-legacy" title="Stored exactly as-is; not a plain USD amount, excluded from USD totals and never converted">'+c.kind+"</span>";
  if(o.brief?.budget!=null&&String(o.brief.budget).trim()!=="")
   return '<span class="cm4-muted">Budget '+esc(fmtUsd(o.brief.budget))+'</span>';
  return '<span class="cm4-muted">—</span>';
@@ -463,7 +531,9 @@ function statusGroup(st){return{"Awaiting Review":"review","Quotation Sent":"quo
 function commPills(o){
  return '<span class="pill" data-status="'+esc(o.status)+'" data-status-group="'+statusGroup(o.status)+'">'+esc(o.status)+"</span>"
   +(isOverdue(o)?' <span class="pill overdue-badge">Overdue</span>':"")
-  +(o.is_archived?' <span class="pill">Archived</span>':"");
+  +(o.is_archived?' <span class="pill">Archived</span>':"")
+  +(commStale.has(o.request_id)?' <span class="pill cm4-stale-pill">Stale — refresh</span>':"")
+  +(commActionLocks.has(o.request_id)?' <span class="pill cm4-working-pill">'+esc(commActionLocks.get(o.request_id).label)+'…</span>':"");
 }
 function commNextButton(o){
  const acts=commNextActions(o);
@@ -567,7 +637,7 @@ function renderCommBoard(list){
 }
 function renderCommStats(){
  const wrap=$("#commStats");if(!wrap)return;
- const s=overviewStats(),quotes=quoteTotals(orders);
+ const s=overviewStats(),quotes=quoteTotals(orders),legacyQuotes=legacyQuoteCount(orders);
  const completed=orders.filter(o=>o.status==="Completed"&&!o.is_archived).length;
  const cancelled=orders.filter(o=>o.status==="Cancelled"&&!o.is_archived).length;
  const archived=orders.filter(o=>o.is_archived).length;
@@ -575,13 +645,13 @@ function renderCommStats(){
  const paidCount=orders.filter(o=>payStatus(o)==="Paid").length;
  const card=(n,label,def)=>'<div class="comm-stat"><b>'+n+"</b><span><strong>"+label+"</strong> — "+def+"</span></div>";
  wrap.innerHTML='<p class="cm4-stats-scope">Scope: all '+orders.length+" loaded requests (the API returns the 200 newest at most); search and filters do not change Stats. "
-  +"The same D-2 definitions as Overview. Quotes are not revenue: no figure here is money received or a verified amount owed.</p>"
+  +"The same D-2 definitions as Overview. Quotes are not revenue: no figure here is money received or a verified amount owed."+(legacyQuotes?" "+legacyQuotes+" stored quote(s) are legacy/non-USD (e.g. Rp/IDR or text), shown exactly as stored and excluded from every USD figure below — never converted.":"")+"</p>"
   +'<div class="comm-stats">'
   +card(s.active,"Active commissions","not archived, not Completed, not Cancelled.")
   +card(s.needs,"Needs action","Awaiting Review or overdue, excl. archived. Overlaps Active.")
   +card(s.production,"In production","In Production, Revision, or Preparing final delivery, excl. archived.")
   +card(s.overdue,"Overdue","valid deadline before today (Asia/Jakarta), excl. archived, Completed and Cancelled.")
-  +card(fmtMoney(quotes.totalQuoted),"Total quoted","quoted USD on "+quotes.totalQuotedCount+" loaded requests with a quote, excl. Cancelled, archived and Refunded. A quotation total, not revenue.")
+  +card(fmtMoney(quotes.totalQuoted),"Total quoted","quoted USD on "+quotes.totalQuotedCount+" loaded requests with a quote, excl. Cancelled, archived and Refunded; legacy/non-USD quotes excluded, never converted. A quotation total, not revenue.")
   +card(fmtMoney(quotes.paidQuotes),"Paid quotes (loaded)","quoted USD on "+paidCount+" loaded requests marked Paid. Not actual revenue received.")
   +card(fmtMoney(quotes.unpaidQuotes),"Unpaid quotes — outstanding estimate","quoted USD from loaded Unpaid requests, Cancelled and archived excluded; partially paid not in the amount. Same calculation as Overview.")
   +card(partial,"Partially paid","requests counted only — the partial amount is not stored, so no outstanding figure is invented.")
@@ -606,6 +676,7 @@ function commActiveFilterChips(){
  return chips;
 }
 function renderOrders(){
+ renderCommStaleBanner();
  const chip=$("#overviewFilterChip");
  if(chip){chip.hidden=!overviewFilter;if(overviewFilter)$("#overviewFilterText").textContent="Overview filter: "+overviewFilter.label}
  const list=filteredOrders();
@@ -636,6 +707,7 @@ function renderOrders(){
  else if(commView==="stats")renderCommStats();
  const table=$("#orders");
  if(table)table.innerHTML=commView==="table"?renderCommTable(list):"";
+ syncCommActionUi();
 }
 function syncCommChrome(){
  document.querySelectorAll("[data-comm-view]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.commView===commView)));
@@ -678,12 +750,16 @@ function openCommMenu(id,btn){
  const o=commOrder(id),menu=$("#commMenu");if(!o||!menu)return;
  if(commMenuFor===id){closeCommMenu();return}
  commMenuFor=id;commMenuBtn=btn;btn.setAttribute("aria-expanded","true");
+ const menuLock=commActionLocks.get(id),menuStale=commStale.has(id),menuBlocked=!!menuLock||menuStale;
  menu.innerHTML='<button type="button" role="menuitem" data-comm-menu-act="open">Open full detail</button>'
   +'<button type="button" role="menuitem" data-comm-menu-act="copy-id">Copy Request ID</button>'
   +(o.brief?.contact?'<button type="button" role="menuitem" data-comm-menu-act="copy-contact">Copy Discord / contact</button>':"")
   +'<a role="menuitem" href="/?id='+encodeURIComponent(o.request_id)+'#track" target="_blank" rel="noopener noreferrer">Open tracking ↗</a>'
-  +'<button type="button" role="menuitem" data-comm-menu-act="archive">'+(o.is_archived?"Unarchive":"Archive")+"</button>"
-  +'<button type="button" role="menuitem" class="is-danger" data-comm-menu-act="delete">Delete permanently…</button>';
+  +'<button type="button" role="menuitem" data-comm-menu-act="archive"'+(menuBlocked?" disabled":"")+'>'+(o.is_archived?"Unarchive":"Archive")+"</button>"
+  +'<div class="cm4-menu-sep" role="separator"></div>'
+  +'<button type="button" role="menuitem" class="is-danger" data-comm-menu-act="delete"'+(menuBlocked?" disabled":"")+'>Delete permanently…</button>'
+  +(menuLock?'<div class="cm4-menu-note" role="status">'+esc(menuLock.label)+'… please wait.</div>'
+    :menuStale?'<div class="cm4-menu-note">Stale data — Retry Refresh before changing this record.</div>':"");
  menu.hidden=false;
  const r=btn.getBoundingClientRect(),mw=menu.offsetWidth;
  menu.style.top=(r.bottom+6+window.scrollY)+"px";
@@ -695,9 +771,10 @@ async function commCopy(text,label){
  catch(e){showToast("Could not copy "+label+".","error")}
 }
 /* ---- confirm modal (delete / discard / archive-dirty) ---- */
-let commConfirmResolve=null,commConfirmReturnFocus=null;
+let commConfirmResolve=null,commConfirmReturnFocus=null,commConfirmState=null;
 function commConfirm(title,body,confirmLabel,danger){
  return new Promise(resolve=>{
+  commConfirmState={resolve,busy:false,typedId:null,onConfirm:null};
   commConfirmResolve=resolve;commConfirmReturnFocus=document.activeElement;
   const root=$("#commConfirmRoot");
   root.innerHTML='<div class="cm4-scrim" data-comm-confirm-scrim></div>'
@@ -709,15 +786,192 @@ function commConfirm(title,body,confirmLabel,danger){
   const cancel=root.querySelector('[data-comm-confirm="cancel"]');if(cancel)cancel.focus();
  });
 }
+/* R-04: permanent delete is a Danger Zone action, separate from Archive.
+   The modal names the client + Request ID and the Delete Permanently
+   button stays disabled until the Request ID is typed exactly (case
+   included, no trimming). Cancel/Escape/scrim abort with no request.
+   onConfirm runs the PATCH while the modal stays open in a busy state;
+   a PATCH failure keeps the modal + typed ID for retry. */
+function commDeleteConfirm(o,dirty,onConfirm){
+ return new Promise(resolve=>{
+  commConfirmState={resolve,busy:false,typedId:o.request_id,onConfirm};
+  commConfirmResolve=resolve;commConfirmReturnFocus=document.activeElement;
+  const name=o.brief?.name||"Client details not available";
+  const root=$("#commConfirmRoot");
+  root.innerHTML='<div class="cm4-scrim" data-comm-confirm-scrim></div>'
+   +'<div class="cm4-modal cm4-modal-danger" role="alertdialog" aria-modal="true" aria-labelledby="cm4ConfirmTitle" aria-describedby="cm4ConfirmBody">'
+   +'<h3 id="cm4ConfirmTitle">Delete this commission permanently?</h3>'
+   +'<p id="cm4ConfirmBody"><b>'+esc(name)+'</b> · Request <span class="cm4-mono">'+esc(o.request_id)+"</span> will be deleted forever. This is not Archive and cannot be undone.</p>"
+   +'<p class="cm4-modal-note">Archive is the reversible option and keeps the record — Cancel and use Archive if you may need this commission again.</p>'
+   +(dirty?'<p class="cm4-warn">This commission has unsaved edits. Deleting now discards them.</p>':"")
+   +'<div class="cm4-field cm4-delete-field"><label for="cm4DeleteTyped">Type the Request ID exactly to confirm</label>'
+   +'<input id="cm4DeleteTyped" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="cm4DeleteHint" placeholder="Type Request ID">'
+   +'<p class="cm4-hint" id="cm4DeleteHint">Exact match required, including capital letters. Delete Permanently stays disabled until it matches.</p>'
+   +'<p class="cm4-error" id="cm4DeleteError" role="alert" hidden></p></div>'
+   +'<div class="cm4-modal-actions"><button type="button" class="btn alt" data-comm-confirm="cancel">Cancel</button>'
+   +'<button type="button" class="btn danger" data-comm-confirm="ok" disabled>Delete Permanently</button></div></div>';
+  root.hidden=false;
+  const input=root.querySelector("#cm4DeleteTyped");if(input)input.focus();
+ });
+}
 function closeCommConfirm(result){
+ if(commConfirmState&&commConfirmState.busy)return; /* in-flight delete owns the modal */
  const root=$("#commConfirmRoot");if(root){root.hidden=true;root.innerHTML=""}
- const resolve=commConfirmResolve;commConfirmResolve=null;
+ const resolve=commConfirmResolve;commConfirmResolve=null;commConfirmState=null;
  if(commConfirmReturnFocus&&commConfirmReturnFocus.focus)commConfirmReturnFocus.focus({preventScroll:true});
  commConfirmReturnFocus=null;
  if(resolve)resolve(result);
 }
+async function submitCommConfirm(){
+ const st=commConfirmState;if(!st||st.busy)return;
+ if(st.typedId!=null){
+  const input=$("#cm4DeleteTyped");
+  if(!input||input.value!==st.typedId)return; /* exact match only */
+ }
+ if(!st.onConfirm){closeCommConfirm(true);return}
+ st.busy=true;
+ const root=$("#commConfirmRoot"),okBtn=root.querySelector('[data-comm-confirm="ok"]'),
+  cancelBtn=root.querySelector('[data-comm-confirm="cancel"]'),input=root.querySelector("#cm4DeleteTyped"),
+  errBox=root.querySelector("#cm4DeleteError");
+ [okBtn,cancelBtn,input].forEach(el=>{if(el)el.disabled=true});
+ if(okBtn)okBtn.textContent="Deleting…";
+ if(errBox)errBox.hidden=true;
+ try{
+  await st.onConfirm();
+  st.busy=false;closeCommConfirm(true);
+ }catch(err){
+  st.busy=false;
+  [cancelBtn,input].forEach(el=>{if(el)el.disabled=false});
+  if(okBtn){okBtn.textContent="Delete Permanently";okBtn.disabled=!input||input.value!==st.typedId}
+  if(errBox){errBox.textContent="Delete failed: "+err.message+" Nothing was deleted — the typed Request ID is still here. Press Delete Permanently to retry, or Cancel.";errBox.hidden=false}
+  $("#globalMessage").textContent=err.message;
+ }
+}
+/* R-05: one in-flight mutation per commission. Save/Archive/Unarchive/
+   Delete for the same commission can never run together, a double click
+   cannot issue a second request, and the drawer cannot switch commission
+   while a locked action runs. Completion handlers only touch the drawer
+   when it still shows their own commission (stale responses are inert). */
+const commActionLocks=new Map();let commActionSeq=0;
+function beginCommAction(id,kind,label){
+ if(commActionLocks.has(id))return null;
+ const token={id,kind,label,seq:++commActionSeq};
+ commActionLocks.set(id,token);syncCommActionUi();return token;
+}
+function endCommAction(token){
+ if(token&&commActionLocks.get(token.id)===token)commActionLocks.delete(token.id);
+ syncCommActionUi();
+}
+function commMutationBlocked(id){
+ if(commStale.has(id)){
+  showToast("Stale data — press Retry Refresh before changing this commission.","error");return true;
+ }
+ return false;
+}
+function syncCommActionUi(){
+ document.querySelectorAll("[data-comm-menu],[data-comm-next]").forEach(btn=>{
+  const id=btn.dataset.commMenu||btn.dataset.commNext,locked=commActionLocks.has(id);
+  btn.disabled=locked;btn.setAttribute("aria-busy",String(locked));
+ });
+ const root=$("#commDrawerRoot");if(!root||root.hidden||!drawerState.id)return;
+ const lock=commActionLocks.get(drawerState.id),
+  stale=commStale.has(drawerState.id)||drawerState.staleDraft;
+ const drawer=root.querySelector(".cm4-drawer");
+ if(drawer)drawer.setAttribute("aria-busy",String(!!lock));
+ root.querySelectorAll("button,input,select,textarea").forEach(el=>{
+  if(lock){el.disabled=true;return}
+  if(stale){
+   el.disabled=!(el.hasAttribute("data-comm-drawer-close")||el.hasAttribute("data-comm-copy")||el.hasAttribute("data-comm-retry-refresh"));
+   return;
+  }
+  el.disabled=false;
+ });
+ const status=$("#cm4ActionStatus");
+ if(status){
+  status.hidden=!(lock||stale);
+  status.textContent=lock?lock.label+"… please wait."
+   :commStale.has(drawerState.id)?"Stale data — press Retry Refresh before editing or saving this record."
+   :stale?"This drawer holds edits based on the old record — close and reopen it before saving.":"";
+ }
+ const saveBtn=$("#cm4DrawerSave");
+ if(saveBtn)saveBtn.textContent=lock&&lock.kind==="save"?"Saving…":"Save changes";
+}
+/* R-07: PATCH succeeded but the reload GET failed. The change IS saved:
+   never claim the save failed, never repeat the PATCH. Each stale record
+   is marked and blocked independently (mutating another commission adds
+   its own entry, never replaces an earlier one), Retry Refresh only GETs. */
+function renderCommStaleBanner(){
+ const panel=$("#ordersPanel");if(!panel)return;
+ let banner=$("#commStaleBanner");
+ if(!banner){
+  banner=document.createElement("div");banner.id="commStaleBanner";
+  banner.className="cm4-stale-banner";banner.setAttribute("role","alert");
+  const head=panel.querySelector(".cm4-head");
+  if(head)head.after(banner);else panel.prepend(banner);
+ }
+ if(!commStale.size){banner.hidden=true;banner.innerHTML="";return}
+ banner.hidden=false;
+ const entries=[...commStale.values()];
+ banner.innerHTML='<div><b>Saved, but the latest data could not be loaded.</b> '
+  +entries.map(info=>esc(info.id)+": "+esc(info.message)).join(" ")
+  +" The list below may be out of date (stale) \u2014 records marked \u201cStale \u2014 refresh\u201d must not be saved, archived or deleted again until refresh succeeds."
+  +(entries.some(info=>info.error)?' <span class="cm4-stale-err">('+esc(entries.find(info=>info.error).error)+")</span>":"")
+  +'</div><button type="button" class="btn" data-comm-retry-refresh'+(commStaleRetrying?" disabled":"")+">"
+  +(commStaleRetrying?"Refreshing\u2026":"Retry Refresh")+"</button>";
+}
+async function retryCommRefresh(){
+ if(!commStale.size||commStaleRetrying)return;
+ if(commActionLocks.size){showToast("Wait for the current action to finish.","error");return}
+ commStaleRetrying=true;renderCommStaleBanner();
+ const staleIds=[...commStale.keys()],drawerId=drawerState.id,seqAtStart=commLoadSeq;
+ const res=await load({suppressGlobalMessage:true}); /* GET only — never repeats a PATCH */
+ commStaleRetrying=false;
+ /* A superseded retry whose newer load already applied fresh data counts
+    as success; if that newer load is still running it will clear/reconcile
+    stale itself when it lands, so leave the banner up meanwhile. */
+ const ok=res===true||(res==="superseded"&&commAppliedSeq>seqAtStart);
+ if(ok){
+  renderCommStaleBanner();
+  $("#globalMessage").textContent="Latest data loaded.";showToast("Latest data loaded.");
+  if(drawerId&&drawerState.id===drawerId){
+   if(!commOrder(drawerId)){drawerState.dirty=false;closeCommDrawer(true)} /* deleted: never re-enable Save */
+   else if(staleIds.includes(drawerId)){
+    if(drawerState.dirty){drawerState.staleDraft=true;
+     const inline=document.querySelector(".cm4-stale-inline");if(inline)inline.remove();
+     showToast("Latest data loaded, but this drawer still holds edits based on the old record — close and reopen it before saving.","error");}
+    else if(!commActionLocks.size)openCommDrawer(drawerId); /* re-render from the fresh record */
+    else drawerState.staleDraft=true;
+   }
+  }
+ }else if(res===false){
+  for(const info of commStale.values())info.error=ovLoadError;
+  renderCommStaleBanner();
+  const msg="Latest data still could not be loaded. Your earlier change was saved; the list is still stale — press Retry Refresh to try again.";
+  $("#globalMessage").textContent=msg;showToast(msg,"error");
+ }else renderCommStaleBanner();
+ syncCommActionUi();
+}
+async function reloadAfterCommMutation(id,kind,successMsg){
+ const seqAtStart=commLoadSeq;
+ const res=await load({suppressGlobalMessage:true});
+ if(res===true){
+  renderCommStaleBanner();
+  $("#globalMessage").textContent=successMsg;showToast(successMsg);return true;
+ }
+ if(res==="superseded"&&commAppliedSeq>seqAtStart){
+  /* A newer load that started after this PATCH already applied a snapshot
+     containing it; that handler owns the messaging. */
+  renderCommStaleBanner();return true;
+ }
+ const saved={save:"Your changes were saved on the server.",archive:"The archive setting was saved on the server.",delete:"The commission was deleted on the server."}[kind]||"Your changes were saved on the server.";
+ commStale.set(id,{id,kind,error:ovLoadError,message:saved,baseSeq:seqAtStart});
+ renderOrders();renderCommStaleBanner();syncCommActionUi();
+ const msg="Saved, but the latest data could not be loaded. "+saved+" The list may be out of date — press Retry Refresh (this only reloads data; it does not repeat the save).";
+ $("#globalMessage").textContent=msg;showToast(msg,"error");
+ return false;
+}
 /* ---- drawer ---- */
-const drawerState={id:null,original:null,dirty:false,saving:false,returnFocus:null};
+const drawerState={id:null,original:null,dirty:false,saving:false,returnFocus:null,staleDraft:false};
 function isCommDrawerDirty(){return !!(drawerState.id&&drawerState.dirty)}
 function drawerFieldValues(o){
  return{status:o.status,payment_status:payStatus(o),quoted_price:o.quoted_price??"",
@@ -742,9 +996,9 @@ function syncDrawerDirty(){
 function clientPreviewHtml(o,draft){
  const status=draft.status||o.status;
  const rawQuote=String(draft.quoted_price??"").trim();
- const quoteValue=parseUsd(rawQuote);
- const quoteLine=rawQuote===""?""
-  :'<p class="cm4-preview-quote">Quoted price: <b>'+esc(quoteValue==null?rawQuote:fmtMoney(quoteValue))+"</b></p>";
+ const quoteClass=classifyQuote(rawQuote);
+ const quoteLine=quoteClass.kind==="empty"?""
+  :'<p class="cm4-preview-quote">Quoted price: <b>'+esc(quoteClass.value==null?rawQuote:fmtMoney(quoteClass.value))+"</b></p>";
  const linkLine=(url,label)=>{
   const v=String(url??"").trim();if(!v)return"";
   return isHttpsUrl(v)
@@ -763,7 +1017,7 @@ function clientPreviewHtml(o,draft){
   +linkLine(draft.delivery_url,"Download final files")
   +(updates.length?'<div class="cm4-preview-updates"><b>Production updates</b><ul>'+updates.map(u=>"<li>"+esc(u)+"</li>").join("")+"</ul></div>":"")
   +'<p class="cm4-muted">Request <span class="cm4-mono">'+esc(o.request_id)+"</span></p></div>"
-  +'<p class="cm4-hint">This preview follows your unsaved edits. The saved record — and what the client sees on Track Order — only changes when you Save. The quoted price is shown to the client whenever one is stored. Private notes never appear here.</p>';
+  +'<p class="cm4-hint">This preview follows your unsaved edits. The saved record — and what the client sees on Track Order — only changes when you Save. The quoted price is shown to the client whenever one is stored. Private notes never appear here.'+(quoteClass.value==null&&quoteClass.kind!=="empty"?" The stored quoted value is not a plain USD amount, so it is shown exactly as stored and excluded from USD totals; no currency conversion is applied.":"")+'</p>';
 }
 function updateClientPreview(){
  const o=commOrder(drawerState.id);if(!o)return;
@@ -777,7 +1031,8 @@ function drawerKv(label,valueHtml){
 }
 function openCommDrawer(id,section){
  const o=commOrder(id);if(!o)return;
- if(drawerState.saving)return; /* an in-flight save owns the drawer (L-1) */
+ if(drawerState.id&&commActionLocks.size){showToast("Wait for the current action to finish before switching commissions.","error");return}
+ if(!drawerState.id&&commActionLocks.has(id)){showToast("That commission is being updated — wait for it to finish.","error");return}
  if(drawerState.id===id&&drawerState.dirty){
   /* M-1: reopening the same commission (e.g. via Ctrl-K) must never
      re-render over unsaved edits — just scroll/focus the section. */
@@ -795,7 +1050,7 @@ function openCommDrawer(id,section){
  }
  closeCommMenu();
  if(!drawerState.id)drawerState.returnFocus=document.activeElement;
- drawerState.id=id;drawerState.original=drawerFieldValues(o);drawerState.dirty=false;drawerState.saving=false;
+ drawerState.id=id;drawerState.original=drawerFieldValues(o);drawerState.dirty=false;drawerState.saving=false;drawerState.staleDraft=false;
  const orig=drawerState.original;
  const name=o.brief?.name||"Client details not available";
  const rawDeadline=String(o.brief?.deadline??"").trim();
@@ -803,7 +1058,7 @@ function openCommDrawer(id,section){
   :'<span class="cm4-muted">'+(rawDeadline?"No valid deadline set by the client (stored: "+esc(rawDeadline)+")":"No deadline set by the client")+"</span>";
  const statusOptions=statuses.includes(o.status)?statuses:[o.status,...statuses];
  const paymentOptions=paymentStatuses.includes(orig.payment_status)?paymentStatuses:[orig.payment_status,...paymentStatuses];
- const quoteLegacy=String(orig.quoted_price).trim()!==""&&parseUsd(orig.quoted_price)==null;
+ const quoteClass=classifyQuote(orig.quoted_price),quoteLegacy=quoteClass.kind==="legacy"||quoteClass.kind==="invalid";
  const previewLegacy=String(orig.preview_url).trim()!==""&&!isHttpsUrl(orig.preview_url);
  const deliveryLegacy=String(orig.delivery_url).trim()!==""&&!isHttpsUrl(orig.delivery_url);
  const acts=commNextActions(o);
@@ -817,6 +1072,7 @@ function openCommDrawer(id,section){
   +commPills(o)+"</div></div>"
   +'<button type="button" class="cm4-iconbtn cm4-drawer-close" data-comm-drawer-close aria-label="Close detail">×</button></div>'
   +'<div class="cm4-drawer-b" id="cm4DrawerBody">'
+  +(commStale.has(o.request_id)?'<div class="cm4-stale-inline" role="alert"><b>Stale data.</b> '+esc(commStale.get(o.request_id).message)+' This record may be out of date, so editing and Save are disabled until refresh succeeds. <button type="button" class="btn alt" data-comm-retry-refresh>Retry Refresh</button></div>':"")
   +(acts.length?'<section class="cm4-dsec cm4-next-box"><h4>Next action</h4>'
     +'<p class="cm4-hint">Explicit fill only — this fills the field below and marks the drawer unsaved. Nothing is stored or sent until you press Save changes.</p>'
     +'<div class="cm4-next-actions">'+acts.map((a,i)=>'<button type="button" class="btn alt" data-comm-fill="'+i+'">'+esc(a.fillLabel)+"</button>").join("")+"</div></section>":"")
@@ -841,7 +1097,7 @@ function openCommDrawer(id,section){
   +"</dl>"
   +'<div class="cm4-field"><label for="cm4Quote">Quoted price (USD)</label>'
   +'<input id="cm4Quote" data-field="quoted_price" inputmode="decimal" value="'+esc(orig.quoted_price)+'" placeholder="Not quoted yet, e.g. 150">'
-  +(quoteLegacy?'<p class="cm4-warn">Legacy value stored as “'+esc(String(orig.quoted_price).trim())+'” — it is kept exactly as-is unless you replace it with a numeric USD amount or clear it.</p>':"")
+  +(quoteLegacy?'<p class="cm4-warn">'+(quoteClass.kind==="invalid"?"Invalid":"Legacy")+' value stored as “'+esc(String(orig.quoted_price).trim())+'” — not a plain USD amount, so it is excluded from USD totals and never converted. It is kept exactly as-is (editing other fields does not change it) unless you replace it with a numeric USD amount or clear it.</p>':"")
   +'<p class="cm4-hint">Empty = no quote yet. 0 is stored as a zero quote. Shown to the client on Track Order whenever stored.</p>'
   +'<p class="cm4-error" data-comm-error="quoted_price" hidden></p></div>'
   +'<div class="cm4-field"><label for="cm4QuotationNote">Quotation details (shown to client)</label>'
@@ -872,18 +1128,20 @@ function openCommDrawer(id,section){
   +'<p class="cm4-hint">Stored record only. Saving a status here does not add a timeline entry — timeline append is a separate backend change, not faked here.</p></section>'
   +'<section class="cm4-dsec"><h4>Record</h4><div class="cm4-record-actions">'
   +'<a class="btn alt" href="/?id='+encodeURIComponent(o.request_id)+'#track" target="_blank" rel="noopener noreferrer">Open Track Order ↗</a>'
-  +'<button type="button" class="btn alt" data-comm-archive="'+esc(o.request_id)+'">'+(o.is_archived?"Unarchive":"Archive")+"</button></div>"
-  +'<div class="cm4-danger-zone"><button type="button" class="btn danger" data-comm-delete="'+esc(o.request_id)+'">Delete permanently…</button>'
-  +'<span class="cm4-hint">Separate from Archive. Cannot be undone.</span></div></section>'
+  +'<button type="button" class="btn" data-comm-archive="'+esc(o.request_id)+'">'+(o.is_archived?"Unarchive":"Archive")+"</button></div>"
+  +'<p class="cm4-hint">Archive is the reversible option: it hides the commission from the active queues and keeps the record.</p>'
+  +'<div class="cm4-danger-zone"><h5>Danger zone</h5>'
+  +'<p class="cm4-hint">Permanently delete <b>'+esc(name)+'</b> (<span class="cm4-mono">'+esc(o.request_id)+"</span>). This cannot be undone and is separate from Archive above — you will have to type the Request ID to confirm.</p>"
+  +'<button type="button" class="btn danger" data-comm-delete="'+esc(o.request_id)+'">Delete permanently…</button></div></section>'
   +"</div>"
-  +'<div class="cm4-drawer-f"><span class="cm4-unsaved" id="cm4DrawerUnsaved" hidden><span class="cm4-dot"></span>Unsaved changes</span>'
+  +'<div class="cm4-drawer-f"><span class="cm4-action-status" id="cm4ActionStatus" role="status" hidden></span><span class="cm4-unsaved" id="cm4DrawerUnsaved" hidden><span class="cm4-dot"></span>Unsaved changes</span>'
   +'<span class="cm4-save-error" id="cm4SaveError" role="alert" hidden></span><span class="cm4-sp"></span>'
   +'<button type="button" class="btn alt" data-comm-drawer-close>Cancel</button>'
   +'<button type="button" class="btn" id="cm4DrawerSave" data-comm-save>Save changes</button></div>'
   +"</aside>";
  root.hidden=false;
  document.body.classList.add("cm4-drawer-open");
- updateClientPreview();
+ updateClientPreview();syncCommActionUi();
  const drawer=root.querySelector(".cm4-drawer");
  if(section){
   const el=document.getElementById(section);
@@ -899,11 +1157,11 @@ function closeCommDrawer(force){
  if(root){root.hidden=true;root.innerHTML=""}
  document.body.classList.remove("cm4-drawer-open");
  const ret=drawerState.returnFocus;
- drawerState.id=null;drawerState.original=null;drawerState.dirty=false;drawerState.saving=false;drawerState.returnFocus=null;
+ drawerState.id=null;drawerState.original=null;drawerState.dirty=false;drawerState.saving=false;drawerState.returnFocus=null;drawerState.staleDraft=false;
  if(!force&&ret&&ret.focus)ret.focus({preventScroll:true});
 }
 async function requestCloseCommDrawer(){
- if(drawerState.saving)return;
+ if(drawerState.id&&commActionLocks.has(drawerState.id)){showToast("Wait for the current action to finish.","error");return}
  if(drawerState.dirty){
   const ok=await commConfirm("Discard unsaved edits?","This commission has edits that have not been saved. Closing now discards them. Cancel keeps editing.","Discard edits",true);
   if(!ok)return;
@@ -919,13 +1177,17 @@ function setDrawerFieldError(field,error){
 }
 function setDrawerSaving(on){
  const root=$("#commDrawerRoot");if(!root)return;
- root.querySelectorAll("button,input,select,textarea").forEach(el=>{el.disabled=on});
- const drawer=root.querySelector(".cm4-drawer");
- if(drawer)drawer.setAttribute("aria-busy",String(on));
+ if(on){
+  root.querySelectorAll("button,input,select,textarea").forEach(el=>{el.disabled=true});
+  const drawer=root.querySelector(".cm4-drawer");
+  if(drawer)drawer.setAttribute("aria-busy","true");
+ }else syncCommActionUi();
 }
 async function saveCommDrawer(){
  if(!drawerState.id||drawerState.saving)return;
- const o=commOrder(drawerState.id);if(!o)return;
+ const id=drawerState.id,o=commOrder(id);if(!o)return;
+ if(commMutationBlocked(id))return;
+ if(drawerState.staleDraft){showToast("This drawer holds edits based on the old record — close and reopen it before saving.","error");return}
  const draft=drawerDraft(),orig=drawerState.original||{};
  const quote=validateQuote(draft.quoted_price,orig.quoted_price);
  const preview=validateLinkField(draft.preview_url,orig.preview_url,"Preview link");
@@ -936,66 +1198,73 @@ async function saveCommDrawer(){
  if(!quote.ok||!preview.ok||!delivery.ok){
   showToast("Fix the highlighted fields — nothing was saved.","error");return;
  }
- const payload={kind:"order",requestId:drawerState.id,status:draft.status,
+ const payload={kind:"order",requestId:id,status:draft.status,
   payment_status:draft.payment_status,quoted_price:quote.value,
   quotation_note:draft.quotation_note,preview_url:preview.value,
   delivery_url:delivery.value,production_updates:draft.production_updates,
   admin_note:draft.admin_note};
+ const token=beginCommAction(id,"save","Saving");
+ if(!token){showToast("Wait for the current action to finish.","error");return}
  drawerState.saving=true;
- const btn=$("#cm4DrawerSave"),errBox=$("#cm4SaveError");
- /* L-1: lock every drawer field/action while the PATCH is in flight, so
-    an edit made mid-save cannot be silently discarded on success. */
- setDrawerSaving(true);
- if(btn)btn.textContent="Saving…";
+ const errBox=$("#cm4SaveError");
+ /* L-1/R-05: lock every drawer field/action while the PATCH is in flight,
+    so an edit made mid-save cannot be silently discarded on success and
+    no second mutation for this commission can start. */
+ setDrawerSaving(true);syncCommActionUi();
  if(errBox)errBox.hidden=true;
  try{
   await api("/api/admin-data",{method:"PATCH",body:JSON.stringify(payload)});
-  drawerState.dirty=false;
-  closeCommDrawer(true);
-  $("#globalMessage").textContent="Order changes saved.";
-  await load();
-  showToast("Order changes saved.");
+  /* PATCH succeeded from here on: a failed reload GET is reported as
+     stale data (R-07), never as a failed save, and the PATCH is not resent. */
+  if(drawerState.id===id){drawerState.dirty=false;closeCommDrawer(true)}
+  await reloadAfterCommMutation(id,"save","Order changes saved.");
  }catch(err){
-  /* Failure keeps the drawer and every draft value; Save re-enables for retry. */
-  drawerState.saving=false;
-  setDrawerSaving(false);
-  if(btn)btn.textContent="Save changes";
-  if(errBox){errBox.textContent="Save failed: "+err.message+" Your edits are still here — press Save changes to retry.";errBox.hidden=false}
+  /* PATCH failure keeps the drawer and every draft value; Save re-enables. */
+  if(drawerState.id===id){
+   const box=$("#cm4SaveError");
+   if(box){box.textContent="Save failed: "+err.message+" Your edits are still here — press Save changes to retry.";box.hidden=false}
+  }
   $("#globalMessage").textContent=err.message;
   showToast("Save failed — edits kept. "+err.message,"error");
+ }finally{
+  drawerState.saving=false;endCommAction(token);
  }
 }
 async function archiveCommOrder(id){
  const o=commOrder(id);if(!o)return;
- if(drawerState.id===id&&drawerState.dirty){
-  const ok=await commConfirm("Archive with unsaved edits?","This commission has edits that have not been saved. Archiving now discards them. Cancel keeps editing.","Archive and discard edits",true);
-  if(!ok)return;
- }
- closeCommMenu();
+ if(commMutationBlocked(id))return;
+ const label=o.is_archived?"Unarchiving":"Archiving";
+ const token=beginCommAction(id,"archive",label);
+ if(!token){showToast("Wait for the current action to finish.","error");return}
  try{
+  if(drawerState.id===id&&drawerState.dirty){
+   const ok=await commConfirm("Archive with unsaved edits?","This commission has edits that have not been saved. Archiving now discards them. Cancel keeps editing.","Archive and discard edits",true);
+   if(!ok)return; /* lock released in finally; draft intact, controls re-enabled */
+  }
+  closeCommMenu();
+  showToast(label+"…");
   await api("/api/admin-data",{method:"PATCH",body:JSON.stringify({kind:"archive",requestId:id,archived:!o.is_archived})});
   if(drawerState.id===id){drawerState.dirty=false;closeCommDrawer(true)}
-  $("#globalMessage").textContent="Archive setting updated.";
-  await load();
-  showToast(o.is_archived?"Commission unarchived.":"Commission archived.");
- }catch(err){$("#globalMessage").textContent=err.message;showToast(err.message,"error")}
+  await reloadAfterCommMutation(id,"archive",o.is_archived?"Commission unarchived.":"Commission archived.");
+ }catch(err){
+  $("#globalMessage").textContent=err.message;
+  showToast((o.is_archived?"Unarchive":"Archive")+" failed — nothing changed. "+err.message,"error");
+ }finally{endCommAction(token)}
 }
 async function deleteCommOrder(id){
  const o=commOrder(id);if(!o)return;
- const name=o.brief?.name||"Client details not available";
- const ok=await commConfirm("Delete this commission permanently?",
-  "Request "+id+" ("+name+") will be deleted forever. This is not Archive and cannot be undone.",
-  "Delete permanently",true);
- if(!ok)return;
+ if(commMutationBlocked(id))return;
+ const token=beginCommAction(id,"delete","Deleting");
+ if(!token){showToast("Wait for the current action to finish.","error");return}
  closeCommMenu();
  try{
-  await api("/api/admin-data",{method:"PATCH",body:JSON.stringify({kind:"delete-order",requestId:id,confirm:true})});
-  collapsedOrders.delete(id);
-  if(drawerState.id===id){drawerState.dirty=false;closeCommDrawer(true)}
-  $("#globalMessage").textContent="Commission deleted.";
-  await load();
-  showToast("Commission deleted permanently.");
- }catch(err){$("#globalMessage").textContent=err.message;showToast(err.message,"error")}
+  await commDeleteConfirm(o,drawerState.id===id&&drawerState.dirty,async()=>{
+   await api("/api/admin-data",{method:"PATCH",body:JSON.stringify({kind:"delete-order",requestId:id,confirm:true})});
+   collapsedOrders.delete(id);
+   if(drawerState.id===id){drawerState.dirty=false;closeCommDrawer(true)}
+   await reloadAfterCommMutation(id,"delete","Commission deleted permanently.");
+  });
+ }finally{endCommAction(token)}
 }
 function openCommCard(id,section){openCommDrawer(id,section)}
 /* ---- commissions events (one delegated layer) ---- */
@@ -1032,6 +1301,7 @@ $("#commMenu").addEventListener("click",e=>{
  else if(act==="delete")deleteCommOrder(id);
 });
 $("#ordersPanel").addEventListener("click",e=>{
+ if(e.target.closest("[data-comm-retry-refresh]")){retryCommRefresh();return}
  const pager=e.target.closest("[data-comm-page]");
  if(pager){if(pager.disabled)return;commPage+=pager.dataset.commPage==="next"?1:-1;renderOrders();
   const again=document.querySelector('[data-comm-page="'+pager.dataset.commPage+'"]');
@@ -1067,6 +1337,7 @@ $("#ordersPanel").addEventListener("click",e=>{
  if(row&&!e.target.closest("button,a,select,input,textarea"))openCommDrawer(row.dataset.id);
 });
 $("#commDrawerRoot").addEventListener("click",e=>{
+ if(e.target.closest("[data-comm-retry-refresh]")){retryCommRefresh();return}
  if(e.target.closest("[data-comm-drawer-scrim]")){requestCloseCommDrawer();return}
  if(e.target.closest("[data-comm-drawer-close]")){requestCloseCommDrawer();return}
  const copy=e.target.closest("[data-comm-copy]");
@@ -1098,14 +1369,25 @@ $("#commDrawerRoot").addEventListener("change",e=>{
 $("#commConfirmRoot").addEventListener("click",e=>{
  if(e.target.closest("[data-comm-confirm-scrim]")){closeCommConfirm(false);return}
  const btn=e.target.closest("[data-comm-confirm]");
- if(btn)closeCommConfirm(btn.dataset.commConfirm==="ok");
+ if(!btn||btn.disabled)return;
+ if(btn.dataset.commConfirm==="ok")submitCommConfirm();
+ else closeCommConfirm(false);
+});
+$("#commConfirmRoot").addEventListener("input",e=>{
+ if(e.target.id!=="cm4DeleteTyped"||!commConfirmState)return;
+ const okBtn=$("#commConfirmRoot").querySelector('[data-comm-confirm="ok"]');
+ if(okBtn)okBtn.disabled=commConfirmState.busy||e.target.value!==commConfirmState.typedId;
 });
 document.addEventListener("keydown",e=>{
  const confirmRoot=$("#commConfirmRoot");
  if(confirmRoot&&!confirmRoot.hidden){
   if(e.key==="Escape"){e.preventDefault();closeCommConfirm(false);return}
+  if(e.key==="Enter"&&document.activeElement&&document.activeElement.id==="cm4DeleteTyped"){
+   e.preventDefault();submitCommConfirm();return;
+  }
   if(e.key==="Tab"){
-   const btns=[...confirmRoot.querySelectorAll("button")];
+   const btns=[...confirmRoot.querySelectorAll("button:not([disabled]),input:not([disabled])")];
+   if(!btns.length)return;
    const i=btns.indexOf(document.activeElement);
    e.preventDefault();
    btns[(i+(e.shiftKey?-1:1)+btns.length)%btns.length].focus();
