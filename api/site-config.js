@@ -1,17 +1,107 @@
 import { supabaseConfig, supabaseHeaders } from "./_admin.js";
-export default async function handler(req,res) {
-  if(req.method!=="GET"){res.setHeader("Allow","GET");return res.status(405).json({ok:false});}
-  const {url,key}=supabaseConfig();
-  if(!url||!key)return res.status(503).json({ok:false,message:"Public site settings are temporarily unavailable."});
-  try {
-    const response=await fetch(url+"/rest/v1/studio_settings?select=setting_key,setting_value",{
-      headers:supabaseHeaders(key)
+
+/* Stage 2B-0: explicit public allowlist, deny by default.
+   Only the setting keys and nested fields the public frontend
+   actually consumes are sent. Unknown keys, draft/admin metadata
+   and internal fields never leave this endpoint, whatever future
+   rows are added to studio_settings (e.g. content drafts). */
+const IDENTITY_FIELDS = [
+  "brand_name", "slogan", "footer_tagline", "hero_tagline", "copyright_name",
+  "gate_kick", "gate_sub", "cta_kicker", "cta_sub", "cta_button",
+  "cta_heading", "cta_heading_em",
+  "brand_icon_url", "logo_mark_url", "gate_icon_url", "cta_mascot_url",
+  "favicon_url", "apple_touch_url"
+];
+for (const name of ["selected", "services_glance", "faq_preview", "works", "services", "studio", "commission", "track", "freebies", "faq", "license", "gate"]) {
+  IDENTITY_FIELDS.push("heading_" + name, "heading_" + name + "_em");
+}
+for (const name of ["services_glance", "works", "services", "studio", "commission", "track", "freebies", "faq", "license"]) {
+  IDENTITY_FIELDS.push("lede_" + name);
+}
+
+const isObject = v => v !== null && typeof v === "object" && !Array.isArray(v);
+const isText = v => typeof v === "string";
+const isTextOrNumber = v => typeof v === "string" || (typeof v === "number" && Number.isFinite(v));
+
+function pick(source, fields, check = isText) {
+  const out = {};
+  if (!isObject(source)) return out;
+  for (const field of fields) if (check(source[field])) out[field] = source[field];
+  return out;
+}
+const pickList = (value, map) => (Array.isArray(value) ? value.filter(isObject).map(map) : undefined);
+const textList = value => (Array.isArray(value) ? value.filter(isText) : undefined);
+function legacyWork(w, fields) {
+  const out = pick(w, fields);
+  const list = pickList(w.credits, c => pick(c, ["producer_id", "role"]));
+  if (list) out.credits = list;
+  if (isObject(w.metadata)) out.metadata = pick(w.metadata, ["duration", "duration_label"]);
+  return out;
+}
+
+const SANITIZERS = {
+  site_identity: v => (isObject(v) ? pick(v, IDENTITY_FIELDS) : undefined),
+  commission_status: v => (isObject(v) ? pick(v, ["status", "batch", "slots"], isTextOrNumber) : undefined),
+  studio_links: v => {
+    if (!isObject(v)) return undefined;
+    const out = pick(v, ["discord", "twitter", "vgen", "email"]);
+    const custom = pickList(v.custom_links, item => pick(item, ["label", "url"]));
+    if (custom) out.custom_links = custom.slice(0, 12);
+    return out;
+  },
+  /* Published freebies only; unpublished items are dropped whole. */
+  freebies: v => {
+    const list = pickList(v, item => item.published === true
+      ? { ...pick(item, ["id", "title", "artist", "category", "release_date", "description", "usage_note", "cover_url", "download_url", "preview_url"]), published: true }
+      : null);
+    return list && list.filter(Boolean);
+  },
+  /* Only the enabled flag is consumed; the legacy track list stays private. */
+  audio_player: v => (isObject(v) && typeof v.enabled === "boolean" ? { enabled: v.enabled } : undefined),
+  service_prices: v => pickList(v, item => pick(item, ["name", "price"], isTextOrNumber)),
+  studio_producers: v => {
+    const list = pickList(v, p => {
+      if (p.active === false) return null;
+      const out = pick(p, ["id", "name", "role", "bio", "photo"]);
+      if (textList(p.tags)) out.tags = textList(p.tags);
+      if (typeof p.active === "boolean") out.active = p.active;
+      return out;
     });
-    if(!response.ok){console.error("[site-config] Supabase read failed",{status:response.status});return res.status(503).json({ok:false,message:"Public site settings are temporarily unavailable."});}
-    const rows=await response.json(),settings={};
-    for(const row of rows)settings[row.setting_key]=row.setting_value;
-    if(Array.isArray(settings.freebies))settings.freebies=settings.freebies.filter(item=>item&&item.published===true);
-    res.setHeader("Cache-Control","public, s-maxage=30, stale-while-revalidate=120");
-    return res.status(200).json({ok:true,settings});
-  } catch(error) { console.error("[site-config] Settings request failed",{name:error?.name||"Error"}); return res.status(503).json({ok:false,message:"Public site settings are temporarily unavailable."}); }
+    return list && list.filter(Boolean);
+  },
+  portfolio_categories: v => pickList(v, c => pick(c, ["id", "name", "description"])),
+  featured_portfolio: v => pickList(v, w =>
+    legacyWork(w, ["id", "title", "description", "category", "image", "video_url", "audio_url", "creator", "duration"])),
+  portfolio_videos: v => pickList(v, cat => {
+    const out = pick(cat, ["id", "name"]);
+    if (textList(cat.videos)) out.videos = textList(cat.videos);
+    const videoWorks = pickList(cat.video_works, w =>
+      legacyWork(w, ["work_id", "title", "description", "duration"]));
+    if (videoWorks) out.video_works = videoWorks;
+    const audioWorks = pickList(cat.audio_works, w =>
+      legacyWork(w, ["work_id", "title", "description", "audio_url", "cover_image_url", "duration"]));
+    if (audioWorks) out.audio_works = audioWorks;
+    return out;
+  })
+};
+const PUBLIC_KEYS = Object.keys(SANITIZERS);
+
+export default async function handler(req, res) {
+  if (req.method !== "GET") { res.setHeader("Allow", "GET"); return res.status(405).json({ ok: false }); }
+  const { url, key } = supabaseConfig();
+  if (!url || !key) return res.status(503).json({ ok: false, message: "Public site settings are temporarily unavailable." });
+  try {
+    const query = "studio_settings?select=setting_key,setting_value&setting_key=in.(" + PUBLIC_KEYS.join(",") + ")";
+    const response = await fetch(url + "/rest/v1/" + query, { headers: supabaseHeaders(key) });
+    if (!response.ok) { console.error("[site-config] Supabase read failed", { status: response.status }); return res.status(503).json({ ok: false, message: "Public site settings are temporarily unavailable." }); }
+    const rows = await response.json(), settings = {};
+    for (const row of Array.isArray(rows) ? rows : []) {
+      const sanitize = SANITIZERS[row && row.setting_key];
+      if (!sanitize) continue;
+      const value = sanitize(row.setting_value);
+      if (value !== undefined) settings[row.setting_key] = value;
+    }
+    res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=120");
+    return res.status(200).json({ ok: true, settings });
+  } catch (error) { console.error("[site-config] Settings request failed", { name: error?.name || "Error" }); return res.status(503).json({ ok: false, message: "Public site settings are temporarily unavailable." }); }
 }
