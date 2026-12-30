@@ -103,7 +103,7 @@ html:root[data-theme] body .topbar nav .nav-chip{background:#392048;box-shadow:n
 #poster h1{font:1em/.85 PVPoster;letter-spacing:-.027em;position:relative;width:fit-content;-webkit-text-stroke:.007em;text-shadow:.027em .034em 0 var(--black);margin:0}
 #poster h1 span{font: .65em/.85 pen;position:absolute;right:1%;top:60%;color:var(--hot);letter-spacing:-.055em;transform:rotate(-5deg);-webkit-text-stroke:.055em var(--black);paint-order:stroke fill;text-shadow:.024em .028em var(--black)}
 #poster h1 span svg{width:115%;height:.22em;top:98%;right:-12%;overflow:visible;transform:none;filter:drop-shadow(2px 3px var(--black))}
-.art .sleeper{width:min(119%,99dvh);top:61%;left:49%;filter:drop-shadow(0 10px 0 #18052d99);transform:translate(-54.7%,-39.8%) rotate(-5deg)}
+.art .sleeper{width:min(102%,85dvh);top:61%;left:49%;filter:drop-shadow(0 10px 0 #18052d99);transform:translate(-54.7%,-39.8%) rotate(-5deg)}
 .vinyl{aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 2px,#0006 2.5px 3.5px,#d6bbff38 4px,transparent 4.5px 6px),conic-gradient(from 8deg,#151021,#21182c 9%,#6e597e 15%,#181125 22%,#0d0a13 43%,#291831 56%,#9879b0 65%,#180d23 71%,#0f0a13 87%,#151021);border:5px solid #0c0715;box-shadow:0 0 0 2px #926fbc,inset 0 0 0 3px #352744;animation:pvVinylSpin 10s linear infinite paused}
 .vinyl{width:min(84%,62dvh);position:absolute;left:56%;top:47%;translate:-50% -50%;display:grid;place-items:center}
 .vinyl:after{content:'';position:absolute;inset:7%;border:1px solid #fff4;border-radius:50%;box-shadow:0 0 0 3px #110c1a,inset 0 0 0 2px #130919}
@@ -131,13 +131,13 @@ body:has(#pvAudioDock.is-playing) .vinyl{animation-play-state:running}
 #home .hero-overlay{position:relative!important;inset:auto;animation:none!important;transform:none!important;margin:0 auto;padding:9px 22px;width:fit-content;max-width:94%;opacity:1}
 #home .hero-cue{bottom:92px}
 @media(max-width:780px){
-#poster .art .sleeper{width:min(111%,54vh)}
+#poster .art .sleeper{width:min(96%,47vh)}
 #home .hero-overlay{padding:8px 12px}
 #home .hero-banner{padding-bottom:100px}
 }
 @media(max-height:570px) and (orientation:landscape){
 #poster{flex-direction:row;width:94%}#poster .ptitle{font-size:18vh}#poster .art{height:100%;width:52%}#poster .pinfo{width:48%}
-#poster .art .sleeper{width:78vh}
+#poster .art .sleeper{width:68vh}
 }
 @media(prefers-reduced-motion:reduce){#poster .vinyl{animation:none}}
 
