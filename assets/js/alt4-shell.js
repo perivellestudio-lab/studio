@@ -1492,7 +1492,10 @@
      Empty field / failed API = static HTML default, untouched.
      Text via textContent only; images HTTPS only. Hero untouched.
      Stage 2B2 priority, per field: published Website Content
-     (content_<page>) > legacy site_identity > static HTML. */
+     (content_<page>) > legacy site_identity > static HTML.
+     A published null is an explicit reset: it removes the legacy
+     value so the static default shows. An absent field is merely
+     not customized and the legacy value still applies. */
   function effectiveIdentity(settings) {
     var merged = {};
     var legacy = settings && settings.site_identity;
@@ -1506,7 +1509,8 @@
         if (!page || typeof page !== "object" || Array.isArray(page)) return;
         Object.keys(page).forEach(function (field) {
           var v = page[field];
-          if (typeof v === "string" && v.trim()) merged[field] = v.trim();
+          if (v === null) delete merged[field]; /* explicit reset */
+          else if (typeof v === "string" && v.trim()) merged[field] = v.trim();
         });
       });
     }

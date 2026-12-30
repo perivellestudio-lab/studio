@@ -10,8 +10,13 @@
    Node API routes import this file for its side effect and read
    globalThis.PV_CONTENT_REGISTRY (no build step, no exports).
 
-   Empty value = use the default / lower-priority source; empty fields
-   are omitted from stored content, never saved as "". */
+   Empty value = not customized here; empty fields are omitted from
+   stored content, never saved as "", so a lower-priority source
+   (legacy site_identity, then the static default) still applies.
+   An explicit reset is stored as null instead: null means "force the
+   default, even over a legacy site_identity value". Absent and null
+   are different states and every consumer (editor preview, publish
+   result, public renderer) must resolve them the same way. */
 (function () {
   "use strict";
 
@@ -238,6 +243,10 @@
         return { ok: false, message: "Unknown " + page.label + " content field: " + keys[i] + ".", value: null };
       }
       var raw = content[keys[i]];
+      if (raw === null) { /* explicit reset: force the default */
+        value[field.key] = null;
+        continue;
+      }
       if (typeof raw !== "string") {
         return { ok: false, message: field.label + " must be text.", value: null };
       }
@@ -262,12 +271,52 @@
     return { ok: true, message: "", value: value };
   }
 
+  /* Canonical stored form of one page's content: only registry
+     fields, trimmed non-empty strings, and null for explicit resets.
+     Anything else (unknown field, empty string, wrong type, invalid
+     image URL) is dropped, i.e. treated as not customized. */
+  function normalizeContent(pageKey, content) {
+    var checked = validateContent(pageKey, isPlainObject(content) ? content : {});
+    if (checked.ok) return checked.value;
+    var page = getPage(pageKey);
+    var out = {};
+    if (!page || !isPlainObject(content)) return out;
+    page.fields.forEach(function (field) {
+      if (!(field.key in content)) return;
+      var one = validateContent(pageKey, (function () {
+        var single = {};
+        single[field.key] = content[field.key];
+        return single;
+      })());
+      if (one.ok && field.key in one.value) out[field.key] = one.value[field.key];
+    });
+    return out;
+  }
+  function isPlainObject(v) {
+    return !!v && typeof v === "object" && !Array.isArray(v);
+  }
+  /* Draft-vs-published comparison on canonical forms, so key order,
+     whitespace and absent-vs-empty never fake a difference, while an
+     explicit reset (null) always differs from an absent field. */
+  function contentEquals(pageKey, a, b) {
+    var left = normalizeContent(pageKey, a);
+    var right = normalizeContent(pageKey, b);
+    var keys = {};
+    Object.keys(left).forEach(function (k) { keys[k] = true; });
+    Object.keys(right).forEach(function (k) { keys[k] = true; });
+    return Object.keys(keys).every(function (k) {
+      return (k in left) === (k in right) && left[k] === right[k];
+    });
+  }
+
   globalThis.PV_CONTENT_REGISTRY = {
     pages: PAGES,
     pageKeys: PAGES.map(function (page) { return page.key; }),
     getPage: getPage,
     getField: getField,
     findField: findField,
-    validateContent: validateContent
+    validateContent: validateContent,
+    normalizeContent: normalizeContent,
+    contentEquals: contentEquals
   };
 })();
