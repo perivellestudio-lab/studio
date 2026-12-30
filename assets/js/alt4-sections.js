@@ -126,6 +126,11 @@
      same stroke language as the floating-player dock icons, which
      replaced text glyphs that rendered broken on the owner device.
      Static literals only; aria-labels on the buttons carry meaning. */
+  var STAR_PATH = "M12 1.5 14.4 9.6 22.5 12 14.4 14.4 12 22.5 9.6 14.4 1.5 12 9.6 9.6Z";
+  var starSvg = function (i) {
+    var cls = "pv-star" + (i % 3 === 1 ? " pv-star--outline" : i % 3 === 2 ? " pv-star--accent" : "");
+    return '<svg class="' + cls + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + STAR_PATH + '"/></svg>';
+  };
   var PLAY_SVG = '<svg class="pv-play-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l11-6.5z"/></svg>';
   var PAUSE_SVG = '<svg class="pv-play-svg pv-pause-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5v14M15 5v14"/></svg>';
   function playBtn(work, cls) {
@@ -695,7 +700,7 @@
          SVG to resume/retry while paused or in error (not pause,
          which read as already-paused state); ended returns to index */
       var base = open && !lib.ended ? (lib.playing
-        ? '<span class="wlib-row-eq" aria-hidden="true"><i></i><i></i><i></i></span>' : PLAY_SVG) : String(i + 1);
+        ? '<span class="wlib-row-eq" aria-hidden="true"><i></i><i></i><i></i></span>' : PLAY_SVG) : starSvg(i);
       return '<tr data-work-id="' + esc(w.id) + '" data-playable="' + String(playable) + '"' +
         (playable ? ' tabindex="0" role="button" aria-label="' +
           esc((open && lib.error ? "Retry play " : (open && lib.playing && !lib.ended ? "Pause " : "Play ")) +
@@ -1479,13 +1484,12 @@
       var details = (use ? '<span class="glance-use glance-sweep">' + esc(use) + "</span>" : "") +
         (items.length ? '<ul class="glance-items">' + items.map(function (d) {
           return '<li class="glance-sweep">' + esc(d) + "</li>"; }).join("") + "</ul>" : "");
-      var num = String(i + 1).padStart(2, "0");
       return '<a class="glance-spine" href="#services" style="--spine-c:' + colors[i % colors.length] +
         '" aria-label="' + esc(name + ", " + price.toLowerCase() + ". View services") + '">' +
         '<span class="glance-art" aria-hidden="true"><span class="glance-disc"></span>' +
-        '<span class="glance-wave"></span><span class="glance-ghost">' + num + "</span></span>" +
+        '<span class="glance-wave"></span><span class="glance-ghost">' + starSvg(i) + "</span></span>" +
         '<span class="glance-spine-body">' +
-        '<span class="glance-track">TRACK ' + num + ' \u00b7 PERIVELLE</span>' +
+        '<span class="glance-track">' + starSvg(0) + ' TRACK \u00b7 PERIVELLE</span>' +
         '<span class="glance-name glance-sweep">' + esc(name) + "</span>" +
         (details ? '<span class="glance-details">' + details + "</span>" : "") +
         '<span class="glance-format">' + esc(fmt) + "</span>" +
@@ -1531,8 +1535,7 @@
             esc(clean(p.name).charAt(0).toUpperCase() || "?") + "</span></div>";
         return '<article class="team-card person panel' + (bio ? " has-bio" : "") +
           '" data-producer-id="' + esc(p.id) + '" tabindex="0" role="button" aria-label="Open ' + esc(p.name) + ' profile">' +
-          '<div class="team-session-head" aria-hidden="true"><span>SESSION ' +
-          String(idx + 1).padStart(2, "0") + ' \u00b7 PRODUCER</span><span class="tick">| | | |</span></div>' +
+          '<div class="team-session-head" aria-hidden="true"><span>' + starSvg(idx) + ' SESSION \u00b7 PRODUCER</span><span class="tick">| | | |</span></div>' +
           avatar +
           '<div class="team-info"><h3>' + esc(p.name) + "</h3>" +
           (role ? '<p class="eyebrow role">' + esc(role.toUpperCase()) + "</p>" : "") + "</div>" +
@@ -1589,7 +1592,7 @@
     return '<article class="freebie-track' + (item.latest ? " is-latest" : "") + (item.released ? "" : " is-scheduled") +
       '" data-freebie-key="' + esc(item.key) + '" data-category="' + esc(item.category) + '" style="--i:' + idx + '">' +
       '<button class="freebie-index" type="button" data-freebie-play aria-label="Play ' + esc(item.title) + '">' +
-        '<span class="freebie-num">' + String(idx + 1).padStart(2, "0") + '</span>' +
+        '<span class="freebie-num">' + starSvg(idx) + '</span>' +
         '<span class="freebie-play-icon" aria-hidden="true">' + PLAY_SVG + '</span>' +
         '<span class="freebie-eq" aria-hidden="true"><i></i><i></i><i></i></span></button>' +
       cover +
