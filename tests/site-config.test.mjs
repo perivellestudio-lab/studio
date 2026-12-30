@@ -4,7 +4,7 @@ process.env.SUPABASE_URL = "https://example.supabase.co";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "test-key";
 const { default: handler } = await import("../api/site-config.js");
 async function run(rows) {
-  globalThis.fetch = async () => ({ ok: true, json: async () => rows });
+  globalThis.fetch = async url => { globalThis.__lastUrl = url; return { ok: true, json: async () => rows }; };
   const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; },
     status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
   await handler({ method: "GET" }, res);
@@ -72,4 +72,26 @@ test("conflicting visibility/status flags: either blocked state wins", async () 
     { id: "drop-e", title: "E", status: "UnPublished" }
   ])]);
   assert.deepEqual(s.featured_portfolio.map(w => w.id), ["keep-legacy", "keep-public"]);
+});
+
+test("published content_<page> sanitized via registry, drafts/unknown never", async () => {
+  const s = await run([
+    row("content_home", { hero_tagline: " Hi ", cta_button: "", unknown: "x",
+      cta_mascot_url: "http://example.com/m.png", cta_kicker: "x".repeat(41) }),
+    row("content_general", { brand_name: "P", brand_icon_url: "https://example.com/i.png" }),
+    row("content_studio", { lede_studio: "Studio lede." }),
+    row("content_navigation", { anything: "future page, not in registry" }),
+    row("content_drafts", { home: { hero_tagline: "draft secret" } }),
+    row("content_versions", [{ page_key: "home" }]),
+    row("content_works", "malformed")]);
+  assert.deepEqual(s.content_home, { hero_tagline: "Hi" });
+  assert.deepEqual(s.content_general, { brand_name: "P", brand_icon_url: "https://example.com/i.png" });
+  assert.deepEqual(s.content_studio, { lede_studio: "Studio lede." });
+  assert.equal(s.content_navigation, undefined);
+  assert.equal(s.content_drafts, undefined);
+  assert.equal(s.content_versions, undefined);
+  assert.equal(s.content_works, undefined);
+  assert.match(globalThis.__lastUrl, /content_home/);
+  assert.match(globalThis.__lastUrl, /content_license/);
+  assert.doesNotMatch(globalThis.__lastUrl, /content_drafts|content_navigation/);
 });
