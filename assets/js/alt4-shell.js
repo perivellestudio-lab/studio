@@ -168,7 +168,7 @@
   var topbar = $(".topbar"), burger = $("[data-burger]"), mmenu = $("[data-mmenu]");
   var topbarScrolled = false;
   addEventListener("scroll", function () {
-    var s = scrollY > 24;
+    var s = scrollY > 2;
     if (s !== topbarScrolled) { topbarScrolled = s; topbar.classList.toggle("scrolled", s); }
   }, { passive: true });
   function closeMenu() { mmenu.classList.remove("open"); burger.setAttribute("aria-expanded", "false"); }
@@ -1100,7 +1100,7 @@
         if (dock.dataset.autoOpened !== "true") return;
         dock.dataset.autoOpened = "false";
         dock.classList.remove("is-open");
-        if (!audio.paused) return; /* never hide while playing (live dockBusy rule) */
+        if (innerWidth <= 700 || !audio.paused) return; /* mobile dock stays; never hide while playing */
         dock.classList.add("is-hidden");
       }, 3000);
     };
