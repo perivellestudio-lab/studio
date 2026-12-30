@@ -2055,23 +2055,45 @@
         else j.removeAttribute("aria-current");
       });
     }
+    /* V16: a click selects exactly one topic and pins it; manual
+       scrolling follows the heading nearest the fixed navigation,
+       independent of observer order (FAQ 01 stays 01 clicked from 02). */
+    var groups = $$(".faq-group", root), pinnedY = null, faqFrame = 0;
+    function syncTopic() {
+      faqFrame = 0;
+      if (!root.getClientRects().length) { pinnedY = null; return; }
+      if (pinnedY !== null && Math.abs(window.scrollY - pinnedY) < 2) return;
+      pinnedY = null;
+      var active = null;
+      groups.forEach(function (group) {
+        if (!group.hidden && (!active || group.getBoundingClientRect().top <= 115)) active = group;
+      });
+      markJump(active ? active.id : "");
+    }
+    function queueTopic() {
+      if (!faqFrame) faqFrame = requestAnimationFrame(syncTopic);
+    }
+    function resetTopic() { pinnedY = null; queueTopic(); }
     jumps.forEach(function (j) {
       j.addEventListener("click", function () {
         var el = document.getElementById(j.getAttribute("data-faq-jump"));
         if (!el || el.hidden) return;
-        markJump(el.id);
+        var y = Math.max(0, window.scrollY + el.getBoundingClientRect().top - 92);
         var lenis = window.__perivelleLenis;
-        if (lenis && !reducedFaq) lenis.scrollTo(el, { offset: -84, duration: 0.9 });
-        else el.scrollIntoView({ behavior: reducedFaq ? "auto" : "smooth", block: "start" });
+        if (lenis && !reducedFaq) lenis.scrollTo(y, { immediate: true });
+        else window.scrollTo({ top: y, behavior: "instant" });
+        pinnedY = window.scrollY;
+        markJump(el.id);
       });
     });
+    window.addEventListener("scroll", queueTopic, { passive: true });
+    window.addEventListener("resize", resetTopic);
+    window.addEventListener("hashchange", resetTopic);
+    if (input) input.addEventListener("input", resetTopic);
+    if (clearBtn) clearBtn.addEventListener("click", resetTopic);
+    if (window.ResizeObserver) new ResizeObserver(queueTopic).observe(root);
     if (jumps.length) markJump(jumps[0].getAttribute("data-faq-jump"));
-    if ("IntersectionObserver" in window) {
-      var spy = new IntersectionObserver(function (es) {
-        es.forEach(function (en) { if (en.isIntersecting) markJump(en.target.id); });
-      }, { rootMargin: "-15% 0px -55% 0px" });
-      $$(".faq-group", root).forEach(function (g) { spy.observe(g); });
-    }
+    queueTopic();
   })();
 
   /* ---------- bottom player: every uploaded BGM, shuffled ----------

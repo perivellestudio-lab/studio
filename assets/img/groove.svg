@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 680" preserveAspectRatio="none" fill="none">
+ <defs><path id="star" d="M0 -30 Q3 -3 23 0 Q3 3 0 30 Q-3 3 -23 0 Q-3 -3 0 -30Z"/></defs>
+ <g transform="rotate(-12 316 320)">
+ <circle cx="286" cy="320" r="300" fill="#421786" opacity=".28"/>
+ <circle cx="286" cy="320" r="284" stroke="#c18bff" stroke-opacity=".35" stroke-width="2" stroke-dasharray="3 9"/>
+ <circle cx="286" cy="320" r="265" fill="#672cc4"/>
+<circle cx="286" cy="320" r="145" stroke="#c69aff" stroke-opacity=".17" stroke-width="2"/>
+<circle cx="286" cy="320" r="154" stroke="#c69aff" stroke-opacity=".17" stroke-width="2"/>
+<circle cx="286" cy="320" r="163" stroke="#c69aff" stroke-opacity=".17" stroke-width="2"/>
+<circle cx="286" cy="320" r="172" stroke="#c69aff" stroke-opacity=".17" stroke-width="2"/>
+<circle cx="286" cy="320" r="181" stroke="#c69aff" stroke-opacity=".17" stroke-width="2"/>
+<circle cx="286" cy="320" r="190" stroke="#c69aff" stroke-opacity=".17" stroke-width="2"/>
+<circle cx="286" cy="320" r="199" stroke="#c69aff" stroke-opacity=".17" stroke-width="2"/>
+<circle cx="286" cy="320" r="208" stroke="#c69aff" stroke-opacity=".17" stroke-width="2"/>
+<circle cx="286" cy="320" r="217" stroke="#c69aff" stroke-opacity=".17" stroke-width="2"/>
+<circle cx="286" cy="320" r="226" stroke="#c69aff" stroke-opacity=".17" stroke-width="2"/>
+<circle cx="286" cy="320" r="235" stroke="#c69aff" stroke-opacity=".17" stroke-width="2"/>
+<circle cx="286" cy="320" r="244" stroke="#c69aff" stroke-opacity=".17" stroke-width="2"/>
+<circle cx="286" cy="320" r="253" stroke="#c69aff" stroke-opacity=".17" stroke-width="2"/>
+<circle cx="286" cy="320" r="262" stroke="#c69aff" stroke-opacity=".17" stroke-width="2"/>
+</g><g stroke="#f5b3ff" stroke-opacity=".36">
+ <path d="M-30 462Q180 618 526 394T714 136" stroke-width="3"/>
+ <path d="M-30 474Q180 630 526 406T714 148" stroke-width="1.5"/>
+ </g>
+ <g fill="#ff94cc"><use href="#star" transform="translate(141 149) rotate(12)"/><use href="#star" transform="translate(510 513) scale(.55)"/></g>
+ <g fill="#ffebff"><use href="#star" transform="translate(171 125) scale(.45)"/><use href="#star" transform="translate(252 514) rotate(-9) scale(.7)"/></g>
+ <path d="M0 221L247 157L0 205ZM0 531L187 463L0 510Z" fill="#b18bff" opacity=".4"/>
+ </svg>

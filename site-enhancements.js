@@ -181,7 +181,7 @@
     function apply(){
       var hideFooter=footerVisible;
       if(widget)widget.classList.toggle("is-hidden",(hideFooter||scrollHidden)&&!menuOpen());
-      if(dock)dock.classList.toggle("is-hidden",hideFooter||(scrollHidden&&!dockBusy()));
+      if(dock)dock.classList.toggle("is-hidden",innerWidth>700&&document.documentElement.dataset.activeView!=="track"&&(hideFooter||scrollHidden)&&!dockBusy());
     }
     if(footer&&"IntersectionObserver" in window){
       new IntersectionObserver(function(entries){
