@@ -1521,9 +1521,7 @@
     var grid = $("[data-team-grid]");
     if (grid && prods.length) {
       var lede = $("[data-team-lede]");
-      if (lede) lede.textContent = prods.every(function (p) { return clean(p.bio); })
-        ? "Three producers, one row, equal weight. Tap a card for the full profile."
-        : "Three producers, one row, equal weight. Individual profiles are being prepared, so no invented bios or scores here. Tap a card for the full profile.";
+      if (lede) lede.textContent = "Different styles. Different stories. One studio.";
       grid.innerHTML = prods.map(function (p, idx) {
         var tags = arr(p.tags).map(clean).filter(Boolean);
         var bio = clean(p.bio), role = clean(p.role), photo = safeHttps(p.photo);
