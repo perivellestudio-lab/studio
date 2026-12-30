@@ -25,7 +25,7 @@ test("Stage 2B-3: 16 pages, legacy 51 retained, full text coverage", () => {
   const all = [];
   for (const page of R.pages) all.push(...page.fields.map(f => f.key));
   assert.equal(new Set(all).size, all.length, "field keys globally unique");
-  assert.ok(all.length >= 450, "full coverage field count " + all.length);
+  assert.equal(all.length, 458, "effective deduplicated field count");
   for (const [pageKey, keys] of Object.entries(EXPECTED)) {
     const have = R.getPage(pageKey).fields.map(f => f.key);
     for (const k of keys) assert.ok(have.includes(k), pageKey + "." + k);
@@ -107,6 +107,46 @@ test("explicit reset (null) is distinct from never customized (absent)", () => {
   assert.equal(R.contentEquals("studio", { lede_studio: null }, { lede_studio: null }), true);
   assert.equal(R.contentEquals("studio", { lede_studio: " Hi " }, { lede_studio: "Hi" }), true);
   assert.equal(R.contentEquals("studio", {}, { lede_studio: "" }), true);
+});
+
+test("required template placeholders validated in registry and server path", () => {
+  const templates = R.pages.flatMap(page => page.fields
+    .filter(field => field.placeholders.length)
+    .map(field => ({ page, field })));
+  assert.equal(templates.length, 32, "template field count is deliberate");
+  for (const { page, field } of templates) {
+    assert.deepEqual(field.placeholders, R.placeholdersIn(field.default), field.key);
+    assert.match(field.hint, /Required placeholder/, field.key);
+    assert.equal(R.validateContent(page.key, { [field.key]: field.default }).ok, true, field.key);
+    for (const name of field.placeholders) {
+      const missing = field.default.replaceAll("{" + name + "}", "value");
+      const checked = R.validateContent(page.key, { [field.key]: missing });
+      assert.equal(checked.ok, false, field.key + " missing {" + name + "}");
+      assert.match(checked.message, new RegExp("\\{" + name + "\\}"), field.key);
+      assert.deepEqual(R.normalizeContent(page.key, { [field.key]: missing }), {},
+        field.key + " invalid published value falls back instead of rendering broken text");
+    }
+    assert.equal(R.validateContent(page.key,
+      { [field.key]: field.default + " {unknownPlaceholder}" }).ok, false, field.key + " unknown");
+    assert.equal(R.validateContent(page.key,
+      { [field.key]: field.default + " {" }).ok, false, field.key + " malformed");
+  }
+  assert.equal(R.validateContent("faq", {
+    faq_count_filtered_template: "{count} total, showing {shown} ({shown})"
+  }).ok, true, "placeholder order/repetition may change");
+  assert.equal(R.validateContent("faq", { faq_count_template: null }).ok, true,
+    "explicit reset still forces the valid default");
+  for (const page of R.pages) for (const field of page.fields) {
+    if (field.placeholders.length) continue;
+    const base = field.type === "image" ? "https://example.com/image.png" : "Custom text";
+    for (const bad of [" {title}", " {", " }", " {{title}}", " {9x}", " {_x}", " { title }"]) {
+      assert.equal(R.validateContent(page.key, { [field.key]: base + bad }).ok, false,
+        field.key + " must not introduce literal placeholder/brace" + bad);
+    }
+  }
+  const mixed = R.validateContent("works", { works_count_template: "{shown} {bogus}" });
+  assert.match(mixed.message, /missing \{total\}, \{unit\}/);
+  assert.match(mixed.message, /unknown placeholder \{bogus\}/);
 });
 
 test("Stage 2B-3 review: no dead fields, PVText sinks escaped, single-pass templates", async () => {

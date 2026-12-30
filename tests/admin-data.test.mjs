@@ -117,6 +117,8 @@ test("invalid content requests rejected before any RPC", async () => {
   for (const body of [
     { kind: "content-save-draft", page: "bogus", content: {}, expectedDraftVersion: 0 },
     { kind: "content-save-draft", page: "home", content: { nope: "x" }, expectedDraftVersion: 0 },
+    { kind: "content-save-draft", page: "faq", content: { faq_count_template: "questions" }, expectedDraftVersion: 0 },
+    { kind: "content-save-draft", page: "faq", content: { faq_count_template: "{count} {bogus}" }, expectedDraftVersion: 0 },
     { kind: "content-save-draft", page: "home", content: {}, expectedDraftVersion: -1 },
     { kind: "content-save-draft", page: "home", content: {}, expectedDraftVersion: 1.5 },
     { kind: "content-save-draft", page: "home", content: {}, expectedDraftVersion: "1" },
