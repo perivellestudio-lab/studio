@@ -52,18 +52,46 @@ export default async function handler(req,res) {
   const {url,key}=supabaseConfig();
   if (!url||!key) return res.status(503).json({ok:false,message:"Supabase server configuration is missing."});
   if (req.method==="GET") {
+    /* Lazy Website Content (F-04): the dashboard load reads orders +
+       settings only, so a drafts/versions failure can never take the
+       whole dashboard down. The editor fetches its drafts when first
+       opened (?resource=website-content) and one page's version
+       history only when that history is expanded
+       (?resource=content-versions&page=<page>). */
+    const query=new URL(req.url||"/api/admin-data","http://admin.local").searchParams;
+    const resource=query.get("resource")||"";
     try {
-      const [ordersResponse,settingsResponse,draftsResponse,versionsResponse]=await Promise.all([
+      if(resource==="website-content") {
+        const [settingsResponse,draftsResponse]=await Promise.all([
+          db("studio_settings?select=setting_key,setting_value"),
+          db("content_drafts?select=page_key,content,base_version,draft_version,updated_at&order=updated_at.desc")
+        ]);
+        if (!settingsResponse.ok||!draftsResponse.ok) throw new Error("Website Content read failed");
+        const [rows,contentDrafts]=await Promise.all([settingsResponse.json(),draftsResponse.json()]);
+        const settings={}; for(const row of rows) settings[row.setting_key]=row.setting_value;
+        return res.status(200).json({ok:true,settings,contentDrafts});
+      }
+      if(resource==="content-versions") {
+        const page=query.get("page")||"";
+        if(!REGISTRY.getPage(page))return res.status(400).json({ok:false,message:"Unknown content page."});
+        const versionsResponse=await db("content_versions?select=page_key,version_number,content,published_by,published_at&page_key=eq."+encodeURIComponent(page)+"&order=version_number.desc&limit=20");
+        if (!versionsResponse.ok) throw new Error("Version history read failed");
+        return res.status(200).json({ok:true,page,contentVersions:await versionsResponse.json()});
+      }
+      if(resource) return res.status(400).json({ok:false,message:"Unknown dashboard resource."});
+      const [ordersResponse,settingsResponse]=await Promise.all([
         db("commission_requests?select=*&order=created_at.desc&limit=200"),
-        db("studio_settings?select=setting_key,setting_value"),
-        db("content_drafts?select=page_key,content,base_version,draft_version,updated_at&order=updated_at.desc"),
-        db("content_versions?select=page_key,version_number,content,published_by,published_at&order=version_number.desc")
+        db("studio_settings?select=setting_key,setting_value")
       ]);
-      if (!ordersResponse.ok||!settingsResponse.ok||!draftsResponse.ok||!versionsResponse.ok) throw new Error("Database read failed");
-      const [orders,rows,contentDrafts,contentVersions]=await Promise.all([ordersResponse.json(),settingsResponse.json(),draftsResponse.json(),versionsResponse.json()]);
+      if (!ordersResponse.ok||!settingsResponse.ok) throw new Error("Database read failed");
+      const [orders,rows]=await Promise.all([ordersResponse.json(),settingsResponse.json()]);
       const settings={}; for(const row of rows) settings[row.setting_key]=row.setting_value;
-      return res.status(200).json({ok:true,orders,settings,contentDrafts,contentVersions});
-    } catch { return res.status(502).json({ok:false,message:"Could not load dashboard data."}); }
+      return res.status(200).json({ok:true,orders,settings});
+    } catch {
+      return res.status(502).json({ok:false,message:resource
+        ?"Could not load Website Content. The rest of the dashboard is unaffected."
+        :"Could not load dashboard data."});
+    }
   }
   if (req.method==="PATCH") {
     let body=req.body;

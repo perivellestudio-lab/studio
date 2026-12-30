@@ -122,7 +122,9 @@ const SANITIZERS = {
    tables and are never read here. Each field is re-validated against
    the registry, so unknown fields, non-strings, over-max text and
    non-HTTPS images in a published row are dropped field by field
-   instead of reaching the public site. */
+   instead of reaching the public site. A published null (explicit
+   reset to the default) is kept as null so the renderer can tell it
+   apart from a field that was never customized. */
 for (const page of REGISTRY.pages) {
   SANITIZERS["content_" + page.key] = v => {
     if (!isObject(v)) return undefined;
