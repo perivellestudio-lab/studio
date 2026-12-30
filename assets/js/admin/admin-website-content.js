@@ -123,6 +123,11 @@
     drafts: {},      /* pageKey -> draft row */
     versions: {},    /* pageKey -> [version rows, newest first] (lazy) */
     versionsState: {}, /* pageKey -> "" | "loading" | "loaded" | "error" */
+    versionsSeq: {},   /* pageKey -> request sequence (stale-response guard) */
+    versionsFor: {},   /* pageKey -> published version the cache belongs to */
+    versionsPendingFor: {}, /* pageKey -> base_version when load started */
+    historyOpen: {},   /* pageKey -> true while its history panel is open */
+    fetchSeq: 0,       /* drafts-refresh sequence (stale-response guard) */
     pages: {},       /* pageKey -> page state */
     selected: null,
     previewMode: "desktop",
@@ -239,6 +244,27 @@
     return pageState(page);
   }
 
+  function versionNumberOf(row) {
+    return row ? intOr(row.version_number != null ? row.version_number : row.version, 0) : 0;
+  }
+  function draftBaseVersion(draft) {
+    if (!draft) return null;
+    var v = draft.base_version != null ? draft.base_version : draft.baseVersion;
+    return v == null ? null : intOr(v, 0);
+  }
+  /* F-05: drop a page's cached history (bumping its request sequence
+     so an in-flight older response cannot repopulate it) and reload
+     immediately when that page's history panel is open. Unsaved
+     editor values are never touched here. */
+  function invalidateVersions(pageKey) {
+    S.versionsSeq[pageKey] = (S.versionsSeq[pageKey] || 0) + 1;
+    delete S.versions[pageKey];
+    delete S.versionsFor[pageKey];
+    delete S.versionsPendingFor[pageKey];
+    S.versionsState[pageKey] = "";
+    if (S.historyOpen[pageKey]) loadVersions(pageKey, true);
+  }
+
   /* Rebuild one page's state from server data. Dirty pages keep their
      in-progress values unless forced (conflict reload / restore). */
   function applyPageFromServer(page, force) {
@@ -248,15 +274,15 @@
     var publishedRaw = S.settings["content_" + page.key];
     st.published = isObj(publishedRaw) && registry()
       ? registry().normalizeContent(page.key, publishedRaw) : null;
-    /* Version history is lazy now; the draft's base_version (or an
-       already-loaded history / just-published version) carries the
-       published version number without fetching history. */
-    if (versions.length) {
-      st.publishedVersion = intOr(
-        versions[0].version_number != null ? versions[0].version_number : versions[0].version, 0);
-    } else if (draft) {
-      st.publishedVersion = intOr(
-        draft.base_version != null ? draft.base_version : draft.baseVersion, st.publishedVersion);
+    /* F-05: the latest draft.base_version is the published-version
+       reference whenever the server sent one; cached history can be
+       stale after another admin session publishes, so it is only a
+       fallback when no draft row is available. */
+    var serverBase = draftBaseVersion(draft);
+    if (serverBase != null) {
+      st.publishedVersion = serverBase;
+    } else if (versions.length) {
+      st.publishedVersion = versionNumberOf(versions[0]);
     } else if (!st.published) {
       st.publishedVersion = 0;
     }
@@ -318,6 +344,23 @@
         });
       });
     }
+    /* F-05: if the server's published version for a page moved since
+       its history was cached (another admin session published),
+       invalidate that cache; an open history panel reloads at once.
+       Compare against the version the cache was loaded for, falling
+       back to the cache's newest row. */
+    orderedPages().forEach(function (page) {
+      var serverBase = draftBaseVersion(S.drafts[page.key] || null);
+      if (serverBase == null) return;
+      var cachedFor = S.versionsFor[page.key] != null
+        ? S.versionsFor[page.key] : S.versionsPendingFor[page.key];
+      if (cachedFor == null && (S.versions[page.key] || []).length) {
+        cachedFor = versionNumberOf(S.versions[page.key][0]);
+      }
+      var hasCache = S.versionsState[page.key] === "loaded" ||
+        S.versionsState[page.key] === "loading" || cachedFor != null;
+      if (hasCache && cachedFor !== serverBase) invalidateVersions(page.key);
+    });
     orderedPages().forEach(function (page) {
       applyPageFromServer(page, !!(forcePages && forcePages[page.key]));
     });
@@ -357,15 +400,18 @@
      clobber the publish notice. */
   function fetchData(forcePages, opts) {
     var quiet = !!(opts && opts.quiet);
+    var seq = ++S.fetchSeq;
     S.loading = true;
     renderChrome();
     return contentApi("GET", null, "/api/admin-data?resource=website-content")
       .then(function (data) {
+        if (seq !== S.fetchSeq) return false; /* newer refresh won */
         applyServerData(data, forcePages);
         S.loading = false;
         renderAllPreservingFocus();
         return true;
       }).catch(function (err) {
+        if (seq !== S.fetchSeq) return false; /* newer refresh won */
         S.loading = false;
         if (quiet && S.loaded) {
           renderChrome();
@@ -388,14 +434,20 @@
   }
 
   /* One page's version history, fetched only when expanded (F-04). */
-  function loadVersions(pageKey) {
+  function loadVersions(pageKey, force) {
     var state = S.versionsState[pageKey] || "";
-    if (state === "loading" || state === "loaded") return Promise.resolve(true);
+    if (!force && (state === "loading" || state === "loaded")) {
+      return Promise.resolve(true);
+    }
+    var seq = (S.versionsSeq[pageKey] || 0) + 1;
+    S.versionsSeq[pageKey] = seq;
+    S.versionsPendingFor[pageKey] = draftBaseVersion(S.drafts[pageKey] || null);
     S.versionsState[pageKey] = "loading";
     renderMainPreservingFocus();
     return contentApi("GET", null,
       "/api/admin-data?resource=content-versions&page=" + encodeURIComponent(pageKey))
       .then(function (data) {
+        if (seq !== S.versionsSeq[pageKey]) return false; /* stale */
         var rows = (Array.isArray(data.contentVersions) ? data.contentVersions : [])
           .filter(isObj);
         rows.sort(function (a, b) {
@@ -404,14 +456,20 @@
         });
         S.versions[pageKey] = rows;
         S.versionsState[pageKey] = "loaded";
+        S.versionsFor[pageKey] = rows.length ? versionNumberOf(rows[0]) : 0;
+        delete S.versionsPendingFor[pageKey];
         var page = orderedPages().filter(function (p) { return p.key === pageKey; })[0];
-        if (page && rows.length) {
-          pageState(page).publishedVersion = intOr(
-            rows[0].version_number != null ? rows[0].version_number : rows[0].version, 0);
+        /* History only sets the published reference when no draft
+           base_version is known (F-05); the draft row wins. */
+        if (page && rows.length &&
+            draftBaseVersion(S.drafts[pageKey] || null) == null) {
+          pageState(page).publishedVersion = versionNumberOf(rows[0]);
         }
         renderAllPreservingFocus();
         return true;
       }).catch(function () {
+        if (seq !== S.versionsSeq[pageKey]) return false; /* stale */
+        delete S.versionsPendingFor[pageKey];
         S.versionsState[pageKey] = "error";
         renderMainPreservingFocus();
         return false;
@@ -1095,8 +1153,10 @@
   function historyBlock(st, openGroups) {
     var details = el("details", "wc-group wc-history");
     if (openGroups && openGroups["Version history"]) details.open = true;
+    S.historyOpen[st.page.key] = !!details.open;
     /* Lazy (F-04): history is fetched only when first expanded. */
     details.addEventListener("toggle", function () {
+      S.historyOpen[st.page.key] = !!details.open;
       if (details.open) loadVersions(st.page.key);
     });
     var summary = el("summary", "wc-group-head");
@@ -1498,13 +1558,15 @@
           st.baseVersion = version;
         }
         st.source = "draft";
+        if (S.drafts[st.page.key]) {
+          S.drafts[st.page.key].base_version = st.baseVersion;
+          S.drafts[st.page.key].draft_version = st.draftVersion;
+          S.drafts[st.page.key].content = publishedContent;
+        }
         st.published = publishedContent;
         S.settings["content_" + st.page.key] = publishedContent;
-        /* A loaded history is now stale by one version. */
-        if (S.versionsState[st.page.key] === "loaded") {
-          S.versionsState[st.page.key] = "";
-          delete S.versions[st.page.key];
-        }
+        /* History is stale by one version; reload it if open (F-05). */
+        invalidateVersions(st.page.key);
         S.busy = "";
         renderAllPreservingFocus();
         setNotice("ok", pageLabel(st.page) + " published" +
