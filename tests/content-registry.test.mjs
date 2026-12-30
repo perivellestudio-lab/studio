@@ -92,3 +92,15 @@ test("validateContent strict allowlist", () => {
   const img = R.validateContent("general", { brand_icon_url: "https://example.com/a.png" });
   assert.deepEqual(img.value, { brand_icon_url: "https://example.com/a.png" });
 });
+
+test("explicit reset (null) is distinct from never customized (absent)", () => {
+  const r = R.validateContent("studio", { lede_studio: null, heading_studio: "  " });
+  assert.deepEqual(r, { ok: true, message: "", value: { lede_studio: null } });
+  assert.deepEqual(R.normalizeContent("studio", { lede_studio: null, bogus: 1 }),
+    { lede_studio: null });
+  assert.deepEqual(R.normalizeContent("studio", { lede_studio: "" }), {});
+  assert.equal(R.contentEquals("studio", { lede_studio: null }, {}), false);
+  assert.equal(R.contentEquals("studio", { lede_studio: null }, { lede_studio: null }), true);
+  assert.equal(R.contentEquals("studio", { lede_studio: " Hi " }, { lede_studio: "Hi" }), true);
+  assert.equal(R.contentEquals("studio", {}, { lede_studio: "" }), true);
+});

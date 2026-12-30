@@ -95,3 +95,13 @@ test("published content_<page> sanitized via registry, drafts/unknown never", as
   assert.match(globalThis.__lastUrl, /content_license/);
   assert.doesNotMatch(globalThis.__lastUrl, /content_drafts|content_navigation/);
 });
+
+test("published explicit reset (null) reaches the public renderer", async () => {
+  const s = await run([
+    row("site_identity", { lede_studio: "Legacy lede.", brand_name: "Legacy" }),
+    row("content_studio", { lede_studio: null }),
+    row("content_general", { brand_name: null, slogan: "New slogan" })]);
+  assert.deepEqual(s.content_studio, { lede_studio: null });
+  assert.deepEqual(s.content_general, { brand_name: null, slogan: "New slogan" });
+  assert.equal(s.site_identity.lede_studio, "Legacy lede.");
+});

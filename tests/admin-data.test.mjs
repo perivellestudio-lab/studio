@@ -12,12 +12,12 @@ globalThis.fetch = async (url, options = {}) => {
   calls.push({ url, options });
   return route(url, options);
 };
-async function run(method, body) {
+async function run(method, body, url) {
   calls = [];
   const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; },
     status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
   await handler({
-    method, body,
+    method, body, url: url || "/api/admin-data",
     headers: { cookie: "pv_admin_session=" + makeSession(), origin: "https://example.com", host: "example.com" }
   }, res);
   return res;
@@ -25,19 +25,61 @@ async function run(method, body) {
 const rpcError = (status, code, message) => () =>
   ({ ok: false, status, json: async () => ({ code, message }) });
 
-test("GET also returns content drafts and versions", async () => {
-  route = url => ({ ok: true, status: 200, json: async () =>
-    url.includes("content_drafts") ? [{ page_key: "home", content: {}, base_version: 0, draft_version: 1, updated_at: "t" }]
-    : url.includes("content_versions") ? [{ page_key: "home", version_number: 2, content: {}, published_by: "admin", published_at: "t" }]
-    : url.includes("studio_settings") ? [{ setting_key: "content_home", setting_value: {} }]
-    : [] });
+test("dashboard GET is lazy: orders + settings only, no Website Content tables", async () => {
+  route = url => {
+    if (url.includes("content_drafts") || url.includes("content_versions")) {
+      throw new Error("dashboard load must not read Website Content tables");
+    }
+    return { ok: true, status: 200, json: async () =>
+      url.includes("studio_settings") ? [{ setting_key: "content_home", setting_value: {} }] : [] };
+  };
   const res = await run("GET");
   assert.equal(res.code, 200);
+  assert.deepEqual(res.body.settings, { content_home: {} });
+  assert.equal(res.body.contentDrafts, undefined);
+  assert.equal(res.body.contentVersions, undefined);
+});
+
+test("website-content resource returns settings + drafts, no versions/orders", async () => {
+  route = url => ({ ok: true, status: 200, json: async () =>
+    url.includes("content_drafts") ? [{ page_key: "home", content: {}, base_version: 0, draft_version: 1, updated_at: "t" }]
+    : url.includes("studio_settings") ? [{ setting_key: "content_home", setting_value: {} }]
+    : [] });
+  const res = await run("GET", null, "/api/admin-data?resource=website-content");
+  assert.equal(res.code, 200);
   assert.equal(res.body.contentDrafts[0].draft_version, 1);
-  assert.equal(res.body.contentVersions[0].version_number, 2);
+  assert.equal(res.body.contentVersions, undefined);
+  assert.equal(res.body.orders, undefined);
   const urls = calls.map(c => c.url).join("\n");
   assert.match(urls, /content_drafts\?select=page_key,content,base_version,draft_version,updated_at/);
-  assert.match(urls, /content_versions\?select=page_key,version_number,content,published_by,published_at&order=version_number\.desc/);
+  assert.doesNotMatch(urls, /content_versions|commission_requests/);
+});
+
+test("content-versions resource is per page and validates the page", async () => {
+  route = url => ({ ok: true, status: 200, json: async () =>
+    [{ page_key: "home", version_number: 2, content: {}, published_by: "admin", published_at: "t" }] });
+  let res = await run("GET", null, "/api/admin-data?resource=content-versions&page=home");
+  assert.equal(res.code, 200);
+  assert.equal(res.body.contentVersions[0].version_number, 2);
+  assert.match(calls[0].url, /content_versions\?select=page_key,version_number,content,published_by,published_at&page_key=eq\.home&order=version_number\.desc&limit=20/);
+
+  route = () => { throw new Error("fetch must not run"); };
+  res = await run("GET", null, "/api/admin-data?resource=content-versions&page=navigation");
+  assert.equal(res.code, 400);
+  assert.equal(calls.length, 0);
+  res = await run("GET", null, "/api/admin-data?resource=bogus");
+  assert.equal(res.code, 400);
+});
+
+test("drafts failure is isolated: editor resource 502, dashboard still loads", async () => {
+  route = url => url.includes("content_drafts")
+    ? { ok: false, status: 500, json: async () => ({}) }
+    : { ok: true, status: 200, json: async () => [] };
+  let res = await run("GET", null, "/api/admin-data?resource=website-content");
+  assert.equal(res.code, 502);
+  assert.match(res.body.message, /rest of the dashboard is unaffected/);
+  res = await run("GET");
+  assert.equal(res.code, 200);
 });
 
 test("content-save-draft validates via registry and calls RPC with p_ args", async () => {
@@ -112,4 +154,13 @@ test("legacy site_identity writes rejected 409 Website Content, no DB write", as
   assert.equal(res.code, 409);
   assert.match(res.body.message, /Website Content/);
   assert.equal(calls.length, 0);
+});
+
+test("content-save-draft preserves explicit reset (null) through the RPC", async () => {
+  route = () => ({ ok: true, status: 200, json: async () => 4 });
+  const res = await run("PATCH", { kind: "content-save-draft", page: "studio",
+    content: { lede_studio: null, heading_studio: "Small team." }, expectedDraftVersion: 3 });
+  assert.equal(res.code, 200);
+  assert.deepEqual(JSON.parse(calls[0].options.body).p_content,
+    { lede_studio: null, heading_studio: "Small team." });
 });
