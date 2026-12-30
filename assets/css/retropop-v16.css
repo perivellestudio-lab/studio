@@ -711,23 +711,51 @@ html[data-theme="light"] .faq-group-no .pv-star{color:#3b145e}
 .wlib-num-base .pv-star,.freebie-num .pv-star{width:15px;height:15px}
 .eyebrow .pv-star{width:12px;height:12px}
 
-/* Compact credits. The dock already measures the shared footer. */
+/* Compact credits: record label, halftone edges and four-point star separators. */
 html:root[data-theme] body #studioFooter{
-  background:#21112f;color:#f7edff;border-top:3px solid #ff62a8;
+  background:linear-gradient(110deg,#522398,#2b124e 30%,#25103e 70%,#492087);
+  color:#fff4ff;border-top:3px solid #ff67ad;isolation:isolate;
   display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;
   padding:20px max(5vw,(100vw - 1856px)/2);gap:6px 20px;font:14px/1.35 PVText,sans-serif
 }
+#studioFooter::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(#c693ff66 1.1px,transparent 1.3px) 0 0/6px 6px;
+  mask-image:linear-gradient(100deg,black,transparent 24% 76%,black)
+}
 #studioFooter>div{display:flex;align-items:center;justify-content:center;gap:clamp(14px,1.7vw,32px);flex-wrap:wrap}
-#studioFooter .foot-brand{gap:10px;font-family:var(--heavy);font-size:13px}
-#studioFooter .foot-logo{height:32px;width:auto;margin:0}
+#studioFooter .foot-brand{gap:12px;font-family:var(--heavy);font-size:13px}
+#studioFooter .foot-logo{
+  box-sizing:border-box;width:44px;height:44px;margin:0;padding:9px;object-fit:contain;border-radius:50%;
+  background:repeating-radial-gradient(circle,#1c102a 0 14px,#513364 15px,#1c102a 16px 17px);
+  border:1px solid #bb8af1;box-shadow:2px 2px #ff67ad;transform:rotate(-10deg)
+}
 #studioFooter a:not([hidden]){display:inline-flex;align-items:center;min-height:44px;color:inherit}
-#studioFooter a:hover,#studioFooter a:focus-visible{color:#ff89c3;text-decoration:underline;text-underline-offset:4px}
-#studioFooter .foot-social{color:#ff93c5}
-#studioFooter .to-top{position:static;width:44px;height:44px;font-size:20px;border-radius:12px;border:0}
+#studioFooter .foot-legal a+a{position:relative}
+#studioFooter .foot-legal a+a::before{
+  content:"";position:absolute;left:calc(clamp(14px,1.7vw,32px) / -2 - 4px);width:8px;height:11px;
+  background:#ff84c0;clip-path:polygon(50% 0,65% 38%,100% 50%,65% 62%,50% 100%,35% 62%,0 50%,35% 38%)
+}
+#studioFooter a:hover,#studioFooter a:focus-visible{color:#ffafd5;text-decoration:underline;text-underline-offset:4px}
+#studioFooter .foot-social{color:#ffacd6;font-family:var(--heavy)}
+#studioFooter .to-top{
+  position:static;width:44px;height:44px;font:700 24px/1 PVText,sans-serif;
+  border-radius:11px;border:2px solid #14081e;box-shadow:3px 3px #14081e;
+  color:#21112f;background:#ff83bb;transform:rotate(5deg)
+}
+#studioFooter .to-top:is(:hover,:focus-visible){background:#ffc6e2;transform:translateY(-2px)}
 @media(max-width:900px){
   html:root[data-theme] body #studioFooter{justify-content:center;gap:2px 16px;padding:14px 12px calc(12px + env(safe-area-inset-bottom));font-size:13px}
-  #studioFooter .foot-legal{order:3;width:100%;gap:0 13px}
-  #studioFooter .foot-brand{font-size:12px}
+  #studioFooter .foot-legal{order:3;width:100%;gap:0 20px}
+  #studioFooter .foot-legal a+a::before{left:-13px;width:6px;height:9px}
+  #studioFooter .foot-brand{font-size:12px;gap:8px}
+  #studioFooter .foot-logo{width:36px;height:36px;padding:7px}
+}
+@media(max-width:389px){
+  #studioFooter .foot-social{gap:10px;font-size:12px}
+  #studioFooter .foot-brand{font-size:11px;gap:6px}
+  #studioFooter .foot-legal{font-size:12px}
+  html:root[data-theme] body #studioFooter{column-gap:10px}
 }
 #cmsTos{scroll-margin-top:78px}
 #pvNavMenu{max-height:calc(100dvh - 62px);overflow-y:auto}
