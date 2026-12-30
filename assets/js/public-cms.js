@@ -170,12 +170,12 @@
 
   function servicePriceLabel(service, packages) {
     const legacyLabel = cleanString(service.legacy_price_label);
-    if (legacyLabel) return window.PVText("services_starting_at", "STARTING AT · ").replace(/\s+$/, "") + " " + legacyLabel;
+    if (legacyLabel) return window.PVText("services_starting_at", "STARTING AT ·") + " " + legacyLabel;
 
     if (service.starting_price != null) {
       const amount = formatAmount(service.starting_price, service.currency || "USD");
-      if (service.pricing_model === "fixed") return window.PVText("services_fixed_price", "FIXED PRICE · ").replace(/\s+$/, "") + " " + amount;
-      return window.PVText("services_starting_at", "STARTING AT · ").replace(/\s+$/, "") + " " + amount;
+      if (service.pricing_model === "fixed") return window.PVText("services_fixed_price", "FIXED PRICE ·") + " " + amount;
+      return window.PVText("services_starting_at", "STARTING AT ·") + " " + amount;
     }
     if (service.pricing_model === "packages" && packages.length) return window.PVText("services_packages_available", "PACKAGES AVAILABLE");
     return window.PVText("services_contact_quote", "CONTACT FOR A QUOTE");

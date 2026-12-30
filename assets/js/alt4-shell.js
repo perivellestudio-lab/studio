@@ -19,7 +19,7 @@
   window.PVText = function (key, fallback, vars) {
     var v = window.__pvContentText[key];
     var out = typeof v === "string" && v.trim() ? v : fallback;
-    if (vars) out = String(out).replace(/\{([A-Za-z0-9_]+)\}/g, function (match, name) {
+    if (vars) out = String(out).replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g, function (match, name) {
       return Object.prototype.hasOwnProperty.call(vars, name)
         ? String(vars[name] == null ? "" : vars[name]) : match;
     });
@@ -415,7 +415,7 @@
       }
     });
     document.documentElement.dataset.activeView = view;
-    document.title = window.PVText("seo_title_" + (view === "portfolio" ? "works" : view), view === "home" ? window.PVText("seo_title", TITLES.home) : (TITLES[view] || TITLES.home));
+    document.title = view === "home" ? window.PVText("seo_title", TITLES.home) : window.PVText("seo_title_" + (view === "portfolio" ? "works" : view), TITLES[view] || TITLES.home);
     var navKey = NAV_FOR_VIEW[view] || null;
     $$(".topbar nav a, .mmenu a").forEach(function (a) {
       var on = a.dataset.pageLink === navKey;
@@ -608,7 +608,7 @@
   function setDockMeta(track) {
     var artist = track && String(track.artist || "").trim() ? String(track.artist).trim() : window.PVText("player_artist_default", "Perivelle Studio");
     var category = track && String(track.category || "").trim() ? String(track.category).trim() : "";
-    pArtist.textContent = artist + (category ? " \u00b7 " + category : " \u00b7 " + window.PVText("player_original_audio_suffix", "ORIGINAL AUDIO"));
+    pArtist.textContent = ribbonUnavailable ? window.PVText("player_waveform_unavailable", "Audio mode · waveform unavailable for this source") : artist + (category ? " \u00b7 " + category : " \u00b7 " + window.PVText("player_original_audio_suffix", "ORIGINAL AUDIO"));
     if (pAvatar) {
       var bare = artist.replace(/\s*\([^)]*\)\s*$/, "");
       pAvatar.textContent = (bare.split(/\s+/).pop() || "p")[0].toLowerCase();
@@ -1051,7 +1051,7 @@
     var stopOnEnded = track.stopOnEnded === true || isAlertCategory(track.category);
     var idx = tracks.findIndex(function (t) { return t.src === src; });
     if (idx < 0) {
-      tracks.push({ title: String(track.title || window.PVText("player_title_default", "Perivelle audio")), artist: String(track.artist || window.PVText("player_artist_default", "Perivelle Studio")), category: String(track.category || "").trim(), src: src, cover: safeHttps(track.cover), pool: false, stopOnEnded: stopOnEnded, normalizationGain: 1 });
+      tracks.push({ title: String(track.title || "Perivelle audio"), artist: String(track.artist || window.PVText("player_artist_default", "Perivelle Studio")), category: String(track.category || "").trim(), src: src, cover: safeHttps(track.cover), pool: false, stopOnEnded: stopOnEnded, normalizationGain: 1 });
       idx = tracks.length - 1;
     } else if (opts.refreshMeta) {
       if (opts.forceAdhoc) tracks[idx].pool = false;
@@ -1340,7 +1340,7 @@
       var requestId = result.requestId || "confirmed", requestStatus = result.status || "Awaiting Review";
       status.textContent = "";
       document.getElementById("successRequestId").textContent = requestId;
-      document.getElementById("successRequestStatus").textContent = requestStatus;
+      document.getElementById("successRequestStatus").textContent = requestStatus === "Awaiting Review" ? window.PVText("track_status_awaiting_review_label", requestStatus) : requestStatus;
       var successCopy = document.querySelector("#commissionSuccessDialog .success-copy");
       if (successCopy) successCopy.textContent = result.notificationPending
         ? window.PVText("commission_success_copy_pending", "Your brief has been saved successfully. Our team’s notification is delayed, but your Request ID is ready for tracking.")
@@ -1353,14 +1353,14 @@
       closeDrawer();
       var successDialog = document.getElementById("commissionSuccessDialog");
       if (successDialog && typeof successDialog.showModal === "function") successDialog.showModal();
-      else status.textContent = window.PVText("commission_success_status_detailed", "✦ Request sent successfully! Your Request ID is {requestId} · Status: {status}. Keep this ID for any follow-up. The Perivelle team will contact you on Discord.", { requestId: requestId, status: requestStatus });
+      else status.textContent = window.PVText("commission_success_status", "Request received. Your Request ID is {requestId}.", { requestId: requestId });
     } catch (error) {
       setSubmitState(button, "error", window.PVText("commission_try_again_button", "Try again"));
-      status.textContent = error.message || window.PVText("system_something_wrong", "Something went wrong. Please try again later.");
+      status.textContent = error.message || window.PVText("commission_send_error", "Your request could not be sent. Please try again.");
     } finally {
       commissionSending = false;
       button.disabled = false;
-      if (button.dataset.state === "sent") setSubmitState(button, "idle", "Send commission request");
+      if (button.dataset.state === "sent") setSubmitState(button, "idle", window.PVText("commission_send_commission_request", "Send commission request"));
     }
   });
   $("#copySuccessRequestId").addEventListener("click", async function () {
@@ -1391,7 +1391,7 @@
       "Awaiting Payment": "awaiting_payment", "In Production": "in_production",
       "Revision": "revision", "Completed": "completed",
       "Waiting for client response": "waiting_client",
-      "Demo ready: Awaiting feedback": "demo_feedback",
+      "Demo ready — Awaiting feedback": "demo_feedback",
       "Preparing final delivery": "preparing_delivery",
       "On Hold": "on_hold", "Cancelled": "cancelled"
     };
@@ -1403,7 +1403,7 @@
       "Revision": "Your commission is in the agreed revision stage.",
       "Completed": "Your commission has been completed.",
       "Waiting for client response": "Waiting for client response",
-      "Demo ready: Awaiting feedback": "Demo ready: Awaiting feedback",
+      "Demo ready — Awaiting feedback": "Demo ready: Awaiting feedback",
       "Preparing final delivery": "Preparing final delivery",
       "On Hold": "Contact Perivelle for details",
       "Cancelled": "Contact Perivelle for details"
@@ -1457,13 +1457,13 @@
         var done = currentIdx >= 0 ? index < currentIdx : false;
         var active = index === currentIdx;
         var date = event ? dateLabel(event.at) : index === 0 ? dateLabel(data.createdAt) : done ? window.PVText("track_step_passed", "Passed") : window.PVText("track_step_pending", "Pending");
-        return '<div class="track-step ' + (done ? "is-done " : "") + (active ? "is-current" : "") + '"><i>' + (done ? "✓" : String(index + 1).padStart(2, "0")) + "</i><b>" + esc(status) + "</b><small>" + esc(date) + "</small></div>";
+        return '<div class="track-step ' + (done ? "is-done " : "") + (active ? "is-current" : "") + '"><i>' + (done ? "✓" : String(index + 1).padStart(2, "0")) + "</i><b>" + esc(statusLabel(status)) + "</b><small>" + esc(date) + "</small></div>";
       }).join("");
-      if (["Waiting for client response", "Demo ready: Awaiting feedback", "Preparing final delivery"].includes(data.status)) {
-        steps.insertAdjacentHTML("beforeend", '<div class="track-step is-current"><i>!</i><b>' + esc(data.status) + "</b><small>" + esc(dateLabel(data.updatedAt)) + "</small></div>");
+      if (["Waiting for client response", "Demo ready — Awaiting feedback", "Preparing final delivery"].includes(data.status)) {
+        steps.insertAdjacentHTML("beforeend", '<div class="track-step is-current"><i>!</i><b>' + esc(statusLabel(data.status)) + "</b><small>" + esc(dateLabel(data.updatedAt)) + "</small></div>");
       }
       if (data.status === "On Hold" || data.status === "Cancelled") {
-        steps.insertAdjacentHTML("beforeend", '<div class="track-step is-current"><i>!</i><b>' + esc(data.status) + "</b><small>Contact Perivelle for details</small></div>");
+        steps.insertAdjacentHTML("beforeend", '<div class="track-step is-current"><i>!</i><b>' + esc(statusLabel(data.status)) + "</b><small>" + esc(statusNote(data.status)) + "</small></div>");
       }
       var updates = Array.isArray(data.productionUpdates) ? data.productionUpdates : [];
       var updateSection = $("#trackProductionUpdates"), updateList = $("#trackProductionUpdateList");
@@ -1494,7 +1494,7 @@
         if (!response.ok || !data.ok) throw new Error(data.message || window.PVText("track_not_found_error", "We could not find that Request ID."));
         render(data); message.textContent = "";
       } catch (error) {
-        message.textContent = error.message || window.PVText("track_unavailable_error", "Tracking is temporarily unavailable. Please try again.");
+        message.textContent = error.message || window.PVText("track_not_found_error", "We could not find that Request ID.");
       } finally {
         button.disabled = false; button.textContent = window.PVText("track_track_request", "Track request");
       }
@@ -1516,7 +1516,7 @@
   window.perivelleRenderFreebies = function () {
     var empty = $("#freebiesEmpty"), title = $("#freebiesEmptyTitle"), text = $("#freebiesEmptyText");
     if (empty && title && text && !title.textContent) {
-      title.textContent = window.PVText("freebies_empty_title", "Your first free drop is waiting.");
+      title.textContent = window.PVText("freebies_no_drops_title", "No drops yet.");
       text.textContent = window.PVText("freebies_empty_text", "The first free drop is on its way, check back soon.");
       empty.hidden = false;
     }
@@ -1599,6 +1599,8 @@
        meaningful direct text node so icons/arrows/stars survive.
        textContent only — admin text can never inject markup. */
     window.__pvContentText = idn;
+    var skipLink = $(".skip-link");
+    if (skipLink) skipLink.textContent = window.PVText("system_skip_to_content", "Skip to content");
     $$("[data-content]").forEach(function (el) {
       var v = text(el.getAttribute("data-content"), 4000);
       if (!v) return;
@@ -1688,7 +1690,7 @@
       /* total API failure: fall through with empty settings so every
          section renders its honest empty state instead of sticking */
       if ((!legacyResponse || !legacyResponse.ok) && (!cmsResponse || !cmsResponse.ok)) {
-        console.warn(window.PVText("system_loading_settings_error", "Public studio settings could not be loaded.") + " Showing empty states.");
+        console.warn("Public studio settings could not be loaded." + " Showing empty states.");
       }
       window.perivelleSiteSettings = settings;
       window.perivelleFreebiesData = Array.isArray(settings.freebies) ? settings.freebies : [];
@@ -1711,7 +1713,7 @@
       window.dispatchEvent(new CustomEvent("perivelle:contact-ready", { detail: settings.studio_links || {} }));
       document.dispatchEvent(new CustomEvent("perivelle:settings-ready", { detail: settings }));
     } catch (error) {
-      console.warn(window.PVText("system_loading_settings_error", "Public studio settings could not be loaded."));
+      console.warn("Public studio settings could not be loaded.");
     }
   })();
 

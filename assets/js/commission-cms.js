@@ -282,8 +282,8 @@
     $("#cmsTosVersionId").value = terms.tos_version_id;
     $("#cmsTermsAgreementText").textContent = clean(terms.agreement_text) || window.PVText("commission_terms_agreement", "I have read and agree to the Terms of Service.");
     const dialog = $("#cmsTermsDialog");
-    $("#cmsTermsDialogTitle").textContent = terms.title || window.PVText("commission_terms_title", "Terms of Service");
-    dialog.querySelector(".cms-terms-version").textContent = window.PVText("license_version_prefix", "Version ") + terms.version_number + (terms.effective_at ? " · " + window.PVText("license_effective_prefix", "Effective ") + new Date(terms.effective_at).toLocaleDateString() : "");
+    $("#cmsTermsDialogTitle").textContent = terms.title || window.PVText("license_terms_of_service", "Terms of Service");
+    dialog.querySelector(".cms-terms-version").textContent = window.PVText("license_version_prefix", "Version") + " " + terms.version_number + (terms.effective_at ? " · " + window.PVText("license_effective_prefix", "Effective") + " " + new Date(terms.effective_at).toLocaleDateString() : "");
     const content = dialog.querySelector(".cms-terms-content");
     content.replaceChildren();
     const sections = (cms?.tos_sections || [])

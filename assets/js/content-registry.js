@@ -235,7 +235,6 @@
     ["navigation", "navigation_contact_links_are_being_updated", "Contact menu — Contact links are being updated, please check back shortly.", 90, "Contact links are being updated, please check back shortly.", "Navigation · Contact menu · text", "Contact menu", "text"],
     ["home", "home_perivelle_mascot_asleep_in_headphones_alt", "Home — Perivelle mascot asleep in headphones", 60, "Perivelle mascot asleep in headphones", "Home · Home · alt", "Home", "text"],
     ["home", "home_movement_selected_works", "Selected — MOVEMENT · SELECTED WORKS", 60, "MOVEMENT · SELECTED WORKS", "Home · Selected · text", "Selected", "text"],
-    ["home", "home_featured", "Selected — ★ FEATURED", 60, "★ FEATURED", "Home · Selected · text", "Selected", "text"],
     ["home", "home_previous_frame_aria_label", "Selected — Previous frame", 60, "Previous frame", "Home · Selected · aria-label", "Selected", "text"],
     ["home", "home_next_frame_aria_label", "Selected — Next frame", 60, "Next frame", "Home · Selected · aria-label", "Selected", "text"],
     ["home", "home_selected_works_storyboard_aria_label", "Selected — Selected works storyboard", 60, "Selected works storyboard", "Home · Selected · aria-label", "Selected", "text"],
@@ -243,11 +242,8 @@
     ["home", "home_movement_services_at_a_glance", "Services Glance — MOVEMENT · SERVICES AT A GLANCE", 60, "MOVEMENT · SERVICES AT A GLANCE", "Home · Services Glance · text", "Services Glance", "text"],
     ["home", "home_all_services_in_detail", "Services Glance — All services in detail", 60, "All services in detail", "Home · Services Glance · text", "Services Glance", "text"],
     ["home", "home_movement_questions", "Faq Preview — MOVEMENT · QUESTIONS", 60, "MOVEMENT · QUESTIONS", "Home · Faq Preview · text", "Faq Preview", "text"],
-    ["home", "home_what_kind_of_projects_do", "Faq Preview — What kind of projects do you accept?", 60, "What kind of projects do you accept?", "Home · Faq Preview · text", "Faq Preview", "text"],
     ["home", "home_we_create_bgm_original_songs", "Faq Preview — We create BGM, original songs, sound alerts, stingers, jingles, audio editin", 220, "We create BGM, original songs, sound alerts, stingers, jingles, audio editing, and other custom audio for VTubers, streamers, and creators.", "Home · Faq Preview · text", "Faq Preview", "textarea"],
-    ["home", "home_how_does_the_commission_process", "Faq Preview — How does the commission process work?", 60, "How does the commission process work?", "Home · Faq Preview · text", "Faq Preview", "text"],
     ["home", "home_send_us_your_brief_and", "Faq Preview — Send us your brief and references. We'll review the details, share a quotati", 220, "Send us your brief and references. We'll review the details, share a quotation, and begin production after confirmation.", "Home · Faq Preview · text", "Faq Preview", "textarea"],
-    ["home", "home_can_i_request_a_custom", "Faq Preview — Can I request a custom package?", 60, "Can I request a custom package?", "Home · Faq Preview · text", "Faq Preview", "text"],
     ["home", "home_absolutely_tell_us_what_you", "Faq Preview — Absolutely. Tell us what you have in mind and we'll discuss a package that f", 140, "Absolutely. Tell us what you have in mind and we'll discuss a package that fits your project.", "Home · Faq Preview · text", "Faq Preview", "textarea"],
     ["home", "home_read_all_faqs", "Faq Preview — Read All FAQs", 60, "Read All FAQs", "Home · Faq Preview · text", "Faq Preview", "text"],
     ["works", "works_work_categories_aria_label", "Works — Work categories", 60, "Work categories", "Works · Works · aria-label", "Works", "text"],
@@ -255,16 +251,12 @@
     ["works", "works_works_tracklist_aria_label", "Worksmain — Works tracklist", 60, "Works tracklist", "Works · Worksmain · aria-label", "Worksmain", "text"],
     ["works", "works_category_playlist", "Worksmain — Category playlist", 60, "Category playlist", "Works · Worksmain · text", "Worksmain", "text"],
     ["works", "works_all_works", "Worksmain — All Works", 60, "All Works", "Works · Worksmain · text", "Worksmain", "text"],
-    ["works", "works_loading_the_catalogue", "Worksmain — Loading the catalogue…", 60, "Loading the catalogue…", "Works · Worksmain · text", "Worksmain", "text"],
-    ["works", "works_play_category_aria_label", "Worksmain — Play category", 60, "Play category", "Works · Worksmain · aria-label", "Worksmain", "text"],
     ["works", "works_filter_by_producer_aria_label", "Worksmain — Filter by producer", 60, "Filter by producer", "Works · Worksmain · aria-label", "Worksmain", "text"],
     ["works", "works_producer", "Worksmain — Producer", 60, "Producer", "Works · Worksmain · text", "Worksmain", "text"],
     ["works", "works_works_in_selected_category_aria_label", "Worksmain — Works in selected category", 60, "Works in selected category", "Works · Worksmain · aria-label", "Worksmain", "text"],
     ["works", "works_title", "Worksmain — Title", 60, "Title", "Works · Worksmain · text", "Worksmain", "text"],
     ["works", "works_category", "Worksmain — Category", 60, "Category", "Works · Worksmain · text", "Worksmain", "text"],
     ["works", "works_duration_aria_label", "Worksmain — Duration", 60, "Duration", "Works · Worksmain · aria-label", "Worksmain", "text"],
-    ["works", "works_no_works_yet", "Worksmain — No works yet", 60, "No works yet", "Works · Worksmain · text", "Worksmain", "text"],
-    ["works", "works_no_published_works_yet_categories", "Worksmain — No published works yet. Categories appear here once they have works.", 140, "No published works yet. Categories appear here once they have works.", "Works · Worksmain · text", "Worksmain", "text"],
     ["services", "services_zero_guesswork", "Services — Zero guesswork.", 60, "Zero guesswork.", "Services · Services · text", "Services", "text"],
     ["services", "services_send_your_brief_references", "Services — Send your brief & references", 60, "Send your brief & references", "Services · Services · text", "Services", "text"],
     ["services", "services_share_your_concept_intended_use", "Services — Share your concept, intended use, mood, and references.", 90, "Share your concept, intended use, mood, and references.", "Services · Services · text", "Services", "text"],
@@ -282,7 +274,6 @@
     ["commission", "commission_we_review_your_request_and", "Commission — We review your request and contact you on Discord with availability, pricing,", 220, "We review your request and contact you on Discord with availability, pricing, timeline, deliverables, and revision terms.", "Commission · Commission · text", "Commission", "textarea"],
     ["commission", "commission_confirm_pay", "Commission — Confirm & pay", 60, "Confirm & pay", "Commission · Commission · text", "Commission", "text"],
     ["commission", "commission_once_you_approve_the_quotation", "Commission — Once you approve the quotation and terms, full payment is made before product", 220, "Once you approve the quotation and terms, full payment is made before production begins. Your slot is confirmed after payment.", "Commission · Commission · text", "Commission", "textarea"],
-    ["commission", "commission_production_delivery", "Commission — Production & delivery", 60, "Production & delivery", "Commission · Commission · text", "Commission", "text"],
     ["commission", "commission_we_create_your_music_share", "Commission — We create your music, share previews at the agreed stages, complete the revis", 220, "We create your music, share previews at the agreed stages, complete the revisions stated in your quotation, and deliver the final files.", "Commission · Commission · text", "Commission", "textarea"],
     ["commission", "commission_start_your_commission", "Commission — Start your commission", 60, "Start your commission", "Commission · Commission · text", "Commission", "text"],
     ["commission", "commission_one_short_form_is_all", "Commission — One short form is all it takes. Fill in your brief, and the session starts.", 140, "One short form is all it takes. Fill in your brief, and the session starts.", "Commission · Commission · text", "Commission", "text"],
@@ -343,18 +334,15 @@
     ["faq", "faq_what_files_will_i_receive", "Faq Production Group — What files will I receive?", 60, "What files will I receive?", "Faq · Faq Production Group · text", "Faq Production Group", "text"],
     ["faq", "faq_final_masters_are_delivered_as", "Faq Production Group — Final masters are delivered as 24-bit WAV files, with MP3 versions ", 360, "Final masters are delivered as 24-bit WAV files, with MP3 versions where listed for the service. BGM is exported as a loop that repeats without a gap where applicable. Stems are included according to your package or available as an add-on.", "Faq · Faq Production Group · text", "Faq Production Group", "textarea"],
     ["faq", "faq_how_do_i_track_my", "Faq Production Group — How do I track my commission?", 60, "How do I track my commission?", "Faq · Faq Production Group · text", "Faq Production Group", "text"],
-    ["faq", "faq_track_order", "Faq Production Group — Track Order", 60, "Track Order", "Faq · Faq Production Group · text", "Faq Production Group", "text"],
     ["faq", "faq_license_tracking_contact", "Faq Rights Group — License, tracking, contact", 60, "License, tracking, contact", "Faq · Faq Rights Group · text", "Faq Rights Group", "text"],
     ["faq", "faq_can_i_monetize_content_using", "Faq Rights Group — Can I monetize content using the music?", 60, "Can I monetize content using the music?", "Faq · Faq Rights Group · text", "Faq Rights Group", "text"],
     ["faq", "faq_usage_rights_licensing", "Faq Rights Group — Usage rights & licensing", 60, "Usage rights & licensing", "Faq · Faq Rights Group · text", "Faq Rights Group", "text"],
     ["faq", "faq_can_i_hear_examples_before", "Faq Rights Group — Can I hear examples before ordering?", 60, "Can I hear examples before ordering?", "Faq · Faq Rights Group · text", "Faq Rights Group", "text"],
-    ["faq", "faq_works", "Faq Rights Group — Works", 60, "Works", "Faq · Faq Rights Group · text", "Faq Rights Group", "text"],
     ["faq", "faq_what_if_i_am_not", "Faq Rights Group — What if I am not sure what I need?", 60, "What if I am not sure what I need?", "Faq · Faq Rights Group · text", "Faq Rights Group", "text"],
     ["faq", "faq_message_us_on_discord_first", "Faq Rights Group — Message us on Discord first through Contact Us. Tell us about your proj", 360, "Message us on Discord first through Contact Us. Tell us about your project and we will help you choose the right direction before you submit a commission request.", "Faq · Faq Rights Group · text", "Faq Rights Group", "textarea"],
     ["faq", "faq_no_matching_questions", "Faq — No matching questions.", 60, "No matching questions.", "Faq · Faq · text", "Faq", "text"],
     ["faq", "faq_still_deciding", "Faq — Still deciding?", 60, "Still deciding?", "Faq · Faq · text", "Faq", "text"],
     ["faq", "faq_send_the_brief_we_will", "Faq — Send the brief. We will review it and quote the exact scope before you commit.", 140, "Send the brief. We will review it and quote the exact scope before you commit.", "Faq · Faq · text", "Faq", "text"],
-    ["faq", "faq_start_a_commission", "Faq — Start a commission", 60, "Start a commission", "Faq · Faq · text", "Faq", "text"],
     ["license", "license_included_by_default", "License — INCLUDED BY DEFAULT", 60, "INCLUDED BY DEFAULT", "License · License · text", "License", "text"],
     ["license", "license_commercial_content_exclusive_use", "License — Commercial: Content · Exclusive-use", 60, "Commercial: Content · Exclusive-use", "License · License · text", "License", "text"],
     ["license", "license_unless_your_quotation_says_otherwise", "License — Unless your quotation says otherwise, commissions include worldwide, perpetual C", 600, "Unless your quotation says otherwise, commissions include worldwide, perpetual Commercial: Content use with exclusive use for the named persona and channels. Use it in your own monetized streams, VODs, clips, videos, social posts, podcasts, and channel promotion. Copyright remains with Perivelle Studio; exclusive use is not a buyout.", "License · License · text", "License", "textarea"],
@@ -371,28 +359,15 @@
     ["navigation", "navigation_discover_free_audio_downloads_aria_label", "Navigation text — Discover free audio downloads", 60, "Discover free audio downloads", "Navigation · Navigation text · aria-label", "Navigation text", "text"],
     ["navigation", "navigation_free_audio_drops", "Navigation text — FREE AUDIO DROPS", 60, "FREE AUDIO DROPS", "Navigation · Navigation text · text", "Navigation text", "text"],
     ["footer", "footer_explore", "Footer links & text — EXPLORE", 60, "EXPLORE", "Footer · Footer links & text · text", "Footer links & text", "text"],
-    ["footer", "footer_home", "Footer links & text — Home", 60, "Home", "Footer · Footer links & text · text", "Footer links & text", "text"],
-    ["footer", "footer_works", "Footer links & text — Works", 60, "Works", "Footer · Footer links & text · text", "Footer links & text", "text"],
-    ["footer", "footer_services", "Footer links & text — Services", 60, "Services", "Footer · Footer links & text · text", "Footer links & text", "text"],
-    ["footer", "footer_studio", "Footer links & text — Studio", 60, "Studio", "Footer · Footer links & text · text", "Footer links & text", "text"],
-    ["footer", "footer_commission", "Footer links & text — Commission", 60, "Commission", "Footer · Footer links & text · text", "Footer links & text", "text"],
-    ["footer", "footer_track_order", "Footer links & text — Track Order", 60, "Track Order", "Footer · Footer links & text · text", "Footer links & text", "text"],
     ["footer", "footer_more", "Footer links & text — MORE", 60, "MORE", "Footer · Footer links & text · text", "Footer links & text", "text"],
-    ["footer", "footer_faq", "Footer links & text — FAQ", 60, "FAQ", "Footer · Footer links & text · text", "Footer links & text", "text"],
-    ["footer", "footer_license", "Footer links & text — License", 60, "License", "Footer · Footer links & text · text", "Footer links & text", "text"],
     ["footer", "footer_services_2", "Footer links & text — SERVICES", 60, "SERVICES", "Footer · Footer links & text · text", "Footer links & text", "text"],
-    ["footer", "footer_custom_bgm_loop", "Footer links & text — Custom BGM Loop", 60, "Custom BGM Loop", "Footer · Footer links & text · text", "Footer links & text", "text"],
-    ["footer", "footer_sound_alerts_stinger", "Footer links & text — Sound Alerts & Stinger", 60, "Sound Alerts & Stinger", "Footer · Footer links & text · text", "Footer links & text", "text"],
-    ["footer", "footer_lore_cinematic_music", "Footer links & text — Lore / Cinematic Music", 60, "Lore / Cinematic Music", "Footer · Footer links & text · text", "Footer links & text", "text"],
-    ["footer", "footer_og_song_instrumental", "Footer links & text — OG Song Instrumental", 60, "OG Song Instrumental", "Footer · Footer links & text · text", "Footer links & text", "text"],
-    ["footer", "footer_instrumental_cover_remake", "Footer links & text — Instrumental Cover Remake", 60, "Instrumental Cover Remake", "Footer · Footer links & text · text", "Footer links & text", "text"],
-    ["footer", "footer_vtuber_debut_bundle", "Footer links & text — VTuber Debut Bundle", 60, "VTuber Debut Bundle", "Footer · Footer links & text · text", "Footer links & text", "text"],
     ["footer", "footer_company", "Footer links & text — COMPANY", 60, "COMPANY", "Footer · Footer links & text · text", "Footer links & text", "text"],
     ["footer", "footer_contact", "Footer links & text — Contact", 60, "Contact", "Footer · Footer links & text · text", "Footer links & text", "text"],
-    ["footer", "footer_terms_of_service", "Footer links & text — Terms of Service", 60, "Terms of Service", "Footer · Footer links & text · text", "Footer links & text", "text"],
     ["footer", "footer_privacy_licensing", "Footer links & text — Privacy & Licensing", 60, "Privacy & Licensing", "Footer · Footer links & text · text", "Footer links & text", "text"],
     ["footer", "footer_back_to_top_aria_label", "Footer links & text — Back to top", 60, "Back to top", "Footer · Footer links & text · aria-label", "Footer links & text", "text"],
     ["navigation", "navigation_close_commission_form_aria_label", "Top bar — Close commission form", 60, "Close commission form", "Navigation · Top bar · aria-label", "Top bar", "text"],
+    ["commission", "commission_drawer_kicker", "Commission drawer kicker", 60, "COMMISSION", "Commission · Drawer header", "Drawer", "text"],
+    ["commission", "commission_drawer_title", "Commission drawer title", 60, "Commission", "Commission · Drawer header", "Drawer", "text"],
     ["commission", "commission_tell_us_about_your_project", "Commission form — Tell us about your project.", 60, "Tell us about your project.", "Commission · Commission form · text", "Commission form", "text"],
     ["commission", "commission_name_stage_name", "Commission form — Name / stage name *", 60, "Name / stage name *", "Commission · Commission form · text", "Commission form", "text"],
     ["commission", "commission_your_name_placeholder", "Commission form — Your name", 60, "Your name", "Commission · Commission form · placeholder", "Commission form", "text"],
@@ -432,22 +407,13 @@
     ["commission", "commission_your_brief_will_be_sent", "Commission form — Your brief will be sent securely to the Perivelle commission inbox. No p", 360, "Your brief will be sent securely to the Perivelle commission inbox. No payment is required to submit a request. Your Request ID follows the format YYMMDD-Type-Name.", "Commission · Commission form · text", "Commission form", "textarea"],
     ["commission", "commission_commission_request_received", "Commission success — COMMISSION REQUEST RECEIVED", 60, "COMMISSION REQUEST RECEIVED", "Commission · Commission success · text", "Commission success", "text"],
     ["commission", "commission_your_request_is_on_its", "Commission success — Your request is on its way!", 60, "Your request is on its way!", "Commission · Commission success · text", "Commission success", "text"],
-    ["commission", "commission_thank_you_for_choosing_perivelle", "Commission success — Thank you for choosing Perivelle. We’ve received your brief and will ", 220, "Thank you for choosing Perivelle. We’ve received your brief and will contact you on Discord after reviewing it.", "Commission · Commission success · text", "Commission success", "textarea"],
-    ["commission", "commission_your_request_id", "Commission success — YOUR REQUEST ID", 60, "YOUR REQUEST ID", "Commission · Commission success · text", "Commission success", "text"],
     ["commission", "commission_copy_id", "Commission success — Copy ID", 60, "Copy ID", "Commission · Commission success · text", "Commission success", "text"],
-    ["commission", "commission_awaiting_review", "Commission success — Awaiting Review", 60, "Awaiting Review", "Commission · Commission success · text", "Commission success", "text"],
     ["commission", "commission_keep_your_request_id_for", "Commission success — Keep your Request ID for follow-ups. You can use it anytime on the Tr", 140, "Keep your Request ID for follow-ups. You can use it anytime on the Track page.", "Commission · Commission success · text", "Commission success", "text"],
     ["commission", "commission_lovely_thank_you", "Commission success — Lovely, thank you ✧", 60, "Lovely, thank you ✧", "Commission · Commission success · text", "Commission success", "text"],
     ["player", "player_perivelle_audio_player_aria_label", "Audio player — Perivelle audio player", 60, "Perivelle audio player", "Player · Audio player · aria-label", "Audio player", "text"],
-    ["player", "player_expand_audio_player_aria_label", "Audio player — Expand audio player", 60, "Expand audio player", "Player · Audio player · aria-label", "Audio player", "text"],
-    ["player", "player_no_bgm_yet", "Audio player — No BGM yet", 60, "No BGM yet", "Player · Audio player · text", "Audio player", "text"],
-    ["player", "player_perivelle_studio_original_audio", "Audio player — Perivelle Studio · ORIGINAL AUDIO", 60, "Perivelle Studio · ORIGINAL AUDIO", "Player · Audio player · text", "Audio player", "text"],
     ["player", "player_previous_track_aria_label", "Audio player — Previous track", 60, "Previous track", "Player · Audio player · aria-label", "Audio player", "text"],
-    ["player", "player_play_audio_aria_label", "Audio player — Play audio", 60, "Play audio", "Player · Audio player · aria-label", "Audio player", "text"],
     ["player", "player_next_track_aria_label", "Audio player — Next track", 60, "Next track", "Player · Audio player · aria-label", "Audio player", "text"],
-    ["player", "player_audio_slot_no_bgm_uploaded", "Audio player — AUDIO SLOT · No BGM uploaded yet", 60, "AUDIO SLOT · No BGM uploaded yet", "Player · Audio player · text", "Audio player", "text"],
     ["player", "player_audio_progress_aria_label", "Audio player — Audio progress", 60, "Audio progress", "Player · Audio player · aria-label", "Audio player", "text"],
-    ["player", "player_mute_audio_aria_label", "Audio player — Mute audio", 60, "Mute audio", "Player · Audio player · aria-label", "Audio player", "text"],
     ["player", "player_volume_aria_label", "Audio player — Volume", 60, "Volume", "Player · Audio player · aria-label", "Audio player", "text"],
     ["faq", "faq_track_answer_before", "FAQ track answer before link", 220, "Keep the Request ID from your confirmation message and enter it on the", "FAQ · Questions & answers · text", "Questions & answers", "textarea"],
     ["faq", "faq_track_answer_after", "FAQ track answer after link", 220, "page to see the latest progress. Include the same ID if you contact us about the request.", "FAQ · Questions & answers · text", "Questions & answers", "textarea"],
@@ -465,7 +431,6 @@
     ["seo", "seo_description", "SEO meta description", 220, "Perivelle Studio creates original music, sound design, and audio experiences for VTubers, streamers, and creators.", "SEO · meta description", "Search & sharing", "textarea"],
     ["seo", "seo_og_title", "SEO social share title", 120, "Perivelle Studio: Sound that brings your world to life", "SEO · Open Graph title", "Search & sharing", "text"],
     ["seo", "seo_og_description", "SEO social share description", 220, "Original music, sound design, and audio experiences for VTubers, streamers, and creators.", "SEO · Open Graph description", "Search & sharing", "textarea"],
-    ["seo", "seo_title_home", "SEO Home tab title (overrides browser title)", 90, "Perivelle Studio: Sound that brings your world to life", "SEO · Home document title", "Page titles", "text"],
     ["seo", "seo_title_works", "SEO Works tab title", 90, "Works | Perivelle", "SEO · Works document title", "Page titles", "text"],
     ["seo", "seo_title_services", "SEO Services tab title", 90, "Services | Perivelle", "SEO · Services document title", "Page titles", "text"],
     ["seo", "seo_title_studio", "SEO Studio tab title", 90, "Studio | Perivelle", "SEO · Studio document title", "Page titles", "text"],
@@ -477,8 +442,6 @@
     ["system", "system_skip_to_content", "System skip to content", 60, "Skip to content", "System · accessibility link", "Accessibility", "text"],
     ["system", "system_theme_to_light", "System switch to light mode", 60, "Switch to light mode", "System · theme button tooltip", "Theme", "text"],
     ["system", "system_theme_to_dark", "System switch to dark mode", 60, "Switch to dark mode", "System · theme button tooltip", "Theme", "text"],
-    ["system", "system_loading_settings_error", "System settings load error", 160, "Public studio settings could not be loaded.", "System · error message", "Errors", "textarea"],
-    ["system", "system_something_wrong", "System generic error", 160, "Something went wrong. Please try again later.", "System · error message", "Errors", "textarea"],
     ["player", "player_play_aria", "Player play label", 60, "Play audio", "Player · aria-label", "Controls", "text"],
     ["player", "player_pause_aria", "Player pause label", 60, "Pause audio", "Player · aria-label", "Controls", "text"],
     ["player", "player_mute_aria", "Player mute label", 60, "Mute audio", "Player · aria-label", "Controls", "text"],
@@ -494,12 +457,9 @@
     ["player", "player_play_title_aria", "Player play title label ({title})", 90, "Play {title}", "Player · aria-label template", "Controls", "text"],
     ["player", "player_pause_title_aria", "Player pause title label ({title})", 90, "Pause {title}", "Player · aria-label template", "Controls", "text"],
     ["player", "player_retry_title_aria", "Player retry title label ({title})", 90, "Retry play {title}", "Player · aria-label template", "Controls", "text"],
-    ["works", "works_play_title_aria", "Works play title label ({title})", 90, "Play {title}", "Works · aria-label template", "Tracklist", "text"],
     ["works", "works_no_audio_yet", "Works no audio label", 60, "No audio yet", "Works · track status", "Tracklist", "text"],
     ["works", "works_empty_title", "Works empty title", 60, "No works yet", "Works · empty state", "Empty states", "text"],
     ["works", "works_empty_text", "Works empty text", 160, "No published works yet. Categories appear here once they have works.", "Works · empty state", "Empty states", "textarea"],
-    ["works", "works_empty_category_title", "Works empty category title", 90, "No works in this category yet", "Works · empty state", "Empty states", "text"],
-    ["works", "works_empty_category_text", "Works empty category text", 120, "Nothing here yet. Try All Works.", "Works · empty state", "Empty states", "textarea"],
     ["works", "works_empty_filter_text", "Works empty filter text", 220, "Nothing matches this category + producer filter. Try All producers or another category.", "Works · empty state", "Empty states", "textarea"],
     ["works", "works_no_audio_view", "Works no audio in view", 90, "No work with audio in this view yet", "Works · player status", "Empty states", "text"],
     ["services", "services_dialog_eyebrow", "Services dialog eyebrow", 60, "PERIVELLE SERVICE", "Services · detail dialog", "Detail dialog", "text"],
@@ -514,7 +474,6 @@
     ["services", "services_start_commission", "Services start commission button", 60, "Start commission", "Services · card button", "Cards", "text"],
     ["services", "services_start_for_aria", "Services start for label ({title})", 90, "Start a commission for {title}", "Services · aria-label template", "Cards", "text"],
     ["services", "services_contact_quote", "Services contact for quote", 60, "CONTACT FOR A QUOTE", "Services · price label", "Cards", "text"],
-    ["freebies", "freebies_empty_title", "Freebies empty title", 90, "Your first free drop is waiting.", "Freebies · empty state", "Empty states", "text"],
     ["freebies", "freebies_empty_text", "Freebies empty text", 120, "The first free drop is on its way, check back soon.", "Freebies · empty state", "Empty states", "textarea"],
     ["freebies", "freebies_no_drops_title", "Freebies no drops title", 60, "No drops yet.", "Freebies · empty state", "Empty states", "text"],
     ["freebies", "freebies_download_button", "Freebies download button", 60, "Download", "Freebies · button", "Tracklist", "text"],
@@ -523,7 +482,6 @@
     ["commission", "commission_sending_status", "Commission sending status", 160, "Sending your commission request securely to Perivelle…", "Commission · form status", "Form messages", "textarea"],
     ["commission", "commission_send_button_sending", "Commission sending button", 60, "Sending request…", "Commission · submit button", "Form messages", "text"],
     ["commission", "commission_success_status", "Commission success status ({requestId})", 220, "Request received. Your Request ID is {requestId}.", "Commission · success message", "Form messages", "textarea"],
-    ["commission", "commission_success_status_detailed", "Commission detailed success status ({requestId}, {status})", 360, "✦ Request sent successfully! Your Request ID is {requestId} · Status: {status}. Keep this ID for any follow-up. The Perivelle team will contact you on Discord.", "Commission · success message", "Form messages", "textarea"],
     ["commission", "commission_copied_button", "Commission copied button", 60, "Copied ✓", "Commission · copy button", "Form messages", "text"],
     ["commission", "commission_copy_select_button", "Commission copy fallback button", 60, "Select ID to copy", "Commission · copy button", "Form messages", "text"],
     ["commission", "commission_send_error", "Commission send error", 160, "Your request could not be sent. Please try again.", "Commission · error message", "Form messages", "textarea"],
@@ -531,11 +489,9 @@
     ["commission", "commission_terms_read_button", "Commission read terms button", 60, "Read Terms of Service", "Commission · terms button", "Terms dialog", "text"],
     ["commission", "commission_terms_close_aria", "Commission close terms label", 60, "Close Terms", "Commission · terms dialog aria-label", "Terms dialog", "text"],
     ["commission", "commission_terms_eyebrow", "Commission terms eyebrow", 90, "PERIVELLE · TERMS OF SERVICE", "Commission · terms dialog", "Terms dialog", "text"],
-    ["commission", "commission_terms_title", "Commission terms title", 60, "Terms of Service", "Commission · terms dialog heading", "Terms dialog", "text"],
     ["track", "track_checking_button", "Track checking button", 60, "Checking…", "Track · submit button", "Lookup messages", "text"],
     ["track", "track_looking_up_status", "Track looking up status", 120, "Looking up your commission securely…", "Track · status", "Lookup messages", "textarea"],
     ["track", "track_not_found_error", "Track not found error", 120, "We could not find that Request ID.", "Track · error", "Lookup messages", "textarea"],
-    ["track", "track_unavailable_error", "Track unavailable error", 160, "Tracking is temporarily unavailable. Please try again.", "Track · error", "Lookup messages", "textarea"],
     ["track", "track_status_awaiting_review_label", "Track status label: Awaiting Review", 90, "Awaiting Review", "Track · journey status label", "Status text", "text"],
     ["track", "track_status_awaiting_review_note", "Track status note: Awaiting Review", 160, "Our team is reviewing your brief.", "Track · journey status note", "Status text", "textarea"],
     ["track", "track_status_quotation_sent_label", "Track status label: Quotation Sent", 90, "Quotation Sent", "Track · journey status label", "Status text", "text"],
@@ -576,14 +532,13 @@
     ["works", "works_waveform_motif", "Works waveform motif tooltip", 90, "Waveform motif", "Works · Tracklist", "Tracklist", "text"],
     ["works", "works_waveform_seek", "Works waveform seek tooltip", 90, "Waveform — click to seek", "Works · Tracklist", "Tracklist", "text"],
     ["works", "works_waveform_motif_seek", "Works waveform motif seek tooltip", 90, "Waveform motif — click to seek", "Works · Tracklist", "Tracklist", "text"],
-    ["works", "works_featured_prefix", "Works featured prefix", 90, "Featured: ", "Works · Tracklist", "Tracklist", "text"],
-    ["works", "works_cover_prefix", "Works cover prefix", 90, "Cover: ", "Works · Tracklist", "Tracklist", "text"],
+    ["works", "works_featured_prefix", "Works featured prefix", 90, "Featured:", "Works · Tracklist", "Tracklist", "text"],
+    ["works", "works_cover_prefix", "Works cover prefix", 90, "Cover:", "Works · Tracklist", "Tracklist", "text"],
     ["works", "works_featured_badge", "Works featured badge", 90, "FEATURED", "Works · Tracklist", "Tracklist", "text"],
     ["works", "works_count_template", "Works count ({shown}, {total}, {unit})", 90, "{shown} of {total} {unit}", "Works · Tracklist", "Tracklist", "text"],
     ["works", "works_count_unit_one", "Works count singular", 90, "work", "Works · Tracklist", "Tracklist", "text"],
     ["works", "works_count_unit_many", "Works count plural", 90, "works", "Works · Tracklist", "Tracklist", "text"],
     ["works", "works_empty_producer_category", "Works empty producer category ({producer}, {category})", 90, "No works by {producer} in {category}", "Works · Empty states", "Empty states", "text"],
-    ["works", "works_empty_producer", "Works empty producer ({producer})", 90, "No works by {producer} yet", "Works · Empty states", "Empty states", "text"],
     ["works", "works_no_audio_preview_category", "Works no audio preview category ({category})", 90, "No audio preview in {category} yet", "Works · Empty states", "Empty states", "text"],
     ["works", "works_play_first_aria", "Works play first label ({title})", 90, "Play first audio work: {title}", "Works · Tracklist", "Tracklist", "text"],
     ["works", "works_pause_first_aria", "Works pause first label ({title})", 90, "Pause first audio work: {title}", "Works · Tracklist", "Tracklist", "text"],
@@ -592,14 +547,14 @@
     ["freebies", "freebies_download_opens", "Freebies download opens ({date})", 90, "Download opens {date}", "Freebies · Tracklist", "Tracklist", "text"],
     ["freebies", "freebies_soon_button", "Freebies soon button", 90, "Soon", "Freebies · Tracklist", "Tracklist", "text"],
     ["freebies", "freebies_all_category", "Freebies all category", 90, "All", "Freebies · Categories", "Categories", "text"],
-    ["services", "services_starting_at", "Services starting at label", 90, "STARTING AT · ", "Services · Cards", "Cards", "text"],
-    ["services", "services_fixed_price", "Services fixed price label", 90, "FIXED PRICE · ", "Services · Cards", "Cards", "text"],
+    ["services", "services_starting_at", "Services starting at label", 90, "STARTING AT ·", "Services · Cards", "Cards", "text"],
+    ["services", "services_fixed_price", "Services fixed price label", 90, "FIXED PRICE ·", "Services · Cards", "Cards", "text"],
     ["services", "services_packages_available", "Services packages available", 90, "PACKAGES AVAILABLE", "Services · Cards", "Cards", "text"],
     ["services", "services_deliverables_heading", "Services deliverables heading", 90, "Deliverables", "Services · Detail dialog", "Detail dialog", "text"],
     ["services", "services_estimated_delivery", "Services estimated delivery", 90, "Estimated delivery", "Services · Detail dialog", "Detail dialog", "text"],
     ["services", "services_included_revisions", "Services included revisions", 90, "Included revisions", "Services · Detail dialog", "Detail dialog", "text"],
-    ["license", "license_version_prefix", "License version prefix", 90, "Version ", "License · Terms", "Terms", "text"],
-    ["license", "license_effective_prefix", "License effective prefix", 90, "Effective ", "License · Terms", "Terms", "text"],
+    ["license", "license_version_prefix", "License version prefix", 90, "Version", "License · Terms", "Terms", "text"],
+    ["license", "license_effective_prefix", "License effective prefix", 90, "Effective", "License · Terms", "Terms", "text"],
     ["freebies", "freebies_latest_badge", "Freebies latest badge", 60, "LATEST", "Freebies · tracklist badge", "Tracklist", "text"],
     ["freebies", "freebies_usage_notes", "Freebies usage notes label", 60, "Usage notes", "Freebies · usage disclosure", "Tracklist", "text"],
     ["freebies", "freebies_count_template", "Freebies count ({count}, {unit}, {categories})", 120, "{count} {unit} · {categories} · Perivelle Studio", "Freebies · summary", "Categories", "textarea"],
@@ -608,7 +563,6 @@
     ["services", "services_dialog_fallback_description", "Services dialog fallback description", 160, "Get in touch with our team to discuss this service.", "Services · detail dialog fallback", "Detail dialog", "textarea"],
     ["player", "player_original_audio_suffix", "Player original audio suffix", 90, "ORIGINAL AUDIO", "Player · Status", "Status", "text"],
     ["player", "player_artist_default", "Player artist default", 90, "Perivelle Studio", "Player · Status", "Status", "text"],
-    ["player", "player_title_default", "Player title default", 90, "Perivelle audio", "Player · Status", "Status", "text"],
     ["home", "home_availability_label", "Home availability label", 90, "COMMISSION AVAILABILITY", "Home · Availability", "Availability", "text"],
     ["home", "home_availability_status_fallback", "Home availability status fallback", 90, "Status update soon", "Home · Availability", "Availability", "text"],
     ["home", "home_availability_batch_fallback", "Home availability batch fallback", 90, "Batch details will appear here", "Home · Availability", "Availability", "text"],
@@ -658,7 +612,6 @@
     ["freebies", "freebies_category_alerts", "Freebies category alerts", 90, "Sound Alerts", "Freebies · Categories", "Categories", "text"],
     ["freebies", "freebies_category_stinger", "Freebies category stinger", 90, "Stinger", "Freebies · Categories", "Categories", "text"],
     ["freebies", "freebies_untitled", "Freebies untitled fallback", 90, "Untitled", "Freebies · Tracklist", "Tracklist", "text"],
-    ["freebies", "freebies_artist_default", "Freebies artist default", 90, "Perivelle Studio", "Freebies · Tracklist", "Tracklist", "text"],
     ["freebies", "freebies_release_tba", "Freebies release date TBA", 90, "Release date to be announced", "Freebies · Tracklist", "Tracklist", "text"],
     ["faq", "faq_count_template", "FAQ count ({count})", 90, "{count} questions", "Faq · Search", "Search", "text"],
     ["faq", "faq_count_filtered_template", "FAQ filtered count ({shown}, {count})", 90, "{shown} of {count} questions", "Faq · Search", "Search", "text"],
@@ -678,6 +631,30 @@
       : text(row[1], row[2], row[3], row[4], row[5]);
     field.group = row[6];
     page.fields.push(field);
+  });
+
+  /* Template placeholders are part of the field contract, not optional
+     decoration: code supplies exactly these values at render time.
+     Derive the required set from the default so registry, editor and
+     server validation can never drift apart. */
+  function placeholdersIn(value) {
+    var found = [];
+    String(value || "").replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g, function (_, name) {
+      if (found.indexOf(name) === -1) found.push(name);
+      return _;
+    });
+    return found;
+  }
+  PAGES.forEach(function (page) {
+    page.fields.forEach(function (field) {
+      field.placeholders = placeholdersIn(field.default);
+      if (field.placeholders.length && !field.hint) {
+        field.hint = "Required placeholder" +
+          (field.placeholders.length === 1 ? "" : "s") + ": " +
+          field.placeholders.map(function (name) { return "{" + name + "}"; }).join(", ") +
+          ". Keep each one in the text; code fills in the value.";
+      }
+    });
   });
 
   function getPage(pageKey) {
@@ -733,6 +710,32 @@
         return {
           ok: false,
           message: field.label + " must be " + field.max + " characters or fewer.",
+          value: null
+        };
+      }
+      /* Every field has an exact placeholder contract: template
+         fields must keep all required placeholders and static/image
+         fields must not introduce braces that would render literally. */
+      var requiredPlaceholders = field.placeholders || [];
+      var supplied = placeholdersIn(trimmed);
+      var malformed = /[{}]/.test(trimmed.replace(/\{[A-Za-z][A-Za-z0-9_]*\}/g, ""));
+      var missing = requiredPlaceholders.filter(function (name) {
+        return supplied.indexOf(name) === -1;
+      });
+      var unknown = supplied.filter(function (name) {
+        return requiredPlaceholders.indexOf(name) === -1;
+      });
+      if (malformed || missing.length || unknown.length) {
+        var problems = [];
+        if (missing.length) problems.push("missing " +
+          missing.map(function (name) { return "{" + name + "}"; }).join(", "));
+        if (unknown.length) problems.push("unknown placeholder" +
+          (unknown.length === 1 ? "" : "s") + " " +
+          unknown.map(function (name) { return "{" + name + "}"; }).join(", "));
+        if (malformed) problems.push("remove stray { or }");
+        return {
+          ok: false,
+          message: field.label + ": " + problems.join("; ") + ".",
           value: null
         };
       }
@@ -793,6 +796,7 @@
     getField: getField,
     findField: findField,
     validateContent: validateContent,
+    placeholdersIn: placeholdersIn,
     normalizeContent: normalizeContent,
     contentEquals: contentEquals
   };

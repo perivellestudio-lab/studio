@@ -20,7 +20,7 @@
       : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   };
 
-  var settings = null, cms = null;
+  var settings = null, cms = null, cmsLoaded = false;
   /* ---------- unified works model ---------- */
   function producersById() {
     var map = {};
@@ -536,7 +536,7 @@
      order; a work whose category row is missing still gets its
      category listed under its own name instead of vanishing */
   function libCategories() {
-    var out = [{ id: "", name: "All Works" }], seen = { "": true };
+    var out = [{ id: "", name: window.PVText("works_all_works", "All Works") }], seen = { "": true };
     categories().forEach(function (c) {
       var id = String(c.id);
       if (!seen[id] && lib.works.some(function (w) { return String(w.catId) === id; })) {
@@ -677,13 +677,13 @@
     var featEl = $("#worksHeadFeat");
     if (featEl) {
       featEl.innerHTML = feat
-        ? esc(feat.featured ? window.PVText("works_featured_prefix", "Featured: ") : window.PVText("works_cover_prefix", "Cover: ")) + "<strong>" + esc(feat.title) + "</strong>" +
+        ? esc(feat.featured ? window.PVText("works_featured_prefix", "Featured:") + " " : window.PVText("works_cover_prefix", "Cover:") + " ") + "<strong>" + esc(feat.title) + "</strong>" +
           (producerNames(feat) ? " · " + esc(producerNames(feat)) : "")
         : esc(window.PVText("works_empty_title", "No works yet"));
     }
     if (count) {
       var prod = libProducers().filter(function (p) { return String(p.id) === lib.producer; })[0];
-      count.textContent = window.PVText("works_count_template", "{shown} of {total} {unit}", { shown: list.length, total: lib.works.length, unit: window.PVText(lib.works.length === 1 ? "works_count_unit_one" : "works_count_unit_many", lib.works.length === 1 ? "work" : "works") }) + (prod ? " · " + prod.name : "");
+      count.textContent = !cmsLoaded ? "Loading the catalogue…" : window.PVText("works_count_template", "{shown} of {total} {unit}", { shown: list.length, total: lib.works.length, unit: window.PVText(lib.works.length === 1 ? "works_count_unit_one" : "works_count_unit_many", lib.works.length === 1 ? "work" : "works") }) + (prod ? " · " + prod.name : "");
     }
     var audioEl = libAudio();
     var dockOnOpen = !!(audioEl && lib.openSrc && audioEl.getAttribute("src") === lib.openSrc);
@@ -702,7 +702,7 @@
         ? '<span class="wlib-row-eq" aria-hidden="true"><i></i><i></i><i></i></span>' : PLAY_SVG) : starSvg(i);
       return '<tr data-work-id="' + esc(w.id) + '" data-playable="' + String(playable) + '"' +
         (playable ? ' tabindex="0" role="button" aria-label="' +
-          esc(window.PVText(open && lib.error ? "player_retry_title_aria" : (open && lib.playing && !lib.ended ? "player_pause_title_aria" : "works_play_title_aria"), (open && lib.error ? "Retry play {title}" : (open && lib.playing && !lib.ended ? "Pause {title}" : "Play {title}")), { title: w.title }) + ", " + w.catName + (open && lib.error ? ", " + window.PVText("player_audio_load_error", "Audio could not be loaded").toLowerCase() : "")) + '"' : "") +
+          esc(window.PVText(open && lib.error ? "player_retry_title_aria" : (open && lib.playing && !lib.ended ? "player_pause_title_aria" : "player_play_title_aria"), (open && lib.error ? "Retry play {title}" : (open && lib.playing && !lib.ended ? "Pause {title}" : "Play {title}")), { title: w.title }) + ", " + w.catName + (open && lib.error ? ", " + window.PVText("player_audio_load_error", "Audio could not be loaded").toLowerCase() : "")) + '"' : "") +
         (open ? ' aria-current="true"' : "") +
         ' class="' + (open ? "active" : "") + (animate ? (mode === "enter" ? " row-enter" : " row-switch") : "") + '"' +
         (animate ? ' style="--d:' + stagger(i, mode === "enter" ? 42 : 30, mode === "enter" ? 336 : 150) + '"' : "") + ">" +
@@ -735,12 +735,10 @@
           $("#worksEmptyTitle").textContent = window.PVText("works_empty_title", "No works yet");
           $("#worksEmptySub").textContent = window.PVText("works_empty_text", "No published works yet. Categories appear here once they have works.");
         } else if (!inCat) {
-          $("#worksEmptyTitle").textContent = window.PVText("works_empty_category_title", "No works in this category yet");
-          $("#worksEmptySub").textContent = window.PVText("works_empty_category_text", "Nothing here yet. Try All Works.");
+          $("#worksEmptyTitle").textContent = window.PVText("works_empty_title", "No works yet");
+          $("#worksEmptySub").textContent = window.PVText("works_empty_text", "No published works yet. Categories appear here once they have works.");
         } else {
-          $("#worksEmptyTitle").textContent = lib.cat
-            ? window.PVText("works_empty_producer_category", "No works by {producer} in {category}", { producer: prodName, category: activeCat.name })
-            : window.PVText("works_empty_producer", "No works by {producer} yet", { producer: prodName });
+          $("#worksEmptyTitle").textContent = window.PVText("works_empty_producer_category", "No works by {producer} in {category}", { producer: prodName, category: activeCat.name });
           $("#worksEmptySub").textContent = window.PVText("works_empty_filter_text", "Nothing matches this category + producer filter. Try All producers or another category.");
         }
       }
@@ -1383,7 +1381,7 @@
         var match = prices.filter(function (p) { return clean(p.name).toLowerCase() === title.toLowerCase(); })[0];
         var priceNode0 = card.querySelector(".starting");
         if (match && match.price && priceNode0 && !priceNode0.querySelector("b"))
-          priceNode0.textContent = window.PVText("services_starting_at", "STARTING AT · ").replace(/\s+$/, "") + " " + match.price;
+          priceNode0.textContent = window.PVText("services_starting_at", "STARTING AT ·") + " " + match.price;
       }
       /* actions: Explore (public-cms dialog) + drawer CTA preselected.
          commission-cms.js replaces #orderType options with CMS services
@@ -1472,7 +1470,7 @@
       var name = clean(svc.name); if (!name) return "";
       var rawPrice = prices[name] ||
         (svc.starting_price == null ? "" : ((svc.currency || "USD") === "USD" ? "$" : (svc.currency || "USD") + " ") + svc.starting_price);
-      var price = rawPrice ? window.PVText("services_starting_at", "STARTING AT \u00b7 ").replace(/\s+$/, "") + " " + rawPrice : window.PVText("services_contact_quote", "CONTACT FOR A QUOTE");
+      var price = rawPrice ? window.PVText("services_starting_at", "STARTING AT \u00b7") + " " + rawPrice : window.PVText("services_contact_quote", "CONTACT FOR A QUOTE");
       var use = glanceShort(clean(svc.short_description) || clean(svc.description), 92);
       var items = arr(svc.deliverables).map(function (d) {
         return typeof d === "string" ? clean(d) : clean(d && (d.label || d.name || d.title));
@@ -1637,7 +1635,7 @@
       row.classList.toggle("is-active", active);
       row.classList.toggle("is-playing", active && playing);
       var btn = row.querySelector("[data-freebie-play]");
-      if (btn && item) btn.setAttribute("aria-label", window.PVText(active && playing ? "player_pause_title_aria" : "works_play_title_aria", active && playing ? "Pause {title}" : "Play {title}", { title: item.title }));
+      if (btn && item) btn.setAttribute("aria-label", window.PVText(active && playing ? "player_pause_title_aria" : "player_play_title_aria", active && playing ? "Pause {title}" : "Play {title}", { title: item.title }));
       var wave = row.querySelector("[data-freebie-wave]");
       if (wave) {
         var bars = wave.children, lit = active ? Math.round(ratio * bars.length) : 0;
@@ -1773,7 +1771,7 @@
         var downloadUrl = safeHttps(item.download_url);
         return {
           key: clean(item.id) || ("freebie-" + idx), id: item.id, title: clean(item.title) || window.PVText("freebies_untitled", "Untitled"),
-          artist: clean(item.artist) || window.PVText("freebies_artist_default", "Perivelle Studio"), category: item.category,
+          artist: clean(item.artist) || window.PVText("player_artist_default", "Perivelle Studio"), category: item.category,
           categoryLabel: categories[item.category], release_date: item.release_date,
           released: String(item.release_date || "") <= today,
           description: clean(item.description), usage_note: clean(item.usage_note),
@@ -1923,9 +1921,9 @@
       .sort(function (a, b) { return Number(a.display_order || 0) - Number(b.display_order || 0); });
     if (!sections.length) { box.hidden = true; return; }
     box.hidden = false;
-    $("[data-tos-title]").textContent = clean(terms.title) || "Terms of Service";
-    $("[data-tos-version]").textContent = "Version " + terms.version_number +
-      (terms.effective_at ? " · Effective " + new Date(terms.effective_at).toLocaleDateString() : "");
+    $("[data-tos-title]").textContent = clean(terms.title) || window.PVText("license_terms_of_service", "Terms of Service");
+    $("[data-tos-version]").textContent = window.PVText("license_version_prefix", "Version") + " " + terms.version_number +
+      (terms.effective_at ? " · " + window.PVText("license_effective_prefix", "Effective") + " " + new Date(terms.effective_at).toLocaleDateString() : "");
     $("[data-tos-sections]").innerHTML = sections.map(function (s) {
       var body = clean(s.content_markdown).split(/\n{2,}/).map(function (para) {
         return "<p>" + esc(para).replace(/\n/g, "<br>") + "</p>";
@@ -2137,7 +2135,7 @@
       var src = safeHttps(item.preview_url) || safeHttps(item.download_url);
       if (!src) return;
       var freebieCats = { bgm: window.PVText("freebies_category_bgm", "BGM"), "sound-alerts": window.PVText("freebies_category_alerts", "Sound Alerts"), stinger: window.PVText("freebies_category_stinger", "Stinger") };
-      out.push({ id: item.id ? "freebie:" + item.id : "", title: clean(item.title) || window.PVText("freebies_untitled", "Untitled"), artist: clean(item.artist) || window.PVText("freebies_artist_default", "Perivelle Studio"),
+      out.push({ id: item.id ? "freebie:" + item.id : "", title: clean(item.title) || window.PVText("freebies_untitled", "Untitled"), artist: clean(item.artist) || window.PVText("player_artist_default", "Perivelle Studio"),
         src: src, cover: safeHttps(item.cover_url),
         category: clean(item.categoryLabel) || freebieCats[clean(item.category)] || "Freebies" });
     });
@@ -2172,7 +2170,7 @@
     renderTos();
     if (settings && arr(settings.freebies).length) window.perivelleRenderFreebies(settings.freebies);
   }
-  document.addEventListener("perivelle-public-cms-ready", function (e) { cms = e.detail || cms; });
+  document.addEventListener("perivelle-public-cms-ready", function (e) { cms = e.detail || cms; cmsLoaded = true; });
   document.addEventListener("perivelle:settings-ready", function (e) {
     settings = e.detail || settings;
     if (!cms && window.perivellePublicCmsData) cms = window.perivellePublicCmsData;
@@ -2183,7 +2181,7 @@
   requestCalmStack();
   if (window.perivelleSiteSettings) {
     settings = window.perivelleSiteSettings;
-    cms = window.perivellePublicCmsData || cms;
+    cms = window.perivellePublicCmsData || cms; if (cms) cmsLoaded = true;
     renderAll();
   }
 })();
