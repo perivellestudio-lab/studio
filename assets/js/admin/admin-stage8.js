@@ -762,8 +762,8 @@
       + hubCard("Availability", "<b>" + esc(cs.status || "Open") + "</b>"
           + (cs.batch ? " · " + esc(cs.batch) : "") + (cs.slots ? " · " + esc(cs.slots) : "")
           + "<br>Public commission status, batch and slots.", "status", "Open Availability")
-      + hubCard("Site identity", (identity.brand_name ? "<b>" + esc(identity.brand_name) + "</b><br>" : "")
-          + "Brand, headings, descriptions and icons visitors see.", "identity", "Open Site Identity")
+      + hubCard("Website Content", (identity.brand_name ? "<b>" + esc(identity.brand_name) + "</b><br>" : "")
+          + "Words and images visitors see, edited page by page with draft and publish.", "identity", "Open Website Content")
       + hubCard("Studio links", "Discord, VGen, email, X and " + custom + " custom link(s) in the public Contact menu.",
           "links", "Open Studio Links")
       + hubCard("Legal & Forms", "Terms live: " + (liveTos.length ? liveTos.map((r) => esc(tosLabel(r))).join(", ") : "none")

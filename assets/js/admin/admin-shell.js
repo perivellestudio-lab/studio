@@ -19,7 +19,7 @@
     freebies: ["Content", "Freebies"],
     media: ["Media", "Media Library"],
     audio: ["Media", "Audio Player"],
-    identity: ["Website", "Site Identity"],
+    identity: ["Website", "Website Content"],
     links: ["Website", "Studio Links"],
     legal: ["Website", "Legal & Forms"],
     settings: ["Settings", "Settings"]
