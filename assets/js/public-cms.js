@@ -433,7 +433,7 @@
 
       const eyebrow = card.querySelector("p.eyebrow");
       if (eyebrow && card.classList.contains("cms-service-card")) {
-        eyebrow.textContent = "SERVICE " + String(index + 1).padStart(2, "0");
+        eyebrow.innerHTML = '<svg class="pv-star" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1.5 14.4 9.6 22.5 12 14.4 14.4 12 22.5 9.6 14.4 1.5 12 9.6 9.6Z"/></svg> PERIVELLE SERVICE';
       }
       const title = card.querySelector("h3");
       if (title) title.textContent = cleanString(service.name);
