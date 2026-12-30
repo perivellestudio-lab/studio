@@ -1498,8 +1498,15 @@
       return v && v.length <= max ? v : "";
     };
     $$("[data-identity]").forEach(function (el) {
-      var v = text(el.getAttribute("data-identity"), 300);
-      if (v) el.textContent = v;
+      var key = el.getAttribute("data-identity");
+      var v = text(key, key === "hero_tagline" ? 140 : 300);
+      if (!v) return;
+      if (key === "hero_tagline" && v === "Custom music and sound design for VTubers and creators.") {
+        el.textContent = "";
+        el.appendChild(document.createTextNode("Custom music and sound design"));
+        el.appendChild(document.createElement("br"));
+        el.appendChild(document.createTextNode("for VTubers and creators."));
+      } else el.textContent = v;
     });
     $$("[data-identity-heading]").forEach(function (el) {
       var key = el.getAttribute("data-identity-heading");

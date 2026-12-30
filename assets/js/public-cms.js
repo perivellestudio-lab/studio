@@ -55,6 +55,7 @@
     const portfolioCategories = categories.map(category => ({
       id: category.category_id,
       name: category.name,
+      description: category.description || "",
       active: true
     }));
 

@@ -722,7 +722,9 @@ html:root[data-theme]{--mono:PVmono,ui-monospace,monospace}
 
 #poster .pinfo{z-index:5}#poster .art{z-index:1}
 /* review fix: tagline (incl. one-line CMS hero_tagline) wraps before mascot paw/nose on desktop */
+#home .soundline{text-wrap:balance;overflow-wrap:break-word}
 @media(min-width:781px){#home .soundline{max-width:min(38vw,560px)}}
+@media(max-width:780px){#home .soundline{max-width:min(92vw,34ch);margin-inline:auto}}
 /* sparkle/stardust cursor trail (restored pre-V16): old canvas+JS in
    alt4-shell.js still runs, but V16 opaque main/hero backgrounds hid
    its z-index:-1 layer. Lift above content/topbar/player (80), below

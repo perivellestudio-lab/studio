@@ -88,9 +88,9 @@
     if (cms && arr(cms.categories).length) {
       return arr(cms.categories).slice()
         .sort(function (a, b) { return Number(a.display_order || 0) - Number(b.display_order || 0); })
-        .map(function (c) { return { id: c.category_id, name: clean(c.name) }; });
+        .map(function (c) { return { id: c.category_id, name: clean(c.name), description: clean(c.description) }; });
     }
-    return arr(settings && settings.portfolio_categories).map(function (c) { return { id: c.id, name: clean(c.name) }; });
+    return arr(settings && settings.portfolio_categories).map(function (c) { return { id: c.id, name: clean(c.name), description: clean(c.description) }; });
   }
   function producers() {
     var list = arr(settings && settings.studio_producers).filter(function (p) { return p && p.active !== false; });
@@ -540,7 +540,7 @@
     categories().forEach(function (c) {
       var id = String(c.id);
       if (!seen[id] && lib.works.some(function (w) { return String(w.catId) === id; })) {
-        seen[id] = true; out.push({ id: id, name: c.name || "Works" });
+        seen[id] = true; out.push({ id: id, name: c.name || "Works", description: clean(c.description) });
       }
     });
     lib.works.forEach(function (w) {
@@ -597,7 +597,7 @@
         (enter ? ' style="--d:' + stagger(i, 45, 270) + '"' : "") + ">" +
         catTileHtml(c) +
         '<span class="wlib-cat-meta"><span class="wlib-cat-name">' + esc(c.name) + "</span>" +
-        '<span class="wlib-cat-sub">' + esc(CAT_META[kind].sub) + "</span></span>" +
+        '<span class="wlib-cat-sub">' + esc(clean(c.description) || CAT_META[kind].sub) + "</span></span>" +
         '<span class="wlib-cat-count">' + n + "</span></button>";
     }).join("");
     box.scrollLeft = prevScroll;
@@ -1523,9 +1523,10 @@
   function renderTeam() {
     var prods = producers();
     var grid = $("[data-team-grid]");
+    var lede = $("[data-team-lede]");
+    var cmsLede = settings && settings.site_identity ? clean(settings.site_identity.lede_studio) : "";
+    if (lede) lede.textContent = cmsLede && cmsLede.length <= 200 ? cmsLede : "Different styles. Different stories. One studio.";
     if (grid && prods.length) {
-      var lede = $("[data-team-lede]");
-      if (lede) lede.textContent = "Different styles. Different stories. One studio.";
       grid.innerHTML = prods.map(function (p, idx) {
         var tags = arr(p.tags).map(clean).filter(Boolean);
         var bio = clean(p.bio), role = clean(p.role), photo = safeHttps(p.photo);
