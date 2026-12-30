@@ -9,9 +9,15 @@
    The one legacy hook kept is a hidden .pv-idn-tools sentinel, which
    stops pvSimplify injecting its Changed/Most-edited toolbar here.
 
-   Data contract (api/admin-data.js):
-   - GET  /api/admin-data -> { settings, contentDrafts[], contentVersions[] }
+   Data contract (api/admin-data.js), loaded lazily (F-04): the
+   dashboard load never waits on Website Content, drafts load when
+   this editor is first opened, and a page's version history loads
+   only when that history is expanded.
+   - GET  /api/admin-data?resource=website-content
+       -> { settings, contentDrafts[] }
      draft:   { page_key, content, base_version, draft_version, updated_at }
+   - GET  /api/admin-data?resource=content-versions&page=<page>
+       -> { page, contentVersions[] }
      version: { page_key, version_number, content, published_by, published_at }
    - PATCH { kind:"content-save-draft", page, content, expectedDraftVersion }
        -> { draftVersion }
@@ -22,7 +28,14 @@
    A page's starting text is its draft, else published
    settings["content_<page>"], else legacy settings.site_identity,
    else the registry default shown as placeholder. Empty field =
-   default stays; empties are omitted from the saved snapshot.
+   not customized here, so the legacy value (or default) applies and
+   the field is omitted from the saved snapshot. Reset is different:
+   it stores an explicit null that forces the default over any
+   legacy value. Preview, publish result and the public renderer
+   all resolve absent-vs-null the same way (F-02).
+   Typing during a slow save/publish/restore/upload is never lost:
+   each request works from a snapshot taken when it started and
+   newer edits stay in the editor as unsaved changes (F-01).
    All admin values reach the DOM through textContent / value / src
    properties only — no innerHTML anywhere in this file. */
 (function () {
@@ -108,7 +121,8 @@
     loadError: "",
     settings: {},
     drafts: {},      /* pageKey -> draft row */
-    versions: {},    /* pageKey -> [version rows, newest first] */
+    versions: {},    /* pageKey -> [version rows, newest first] (lazy) */
+    versionsState: {}, /* pageKey -> "" | "loading" | "loaded" | "error" */
     pages: {},       /* pageKey -> page state */
     selected: null,
     previewMode: "desktop",
@@ -125,6 +139,9 @@
         page: page,
         values: {},
         saved: {},
+        resets: {},      /* fieldKey -> true: explicit reset to default */
+        savedResets: {},
+        published: null, /* canonical published content, or null if none */
         source: "default",
         draftVersion: 0,
         baseVersion: 0,
@@ -145,10 +162,72 @@
     });
     return out;
   }
+  function resetsFrom(page, content) {
+    var out = {};
+    if (isObj(content)) {
+      page.fields.forEach(function (f) {
+        if (content[f.key] === null) out[f.key] = true;
+      });
+    }
+    return out;
+  }
+  /* Canonical stored content for a values+resets pair: trimmed
+     non-empty strings, null for explicit resets, absent otherwise. */
+  function contentFrom(page, values, resets) {
+    var out = {};
+    page.fields.forEach(function (f) {
+      var v = (values[f.key] || "").trim();
+      if (v) out[f.key] = v;
+      else if (resets && resets[f.key]) out[f.key] = null;
+    });
+    return out;
+  }
+  function legacyValue(fieldKey) {
+    var legacy = isObj(S.settings.site_identity) ? S.settings.site_identity : {};
+    return str(legacy[fieldKey]).trim();
+  }
+  /* What visitors effectively get for one field, resolved exactly
+     like the public renderer: custom value, else explicit reset
+     forces the default, else the legacy Stage 1 value, else default. */
+  function effectiveValue(st, field) {
+    var v = (st.values[field.key] || "").trim();
+    if (v) return v;
+    if (st.resets[field.key]) return field.default || "";
+    return legacyValue(field.key) || field.default || "";
+  }
+  function fieldKind(st, field) {
+    if ((st.values[field.key] || "").trim()) return "custom";
+    if (st.resets[field.key]) return "reset";
+    if (legacyValue(field.key)) return "legacy";
+    return "default";
+  }
   function dirtyCount(st) {
     return st.page.fields.filter(function (f) {
-      return (st.values[f.key] || "").trim() !== (st.saved[f.key] || "").trim();
+      return (st.values[f.key] || "").trim() !== (st.saved[f.key] || "").trim() ||
+        !!st.resets[f.key] !== !!st.savedResets[f.key];
     }).length;
+  }
+  /* F-03: a page is Published only when the saved draft content is
+     identical to the published content. Unsaved typing and a saved
+     draft that differs both say so instead. */
+  function publicationStatus(st) {
+    if (dirtyCount(st) > 0) return "unsaved";
+    if (st.published && registry() &&
+        registry().contentEquals(st.page.key,
+          contentFrom(st.page, st.saved, st.savedResets), st.published)) {
+      return "published";
+    }
+    if (st.source === "draft") return "draft";
+    return st.source; /* "published" | "legacy" | "default" */
+  }
+  function statusLabel(st) {
+    var status = publicationStatus(st);
+    if (status === "published") {
+      return "Published" + (st.publishedVersion ? " · Version " + st.publishedVersion : "");
+    }
+    if (status === "draft") return "Draft saved · not published";
+    if (status === "legacy") return "Current website text";
+    return "Showing defaults";
   }
   function anyDirty() {
     return Object.keys(S.pages).some(function (k) { return dirtyCount(S.pages[k]) > 0; });
@@ -166,38 +245,54 @@
     var st = pageState(page);
     var draft = S.drafts[page.key] || null;
     var versions = S.versions[page.key] || [];
-    st.publishedVersion = versions.length
-      ? intOr(versions[0].version_number != null ? versions[0].version_number : versions[0].version, 0)
-      : 0;
+    var publishedRaw = S.settings["content_" + page.key];
+    st.published = isObj(publishedRaw) && registry()
+      ? registry().normalizeContent(page.key, publishedRaw) : null;
+    /* Version history is lazy now; the draft's base_version (or an
+       already-loaded history / just-published version) carries the
+       published version number without fetching history. */
+    if (versions.length) {
+      st.publishedVersion = intOr(
+        versions[0].version_number != null ? versions[0].version_number : versions[0].version, 0);
+    } else if (draft) {
+      st.publishedVersion = intOr(
+        draft.base_version != null ? draft.base_version : draft.baseVersion, st.publishedVersion);
+    } else if (!st.published) {
+      st.publishedVersion = 0;
+    }
     if (!force && dirtyCount(st) > 0) return;
-    var published = S.settings["content_" + page.key];
     var legacy = isObj(S.settings.site_identity) ? S.settings.site_identity : {};
     if (draft && isObj(draft.content)) {
       st.values = snapshotFrom(page, draft.content);
+      st.resets = resetsFrom(page, draft.content);
       st.source = "draft";
       st.draftVersion = intOr(draft.draft_version != null ? draft.draft_version : draft.draftVersion, 0);
       st.baseVersion = intOr(draft.base_version != null ? draft.base_version : draft.baseVersion, st.publishedVersion);
       st.draftUpdatedAt = str(draft.updated_at || draft.updatedAt);
-    } else if (isObj(published)) {
-      st.values = snapshotFrom(page, published);
+    } else if (isObj(publishedRaw)) {
+      st.values = snapshotFrom(page, publishedRaw);
+      st.resets = resetsFrom(page, publishedRaw);
       st.source = "published";
       st.draftVersion = 0;
       st.baseVersion = st.publishedVersion;
       st.draftUpdatedAt = "";
     } else if (page.fields.some(function (f) { return str(legacy[f.key]); })) {
       st.values = snapshotFrom(page, legacy);
+      st.resets = {};
       st.source = "legacy";
       st.draftVersion = 0;
       st.baseVersion = st.publishedVersion;
       st.draftUpdatedAt = "";
     } else {
       st.values = snapshotFrom(page, null);
+      st.resets = {};
       st.source = "default";
       st.draftVersion = 0;
       st.baseVersion = st.publishedVersion;
       st.draftUpdatedAt = "";
     }
     st.saved = Object.assign({}, st.values);
+    st.savedResets = Object.assign({}, st.resets);
   }
 
   function applyServerData(data, forcePages) {
@@ -206,19 +301,23 @@
     (Array.isArray(data.contentDrafts) ? data.contentDrafts : []).forEach(function (row) {
       if (isObj(row)) S.drafts[row.page_key || row.page || row.key] = row;
     });
-    S.versions = {};
-    (Array.isArray(data.contentVersions) ? data.contentVersions : []).forEach(function (row) {
-      if (!isObj(row)) return;
-      var key = row.page_key || row.page || row.key;
-      if (!S.versions[key]) S.versions[key] = [];
-      S.versions[key].push(row);
-    });
-    Object.keys(S.versions).forEach(function (key) {
-      S.versions[key].sort(function (a, b) {
-        return intOr(b.version_number != null ? b.version_number : b.version, 0) -
-          intOr(a.version_number != null ? a.version_number : a.version, 0);
+    /* Version history is fetched per page on demand; a drafts refresh
+       must not wipe history that is already loaded. */
+    if (Array.isArray(data.contentVersions)) {
+      S.versions = {};
+      data.contentVersions.forEach(function (row) {
+        if (!isObj(row)) return;
+        var key = row.page_key || row.page || row.key;
+        if (!S.versions[key]) S.versions[key] = [];
+        S.versions[key].push(row);
       });
-    });
+      Object.keys(S.versions).forEach(function (key) {
+        S.versions[key].sort(function (a, b) {
+          return intOr(b.version_number != null ? b.version_number : b.version, 0) -
+            intOr(a.version_number != null ? a.version_number : a.version, 0);
+        });
+      });
+    }
     orderedPages().forEach(function (page) {
       applyPageFromServer(page, !!(forcePages && forcePages[page.key]));
     });
@@ -229,8 +328,8 @@
 
   /* Own fetch wrapper: the shared api() helper drops the HTTP status,
      and conflict (409) handling needs it. */
-  function contentApi(method, body) {
-    return fetch("/api/admin-data", {
+  function contentApi(method, body, path) {
+    return fetch(path || "/api/admin-data", {
       method: method,
       credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
@@ -252,30 +351,71 @@
       /changed since you loaded|conflict|stale|out of date|version mismatch/i.test(err.message || ""));
   }
 
-  function fetchData(forcePages) {
+  /* Lazy drafts load (F-04). opts.quiet is the post-publish refresh:
+     publish already synced local state deterministically, so a
+     refresh failure there must not raise a load-error banner or
+     clobber the publish notice. */
+  function fetchData(forcePages, opts) {
+    var quiet = !!(opts && opts.quiet);
     S.loading = true;
     renderChrome();
-    return contentApi("GET").then(function (data) {
-      applyServerData(data, forcePages);
-      S.loading = false;
-      renderAll();
-      return true;
-    }).catch(function (err) {
-      S.loading = false;
-      if (!S.loaded) {
-        /* Fall back to whatever settings the dashboard already loaded
-           so the editor still opens; saving stays possible and the
-           banner explains the draft/version data is missing. */
-        var fallback = {};
-        try { fallback = typeof settings !== "undefined" && isObj(settings) ? settings : {}; }
-        catch (e) { fallback = {}; }
-        applyServerData({ settings: fallback, contentDrafts: [], contentVersions: [] }, forcePages);
-        S.loaded = false;
-      }
-      S.loadError = err.message || "Could not load Website Content.";
-      renderAll();
-      return false;
-    });
+    return contentApi("GET", null, "/api/admin-data?resource=website-content")
+      .then(function (data) {
+        applyServerData(data, forcePages);
+        S.loading = false;
+        renderAllPreservingFocus();
+        return true;
+      }).catch(function (err) {
+        S.loading = false;
+        if (quiet && S.loaded) {
+          renderChrome();
+          return false;
+        }
+        if (!S.loaded) {
+          /* Fall back to whatever settings the dashboard already loaded
+             so the editor still opens; the banner explains the draft
+             data is missing. The rest of the dashboard is unaffected. */
+          var fallback = {};
+          try { fallback = typeof settings !== "undefined" && isObj(settings) ? settings : {}; }
+          catch (e) { fallback = {}; }
+          applyServerData({ settings: fallback, contentDrafts: [] }, forcePages);
+          S.loaded = false;
+        }
+        S.loadError = err.message || "Could not load Website Content.";
+        renderAllPreservingFocus();
+        return false;
+      });
+  }
+
+  /* One page's version history, fetched only when expanded (F-04). */
+  function loadVersions(pageKey) {
+    var state = S.versionsState[pageKey] || "";
+    if (state === "loading" || state === "loaded") return Promise.resolve(true);
+    S.versionsState[pageKey] = "loading";
+    renderMainPreservingFocus();
+    return contentApi("GET", null,
+      "/api/admin-data?resource=content-versions&page=" + encodeURIComponent(pageKey))
+      .then(function (data) {
+        var rows = (Array.isArray(data.contentVersions) ? data.contentVersions : [])
+          .filter(isObj);
+        rows.sort(function (a, b) {
+          return intOr(b.version_number != null ? b.version_number : b.version, 0) -
+            intOr(a.version_number != null ? a.version_number : a.version, 0);
+        });
+        S.versions[pageKey] = rows;
+        S.versionsState[pageKey] = "loaded";
+        var page = orderedPages().filter(function (p) { return p.key === pageKey; })[0];
+        if (page && rows.length) {
+          pageState(page).publishedVersion = intOr(
+            rows[0].version_number != null ? rows[0].version_number : rows[0].version, 0);
+        }
+        renderAllPreservingFocus();
+        return true;
+      }).catch(function () {
+        S.versionsState[pageKey] = "error";
+        renderMainPreservingFocus();
+        return false;
+      });
   }
 
   /* ---------------- grouping ---------------- */
@@ -334,7 +474,8 @@
       note.textContent = "";
       var b = el("b", null, "One page at a time. ");
       note.append(b, document.createTextNode(
-        "Empty field = default stays. Nothing is live until you publish."));
+        "Empty field = current text stays; Reset forces the default. " +
+        "Nothing changes on the website until you publish."));
     }
     /* Stage 9 wraps long notes in a disclosure with a legacy label. */
     var noteSummary = panel.querySelector(".s9-note > summary");
@@ -430,6 +571,10 @@
       if (!input) return;
       var st = selectedState();
       st.values[input.dataset.wcInput] = input.value;
+      /* Typing a value replaces an explicit reset; clearing the box
+         by hand only removes the customization (legacy/default
+         applies again) — forcing the default is the Reset button. */
+      if (input.value.trim()) delete st.resets[input.dataset.wcInput];
       syncFieldChrome(input);
       renderChrome();
       schedulePreview();
@@ -444,6 +589,38 @@
   }
 
   /* ---------------- rendering ---------------- */
+  /* Async completions re-render while the admin may still be typing
+     (F-01): keep focus and caret in the field they are editing. */
+  function captureFocus() {
+    var active = document.activeElement;
+    if (!active || !S.root || !S.root.contains(active) ||
+        !active.dataset || !active.dataset.wcInput) return null;
+    return {
+      field: active.dataset.wcInput,
+      start: typeof active.selectionStart === "number" ? active.selectionStart : null,
+      end: typeof active.selectionEnd === "number" ? active.selectionEnd : null
+    };
+  }
+  function restoreFocus(captured) {
+    if (!captured || !S.refs.main) return;
+    var input = S.refs.main.querySelector(
+      "[data-wc-input='" + captured.field + "']");
+    if (!input) return;
+    input.focus({ preventScroll: true });
+    if (captured.start != null && input.setSelectionRange) {
+      try { input.setSelectionRange(captured.start, captured.end); } catch (e) {}
+    }
+  }
+  function renderAllPreservingFocus() {
+    var captured = captureFocus();
+    renderAll();
+    restoreFocus(captured);
+  }
+  function renderMainPreservingFocus() {
+    var captured = captureFocus();
+    renderMain();
+    restoreFocus(captured);
+  }
   function renderAll() {
     if (!ensureRoot()) return;
     updatePanelHead();
@@ -463,9 +640,9 @@
         ? (S.busy === "publish" ? "Publishing…" : S.busy === "restore" ? "Restoring…" :
            S.busy === "upload" ? "Uploading image…" : "Saving draft…")
         : dirty
-          ? "Unsaved changes (" + dirty + ") on " + pageLabel(st.page) + " — not live yet"
+          ? "Unsaved changes (" + dirty + ") on " + pageLabel(st.page) + " — not published yet"
           : totalDirty
-            ? "Unsaved changes on another page — not live yet"
+            ? "Unsaved changes on another page — not published yet"
             : "No unsaved changes";
       r.dirtyText.classList.toggle("is-dirty", !!dirty || totalDirty);
     }
@@ -483,10 +660,7 @@
       r.statusPill.textContent = S.loading ? "Loading…"
         : !st ? "Website Content"
         : dirty ? "Unsaved changes"
-        : st.source === "draft" ? "Draft saved · not live"
-        : st.source === "legacy" ? "Current website text"
-        : st.publishedVersion ? "Live · Version " + st.publishedVersion
-        : "Showing defaults";
+        : statusLabel(st);
       r.statusPill.classList.toggle("is-dirty", !!dirty);
     }
     renderBanner();
@@ -568,9 +742,11 @@
         top.appendChild(dot);
       }
       item.appendChild(top);
+      var status = publicationStatus(st);
       var meta = dirty ? dirty + " unsaved"
-        : st.source === "draft" ? "Draft saved"
-        : st.publishedVersion ? "Live · v" + st.publishedVersion
+        : status === "published"
+          ? "Published" + (st.publishedVersion ? " · v" + st.publishedVersion : "")
+        : status === "draft" ? "Draft saved"
         : page.fields.length + " fields";
       item.appendChild(el("small", "wc-page-meta", meta));
       item.addEventListener("click", function () { selectPage(page.key); });
@@ -598,20 +774,26 @@
   }
 
   function sourceLine(st) {
+    var status = publicationStatus(st);
+    if (status === "published") {
+      return "This page is published" +
+        (st.publishedVersion ? " (Version " + st.publishedVersion + ")" : "") +
+        " and the draft matches it. Edits become a draft when you save.";
+    }
     if (st.source === "draft") {
       return "Editing a saved draft" +
-        (st.baseVersion ? " based on live Version " + st.baseVersion : "") +
-        ". Publish to make it live.";
+        (st.baseVersion ? " based on published Version " + st.baseVersion : "") +
+        ". It differs from the published page — Publish to update the website.";
     }
     if (st.source === "published") {
-      return "Showing the live text" +
+      return "Showing the published text" +
         (st.publishedVersion ? " (Version " + st.publishedVersion + ")" : "") +
         ". Edits become a draft when you save.";
     }
     if (st.source === "legacy") {
       return "Showing the current website text. Save a draft, then publish to move this page to Website Content.";
     }
-    return "Showing the default text. Type to replace it; leave a field empty to keep its default.";
+    return "Showing the default text. Type to replace it; leave a field empty to keep the current text, or Reset to force the default.";
   }
 
   function renderMain() {
@@ -649,20 +831,32 @@
       var titleWrap = el("span", "wc-group-title-wrap");
       titleWrap.appendChild(el("span", "wc-group-title", group.name));
       var custom = group.fields.filter(function (f) {
-        return (st.values[f.key] || "").trim();
+        return fieldKind(st, f) !== "default";
       }).length;
       titleWrap.appendChild(el("small", "wc-group-meta",
-        custom ? custom + " custom · " + group.fields.length + " fields"
+        custom ? custom + " customized · " + group.fields.length + " fields"
                : "All default · " + group.fields.length + " fields"));
       summary.appendChild(titleWrap);
       var resetSection = btn("wc-btn wc-btn-ghost wc-reset-section", "Reset section");
-      resetSection.disabled = !custom;
+      resetSection.disabled = group.fields.every(function (f) {
+        return fieldKind(st, f) === "reset" || fieldKind(st, f) === "default";
+      });
       resetSection.addEventListener("click", function (e) {
         e.preventDefault();
         e.stopPropagation();
         if (!window.confirm("Reset every field in “" + group.name +
-          "” back to its default? This only changes your draft until you publish.")) return;
-        group.fields.forEach(function (f) { st.values[f.key] = ""; });
+          "” back to its default, replacing any older saved text? " +
+          "This only changes your draft until you publish.")) return;
+        group.fields.forEach(function (f) {
+          st.values[f.key] = "";
+          /* Explicit reset only where something could resurface;
+             a never-customized default field stays absent. */
+          if (legacyValue(f.key) || (st.saved[f.key] || "").trim()) {
+            st.resets[f.key] = true;
+          } else {
+            delete st.resets[f.key];
+          }
+        });
         renderMain();
         renderPreview();
         renderNav();
@@ -691,20 +885,27 @@
     var label = el("label", "wc-label", field.label || field.key);
     label.htmlFor = inputId;
     labelRow.appendChild(label);
+    var kind = fieldKind(st, field);
     var badges = el("span", "wc-badges");
-    badges.appendChild(el("span", "wc-badge" + (value.trim() ? " is-custom" : ""),
-      value.trim() ? "Custom" : "Default"));
-    if (value.trim() !== (st.saved[field.key] || "").trim()) {
+    badges.appendChild(el("span", "wc-badge" + (kind === "custom" ? " is-custom" : ""),
+      kind === "custom" ? "Custom"
+        : kind === "reset" ? "Reset to default"
+        : kind === "legacy" ? "Current website text"
+        : "Default"));
+    if (value.trim() !== (st.saved[field.key] || "").trim() ||
+        !!st.resets[field.key] !== !!st.savedResets[field.key]) {
       badges.appendChild(el("span", "wc-badge is-changed", "Changed"));
     }
     labelRow.appendChild(badges);
     var reset = btn("wc-btn wc-btn-ghost wc-reset-field", "Reset");
-    reset.disabled = !value.trim();
-    reset.title = "Clear this field so the default is used";
+    reset.disabled = kind === "reset" || kind === "default";
+    reset.title = "Force the default, replacing any older saved text";
     reset.addEventListener("click", function () {
       if (!window.confirm("Reset “" + (field.label || field.key) +
-        "” to its default? This only changes your draft until you publish.")) return;
+        "” to its default, replacing any older saved text? " +
+        "This only changes your draft until you publish.")) return;
       st.values[field.key] = "";
+      st.resets[field.key] = true;
       renderMain();
       renderPreview();
       renderNav();
@@ -744,18 +945,24 @@
       input.id = inputId;
       input.dataset.wcInput = field.key;
       if (field.max) input.maxLength = field.max;
-      input.placeholder = field.default || "";
+      /* Placeholder shows what an empty field resolves to: the
+         current website text, or the default after a reset. */
+      input.placeholder = effectiveValue(st, field);
       input.value = value;
       input.setAttribute("aria-label", field.label || field.key);
       card.appendChild(input);
     }
 
     var foot = el("div", "wc-field-foot");
-    if (field.default) {
-      foot.appendChild(el("span", "wc-default", "Empty = default: " + field.default));
-    } else {
-      foot.appendChild(el("span", "wc-default", "Empty = nothing shown"));
-    }
+    foot.appendChild(el("span", "wc-default",
+      kind === "reset"
+        ? "Reset: default will be used" + (field.default ? ": " + field.default : "")
+        : legacyValue(field.key)
+          ? "Empty = current website text stays. Reset forces the default" +
+            (field.default ? ": " + field.default : "")
+          : field.default
+            ? "Empty = default: " + field.default
+            : "Empty = nothing shown"));
     if (field.max && !isImageField(field)) {
       var counter = el("span", "wc-counter", value.length + " / " + field.max);
       counter.dataset.wcCounter = field.key;
@@ -779,9 +986,10 @@
   }
   function imageControls(st, field, inputId) {
     var value = st.values[field.key] || "";
+    var kind = fieldKind(st, field);
     var box = el("div", "wc-image");
     var previewBox = el("div", "wc-image-preview");
-    var src = safeImageSrc(value, field.default);
+    var src = safeImageSrc(effectiveValue(st, field), field.default);
     if (src) {
       var img = el("img", "wc-image-img");
       img.alt = "";
@@ -794,8 +1002,11 @@
     } else {
       previewBox.appendChild(el("span", "wc-image-none", "Preview unavailable"));
     }
-    previewBox.appendChild(el("span", "wc-badge wc-image-badge" + (value.trim() ? " is-custom" : ""),
-      value.trim() ? "Custom" : "Default"));
+    previewBox.appendChild(el("span", "wc-badge wc-image-badge" + (kind === "custom" ? " is-custom" : ""),
+      kind === "custom" ? "Custom"
+        : kind === "reset" ? "Reset to default"
+        : kind === "legacy" ? "Current website image"
+        : "Default"));
     box.appendChild(previewBox);
 
     var controls = el("div", "wc-image-controls");
@@ -804,7 +1015,8 @@
     url.type = "url";
     url.dataset.wcInput = field.key;
     url.maxLength = field.max || 1000;
-    url.placeholder = "https://… (empty = default " + (field.default || "") + ")";
+    url.placeholder = "https://… (empty = " +
+      (kind === "legacy" ? "current website image stays" : "default " + (field.default || "")) + ")";
     url.value = value;
     url.setAttribute("aria-label", (field.label || field.key) + " image URL");
     controls.appendChild(url);
@@ -845,18 +1057,21 @@
       counter.classList.toggle("is-near",
         input.value.length <= field.max && input.value.length >= field.max * 0.9);
     }
+    var kind = fieldKind(st, field);
     var badge = card.querySelector(".wc-badges .wc-badge");
     if (badge) {
-      var custom = !!input.value.trim();
-      badge.textContent = custom ? "Custom" : "Default";
-      badge.classList.toggle("is-custom", custom);
+      badge.textContent = kind === "custom" ? "Custom"
+        : kind === "reset" ? "Reset to default"
+        : kind === "legacy" ? "Current website text"
+        : "Default";
+      badge.classList.toggle("is-custom", kind === "custom");
     }
     var reset = card.querySelector(".wc-reset-field");
-    if (reset) reset.disabled = !input.value.trim();
+    if (reset) reset.disabled = kind === "reset" || kind === "default";
     if (isImageField(field)) {
       var previewBox = card.querySelector(".wc-image-preview");
       if (previewBox) {
-        var src = safeImageSrc(input.value, field.default);
+        var src = safeImageSrc(effectiveValue(st, field), field.default);
         previewBox.textContent = "";
         if (src) {
           var img = el("img", "wc-image-img");
@@ -867,8 +1082,11 @@
           previewBox.appendChild(el("span", "wc-image-none", "Preview unavailable"));
         }
         previewBox.appendChild(el("span",
-          "wc-badge wc-image-badge" + (input.value.trim() ? " is-custom" : ""),
-          input.value.trim() ? "Custom" : "Default"));
+          "wc-badge wc-image-badge" + (kind === "custom" ? " is-custom" : ""),
+          kind === "custom" ? "Custom"
+            : kind === "reset" ? "Reset to default"
+            : kind === "legacy" ? "Current website image"
+            : "Default"));
       }
     }
     renderNav();
@@ -877,18 +1095,42 @@
   function historyBlock(st, openGroups) {
     var details = el("details", "wc-group wc-history");
     if (openGroups && openGroups["Version history"]) details.open = true;
+    /* Lazy (F-04): history is fetched only when first expanded. */
+    details.addEventListener("toggle", function () {
+      if (details.open) loadVersions(st.page.key);
+    });
     var summary = el("summary", "wc-group-head");
     var titleWrap = el("span", "wc-group-title-wrap");
     titleWrap.appendChild(el("span", "wc-group-title", "Version history"));
     var versions = S.versions[st.page.key] || [];
+    var versionsState = S.versionsState[st.page.key] || "";
     titleWrap.appendChild(el("small", "wc-group-meta",
-      versions.length
-        ? versions.length + " published version" + (versions.length === 1 ? "" : "s")
-        : "Nothing published yet"));
+      versionsState === "loaded"
+        ? versions.length
+          ? versions.length + " published version" + (versions.length === 1 ? "" : "s")
+          : "Nothing published yet"
+        : st.publishedVersion
+          ? "Published · Version " + st.publishedVersion
+          : "Expand to load"));
     summary.appendChild(titleWrap);
     details.appendChild(summary);
     var body = el("div", "wc-history-body");
-    if (!versions.length) {
+    if (versionsState === "loading" || (details.open && versionsState === "")) {
+      body.appendChild(el("p", "wc-hint", "Loading version history…"));
+    } else if (versionsState === "error") {
+      body.appendChild(el("p", "wc-hint",
+        "Could not load version history. The editor and the rest of " +
+        "the dashboard are unaffected."));
+      var retryHistory = btn("wc-btn wc-btn-soft", "Retry");
+      retryHistory.addEventListener("click", function () {
+        S.versionsState[st.page.key] = "";
+        loadVersions(st.page.key);
+      });
+      body.appendChild(retryHistory);
+    } else if (versionsState !== "loaded") {
+      body.appendChild(el("p", "wc-hint",
+        "Version history loads when you expand this section."));
+    } else if (!versions.length) {
       body.appendChild(el("p", "wc-hint",
         "No published versions yet. The first publish creates Version 1; " +
         "older versions can be restored into a draft from here."));
@@ -907,17 +1149,19 @@
         }
       }
       var customCount = isObj(row.content)
-        ? Object.keys(row.content).filter(function (k) { return str(row.content[k]).trim(); }).length
+        ? Object.keys(row.content).filter(function (k) {
+          return row.content[k] === null || str(row.content[k]).trim();
+        }).length
         : 0;
-      text.appendChild(el("b", null, "Version " + num + (num === st.publishedVersion ? " · live now" : "")));
+      text.appendChild(el("b", null, "Version " + num + (num === st.publishedVersion ? " · published" : "")));
       text.appendChild(el("small", null,
         [dateText, row.published_by ? "by " + row.published_by : "",
-         customCount + " custom field" + (customCount === 1 ? "" : "s")]
+         customCount + " changed field" + (customCount === 1 ? "" : "s")]
           .filter(Boolean).join(" · ")));
       item.appendChild(text);
       var restore = btn("wc-btn wc-btn-ghost", "Restore");
       restore.disabled = !!S.busy || num === st.publishedVersion;
-      if (num === st.publishedVersion) restore.title = "This version is already live";
+      if (num === st.publishedVersion) restore.title = "This version is already published";
       restore.addEventListener("click", function () { restoreVersion(st, row); });
       item.appendChild(restore);
       body.appendChild(item);
@@ -976,7 +1220,7 @@
     });
   }
   function effective(st, field) {
-    return (st.values[field.key] || "").trim() || field.default || "";
+    return effectiveValue(st, field);
   }
   function renderPreview() {
     var wrapEl = S.refs.previewWrap;
@@ -1001,7 +1245,7 @@
     wrapEl.appendChild(head);
     wrapEl.appendChild(el("p", "wc-preview-note",
       "Representative " + pageLabel(page) + " preview with your draft text. " +
-      "Nothing here is live until you publish."));
+      "Nothing here is published until you publish."));
 
     var frame = el("div", "wc-frame is-" + S.previewMode);
     var chrome = el("div", "wc-frame-chrome");
@@ -1125,11 +1369,7 @@
 
   /* ---------------- actions ---------------- */
   function validatedContent(st) {
-    var content = {};
-    st.page.fields.forEach(function (f) {
-      var v = (st.values[f.key] || "").trim();
-      if (v) content[f.key] = v;
-    });
+    var content = contentFrom(st.page, st.values, st.resets);
     var reg = registry();
     if (reg && typeof reg.validateContent === "function") {
       var checked = reg.validateContent(st.page.key, content);
@@ -1140,9 +1380,36 @@
     }
     return content;
   }
-  function applySavedValues(st, content) {
-    st.values = snapshotFrom(st.page, content);
-    st.saved = Object.assign({}, st.values);
+  /* F-01: a request works from the snapshot taken when it started.
+     When it completes, the saved baseline becomes that snapshot's
+     result, but any field edited while the request was in flight
+     keeps its newer value as an unsaved change. Returns how many
+     fields carry such newer edits. */
+  function applyRequestResult(st, startValues, startResets, savedContent) {
+    var savedValues = snapshotFrom(st.page, savedContent);
+    var savedResets = resetsFrom(st.page, savedContent);
+    var newer = 0;
+    st.page.fields.forEach(function (f) {
+      var editedDuring =
+        (st.values[f.key] || "") !== (startValues[f.key] || "") ||
+        !!st.resets[f.key] !== !!startResets[f.key];
+      if (editedDuring) {
+        newer++;
+      } else {
+        st.values[f.key] = savedValues[f.key];
+        if (savedResets[f.key]) st.resets[f.key] = true;
+        else delete st.resets[f.key];
+      }
+    });
+    st.saved = savedValues;
+    st.savedResets = savedResets;
+    return newer;
+  }
+  function snapshotState(st) {
+    return {
+      values: Object.assign({}, st.values),
+      resets: Object.assign({}, st.resets)
+    };
   }
 
   function saveDraft(thenPublish) {
@@ -1156,6 +1423,7 @@
       toast(err.message, "error");
       return Promise.resolve(false);
     }
+    var start = snapshotState(st);
     S.busy = "save";
     renderChrome();
     return contentApi("PATCH", {
@@ -1167,13 +1435,14 @@
       st.draftVersion = intOr(res.draftVersion, st.draftVersion);
       if (!st.baseVersion) st.baseVersion = st.publishedVersion || 0;
       st.source = "draft";
-      applySavedValues(st, content);
+      var newer = applyRequestResult(st, start.values, start.resets, content);
       S.busy = "";
-      renderAll();
+      renderAllPreservingFocus();
       if (!thenPublish) {
         setNotice("ok", "Draft saved for " + pageLabel(st.page) +
-          ". It is not live yet — Publish when ready.");
-        toast("Draft saved. Not live yet.");
+          ". It is not published yet — Publish when ready." +
+          (newer ? " Changes typed while saving are still unsaved." : ""));
+        toast("Draft saved. Not published yet.");
       }
       return true;
     }).catch(function (err) {
@@ -1203,29 +1472,52 @@
         setNotice("error", "Save a draft first, then publish.");
         return;
       }
+      /* Publish works from the saved draft snapshot; edits typed
+         during the save/publish requests stay unsaved (F-01) and
+         are not claimed as published. */
+      var expectedDraftVersion = st.draftVersion;
+      var publishedContent = contentFrom(st.page, st.saved, st.savedResets);
       S.busy = "publish";
       renderChrome();
       contentApi("PATCH", {
         kind: "content-publish",
         page: st.page.key,
-        expectedDraftVersion: st.draftVersion,
+        expectedDraftVersion: expectedDraftVersion,
         expectedBaseVersion: st.baseVersion || 0
       }).then(function (res) {
         var version = intOr(res.versionNumber != null ? res.versionNumber : res.version, 0);
-        if (res.draftVersion != null) st.draftVersion = intOr(res.draftVersion, st.draftVersion);
+        /* The publish RPC increments draft_version by exactly one
+           and moves base_version to the new version, so local state
+           syncs deterministically even if the refresh below fails
+           (F-03). A server-sent draftVersion still wins. */
+        st.draftVersion = res.draftVersion != null
+          ? intOr(res.draftVersion, expectedDraftVersion + 1)
+          : expectedDraftVersion + 1;
         if (version) {
           st.publishedVersion = version;
           st.baseVersion = version;
         }
         st.source = "draft";
-        S.settings["content_" + st.page.key] = validatedContent(st);
+        st.published = publishedContent;
+        S.settings["content_" + st.page.key] = publishedContent;
+        /* A loaded history is now stale by one version. */
+        if (S.versionsState[st.page.key] === "loaded") {
+          S.versionsState[st.page.key] = "";
+          delete S.versions[st.page.key];
+        }
         S.busy = "";
-        renderAll();
+        renderAllPreservingFocus();
         setNotice("ok", pageLabel(st.page) + " published" +
-          (version ? " as Version " + version : "") + ". It is live now.");
-        toast("Published. " + pageLabel(st.page) + " is live.");
-        /* Sync draft/version rows the publish response does not carry. */
-        fetchData();
+          (version ? " as Version " + version : "") +
+          ". Visitors may keep seeing the previous text for about a " +
+          "minute while the cache refreshes." +
+          (dirtyCount(st) > 0
+            ? " Changes typed while publishing are still unsaved."
+            : ""));
+        toast("Published. Cache may take about a minute to refresh.");
+        /* Best-effort resync; failure keeps the synced local state
+           and the notice above (quiet refresh, F-03). */
+        fetchData(null, { quiet: true });
       }).catch(function (err) {
         S.busy = "";
         renderChrome();
@@ -1246,8 +1538,9 @@
     var st = selectedState();
     if (!dirtyCount(st) || S.busy) return;
     if (!window.confirm("Discard unsaved changes on " + pageLabel(st.page) +
-      "? Saved drafts and the live page are not affected.")) return;
+      "? Saved drafts and the published page are not affected.")) return;
     st.values = Object.assign({}, st.saved);
+    st.resets = Object.assign({}, st.savedResets);
     renderMain();
     renderPreview();
     renderNav();
@@ -1261,7 +1554,8 @@
     var dirty = dirtyCount(st);
     if (!window.confirm("Restore Version " + num + " into your " + pageLabel(st.page) +
       " draft?" + (dirty ? " Your unsaved changes on this page will be replaced." : "") +
-      " The live page does not change until you publish.")) return;
+      " The published page does not change until you publish.")) return;
+    var start = snapshotState(st);
     S.busy = "restore";
     renderChrome();
     contentApi("PATCH", {
@@ -1273,12 +1567,16 @@
       st.draftVersion = intOr(res.draftVersion, st.draftVersion);
       st.source = "draft";
       var content = isObj(res.content) ? res.content : row.content;
-      applySavedValues(st, isObj(content) ? content : {});
+      /* Unsaved edits from before the confirm are replaced as
+         agreed; edits typed during the request are kept (F-01). */
+      var newer = applyRequestResult(st, start.values, start.resets,
+        isObj(content) ? content : {});
       S.busy = "";
-      renderAll();
+      renderAllPreservingFocus();
       setNotice("ok", "Version " + num + " restored into your " + pageLabel(st.page) +
-        " draft. Review it, then Publish to make it live.");
-      toast("Version " + num + " restored into draft. Not live yet.");
+        " draft. Review it, then Publish to update the website." +
+        (newer ? " Changes typed while restoring are still unsaved." : ""));
+      toast("Version " + num + " restored into draft. Not published yet.");
     }).catch(function (err) {
       S.busy = "";
       renderChrome();
@@ -1301,6 +1599,8 @@
         !window.confirm("Replace the current image? The previous file is kept in Storage.")) {
       return;
     }
+    var startValue = st.values[fieldKey] || "";
+    var startReset = !!st.resets[fieldKey];
     S.busy = "upload";
     renderChrome();
     var validate = typeof window.validateIdentityImage === "function"
@@ -1319,14 +1619,30 @@
       }
       return window.uploadAdminImage(file, "identity", fieldKey);
     }).then(function (url) {
-      st.values[fieldKey] = url;
+      /* F-01: a URL typed while the upload ran is newer than the
+         upload; keep it and say the uploaded file was not applied. */
+      var editedDuring = (st.values[fieldKey] || "") !== startValue ||
+        !!st.resets[fieldKey] !== startReset;
       S.busy = "";
-      renderMain();
+      if (editedDuring) {
+        renderMainPreservingFocus();
+        renderPreview();
+        renderNav();
+        renderChrome();
+        setNotice("ok", "Image uploaded, but you edited " +
+          (field.label || fieldKey) + " while it uploaded, so your " +
+          "newer edit was kept and the uploaded image was not applied.");
+        toast("Upload finished; your newer edit was kept.");
+        return;
+      }
+      st.values[fieldKey] = url;
+      delete st.resets[fieldKey];
+      renderMainPreservingFocus();
       renderPreview();
       renderNav();
       renderChrome();
       setNotice("ok", "Image uploaded for " + (field.label || fieldKey) +
-        ". Save Draft or Publish to keep it — it is not live yet.");
+        ". Save Draft or Publish to keep it — it is not published yet.");
       toast("Image uploaded. Save Draft or Publish to keep it.");
     }).catch(function (err) {
       S.busy = "";
@@ -1348,6 +1664,15 @@
   }
 
   /* ---------------- takeover ---------------- */
+  /* Lazy (F-04): dashboard load calls renderIdentity() for every
+     page, but Website Content data is fetched only when its panel
+     is actually shown (or explicitly opened via gotoIdentity). */
+  var forceNextRender = false;
+  function panelVisible() {
+    var panel = document.getElementById("identityPanel");
+    if (panel && !panel.classList.contains("hidden")) return true;
+    return (location.hash || "").replace("#", "").toLowerCase() === "identity";
+  }
   function renderWebsiteContent() {
     if (!registry() || !wrap()) {
       if (originalRenderIdentity) originalRenderIdentity();
@@ -1357,13 +1682,21 @@
       if (!S.selected) S.selected = orderedPages()[0].key;
       ensureRoot();
       updatePanelHead();
+      var visible = forceNextRender || panelVisible();
+      forceNextRender = false;
+      if (!visible) {
+        /* Not opened yet: render the shell from defaults so the
+           panel is never blank, but fetch nothing. */
+        if (!S.loaded && !S.loading) renderAll();
+        return;
+      }
       if (!S.loaded && !S.loading) {
         renderAll();
         fetchData();
       } else if (S.loaded && !S.loading && !S.busy && !anyDirty() &&
                  Date.now() - S.lastFetchAt > 2000) {
         /* Dashboard reload with no local edits: pick up fresh
-           drafts/versions. Dirty work is never clobbered. */
+           drafts. Dirty work is never clobbered. */
         renderAll();
         fetchData();
       } else {
@@ -1373,6 +1706,18 @@
       if (window.console) console.warn("Website Content editor failed, falling back", err);
       S.root = null;
       if (originalRenderIdentity) originalRenderIdentity();
+    }
+  }
+  /* Opening the panel via nav/hash triggers the lazy load. */
+  window.addEventListener("hashchange", function () {
+    if (panelVisible()) renderWebsiteContent();
+  });
+  if (typeof MutationObserver === "function") {
+    var panelEl = document.getElementById("identityPanel");
+    if (panelEl) {
+      new MutationObserver(function () {
+        if (panelVisible() && !S.loaded && !S.loading) renderWebsiteContent();
+      }).observe(panelEl, { attributes: true, attributeFilter: ["class"] });
     }
   }
 
@@ -1395,6 +1740,7 @@
     else if (location.hash !== "#identity") location.hash = "identity";
     var found = typeof reg.findField === "function" ? reg.findField(key) : null;
     setTimeout(function () {
+      forceNextRender = true;
       renderWebsiteContent();
       if (found) selectPage(found.page.key, found.field.key);
     }, 80);
