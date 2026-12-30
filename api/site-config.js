@@ -1,4 +1,7 @@
 import { supabaseConfig, supabaseHeaders } from "./_admin.js";
+import "../assets/js/content-registry.js";
+
+const REGISTRY = globalThis.PV_CONTENT_REGISTRY;
 
 /* Stage 2B-0: explicit public allowlist, deny by default.
    Only the setting keys and nested fields the public frontend
@@ -114,6 +117,26 @@ const SANITIZERS = {
     return list && list.filter(Boolean);
   }
 };
+/* Stage 2B2: published Website Content only. The publish RPC writes
+   studio_settings content_<page>; drafts/versions live in their own
+   tables and are never read here. Each field is re-validated against
+   the registry, so unknown fields, non-strings, over-max text and
+   non-HTTPS images in a published row are dropped field by field
+   instead of reaching the public site. A published null (explicit
+   reset to the default) is kept as null so the renderer can tell it
+   apart from a field that was never customized. */
+for (const page of REGISTRY.pages) {
+  SANITIZERS["content_" + page.key] = v => {
+    if (!isObject(v)) return undefined;
+    const out = {};
+    for (const field of page.fields) {
+      if (!(field.key in v)) continue;
+      const checked = REGISTRY.validateContent(page.key, { [field.key]: v[field.key] });
+      if (checked.ok && field.key in checked.value) out[field.key] = checked.value[field.key];
+    }
+    return out;
+  };
+}
 const PUBLIC_KEYS = Object.keys(SANITIZERS);
 
 export default async function handler(req, res) {

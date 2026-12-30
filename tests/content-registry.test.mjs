@@ -1,0 +1,106 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+await import("../assets/js/content-registry.js");
+const R = globalThis.PV_CONTENT_REGISTRY;
+
+const EXPECTED = {
+  general: ["brand_name", "slogan", "brand_icon_url", "logo_mark_url", "favicon_url", "apple_touch_url"],
+  welcome: ["gate_kick", "heading_gate", "heading_gate_em", "gate_sub", "gate_icon_url"],
+  home: ["hero_tagline", "heading_selected", "heading_selected_em", "heading_services_glance",
+    "heading_services_glance_em", "lede_services_glance", "heading_faq_preview", "heading_faq_preview_em",
+    "cta_kicker", "cta_heading", "cta_heading_em", "cta_sub", "cta_button", "cta_mascot_url"],
+  studio: ["heading_studio", "heading_studio_em", "lede_studio"],
+  footer: ["footer_tagline", "copyright_name"],
+  works: ["heading_works", "heading_works_em", "lede_works"],
+  services: ["heading_services", "heading_services_em", "lede_services"],
+  commission: ["heading_commission", "heading_commission_em", "lede_commission"],
+  track: ["heading_track", "heading_track_em", "lede_track"],
+  freebies: ["heading_freebies", "heading_freebies_em", "lede_freebies"],
+  faq: ["heading_faq", "heading_faq_em", "lede_faq"],
+  license: ["heading_license", "heading_license_em", "lede_license"]
+};
+
+test("all 51 legacy site_identity fields retained exactly once, mapped per page", () => {
+  assert.deepEqual(R.pageKeys, Object.keys(EXPECTED));
+  const all = [];
+  for (const page of R.pages) {
+    assert.deepEqual(page.fields.map(f => f.key), EXPECTED[page.key], page.key);
+    all.push(...page.fields.map(f => f.key));
+  }
+  assert.equal(all.length, 51);
+  assert.equal(new Set(all).size, 51);
+});
+
+test("labels, defaults, max, where, types carried over exactly", () => {
+  const brand = R.getField("general", "brand_name");
+  assert.deepEqual(
+    { label: brand.label, type: brand.type, max: brand.max, def: brand.default, where: brand.where },
+    { label: "Brand name", type: "text", max: 40, def: "PERIVELLE", where: "Navbar, footer and welcome gate" });
+  assert.equal(R.getField("home", "hero_tagline").type, "textarea");
+  assert.equal(R.getField("home", "hero_tagline").default,
+    "Custom music and sound design for VTubers and creators.");
+  assert.equal(R.getField("commission", "lede_commission").max, 300);
+  assert.equal(R.getField("services", "heading_services_em").default, "We'll make it yours.");
+  assert.equal(R.getField("footer", "footer_tagline").where, "Description in the footer");
+  for (const page of R.pages) for (const f of page.fields) {
+    assert.ok(f.label && f.where && f.default, page.key + "." + f.key);
+    assert.ok(["text", "textarea", "image"].includes(f.type), f.key);
+    assert.ok(Number.isInteger(f.max) && f.max > 0, f.key);
+  }
+  const favicon = R.getField("general", "favicon_url");
+  assert.equal(favicon.type, "image");
+  assert.equal(favicon.default, "pfp.webp");
+  assert.equal(favicon.max, 1000);
+  assert.equal(favicon.maxBytes, 512 * 1024);
+  assert.deepEqual(favicon.accept, ["image/png", "image/webp"]);
+  assert.match(favicon.hint, /Browsers cache favicons hard/);
+  assert.equal(R.getField("welcome", "gate_icon_url").default, "assets/img/peek.webp");
+});
+
+test("lookup helpers", () => {
+  assert.equal(R.getPage("home").label, "Home");
+  assert.equal(R.getPage("navigation"), null);
+  assert.equal(R.getField("home", "lede_studio"), null);
+  assert.equal(R.findField("lede_studio").page.key, "studio");
+  assert.equal(R.findField("nope"), null);
+});
+
+test("validateContent trims and omits empty fields", () => {
+  const r = R.validateContent("home", { hero_tagline: "  Hi  ", cta_button: "   ", cta_kicker: "" });
+  assert.deepEqual(r, { ok: true, message: "", value: { hero_tagline: "Hi" } });
+  assert.deepEqual(R.validateContent("footer", {}).value, {});
+});
+
+test("validateContent strict allowlist", () => {
+  for (const [page, content] of [
+    ["navigation", {}],
+    ["home", null],
+    ["home", []],
+    ["home", { unknown_field: "x" }],
+    ["home", { lede_studio: "wrong page" }],
+    ["home", { hero_tagline: 42 }],
+    ["general", { brand_name: "x".repeat(41) }],
+    ["general", { brand_icon_url: "http://example.com/a.png" }],
+    ["general", { brand_icon_url: "not a url" }],
+    ["general", { brand_icon_url: "https://example.com/" + "a".repeat(1000) }]
+  ]) {
+    const r = R.validateContent(page, content);
+    assert.equal(r.ok, false, JSON.stringify(content));
+    assert.equal(r.value, null);
+    assert.ok(r.message);
+  }
+  const img = R.validateContent("general", { brand_icon_url: "https://example.com/a.png" });
+  assert.deepEqual(img.value, { brand_icon_url: "https://example.com/a.png" });
+});
+
+test("explicit reset (null) is distinct from never customized (absent)", () => {
+  const r = R.validateContent("studio", { lede_studio: null, heading_studio: "  " });
+  assert.deepEqual(r, { ok: true, message: "", value: { lede_studio: null } });
+  assert.deepEqual(R.normalizeContent("studio", { lede_studio: null, bogus: 1 }),
+    { lede_studio: null });
+  assert.deepEqual(R.normalizeContent("studio", { lede_studio: "" }), {});
+  assert.equal(R.contentEquals("studio", { lede_studio: null }, {}), false);
+  assert.equal(R.contentEquals("studio", { lede_studio: null }, { lede_studio: null }), true);
+  assert.equal(R.contentEquals("studio", { lede_studio: " Hi " }, { lede_studio: "Hi" }), true);
+  assert.equal(R.contentEquals("studio", {}, { lede_studio: "" }), true);
+});

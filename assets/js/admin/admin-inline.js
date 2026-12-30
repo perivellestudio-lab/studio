@@ -2322,7 +2322,7 @@ document.addEventListener("click",e=>{
 let cmdItems=[],cmdActive=0,cmdReturnFocus=null;
 function cmdIndex(){
  const cms=cmsSnapshot();const out=[];
- [["Overview","home","Priority inbox and studio figures"],["Commissions","orders","Commission queue, board and requests"],["Works & Services","cms","Works, categories, services, packages, add-ons"],["Freebies","freebies","Free releases playlist"],["Bottom Player","audio","Shuffle pool: BGM works + Freebies"],["Media Library","media","Covers, portraits, icons, audio files"],["Site Identity","identity","Brand, headings, icons"],["Commission Status","status","Availability on Home"],["Studio Links","links","Contact menu destinations"]].forEach(([t,k,sub])=>out.push({group:"Pages",title:t,sub,kind:"Page",go:()=>gotoPage(k)}));
+ [["Overview","home","Priority inbox and studio figures"],["Commissions","orders","Commission queue, board and requests"],["Works & Services","cms","Works, categories, services, packages, add-ons"],["Freebies","freebies","Free releases playlist"],["Bottom Player","audio","Shuffle pool: BGM works + Freebies"],["Media Library","media","Covers, portraits, icons, audio files"],["Website Content","identity","Brand, headings, icons"],["Commission Status","status","Availability on Home"],["Studio Links","links","Contact menu destinations"]].forEach(([t,k,sub])=>out.push({group:"Pages",title:t,sub,kind:"Page",go:()=>gotoPage(k)}));
  out.push({group:"Pages",title:"Legal & Forms",sub:"Terms of Service and commission form versions",kind:"Page",go:()=>gotoCms("tos_versions","",null)});
  orders.forEach(o=>out.push({group:"Commissions",title:(o.brief?.name||"Client")+" — "+o.request_id,sub:[o.brief?.type,o.status].filter(Boolean).join(" · "),kind:"Commission",go:()=>gotoOrder(o.request_id)}));
  (cms.works||[]).forEach((w,i)=>out.push({group:"Works",title:w.title||w.work_id,sub:[w.work_id,w.visibility].filter(Boolean).join(" · "),kind:"Work",go:()=>gotoCms("works",w.title||w.work_id,i)}));
@@ -2330,8 +2330,8 @@ function cmdIndex(){
  (cms.services||[]).forEach((r,i)=>out.push({group:"Content",title:r.name||r.service_id,sub:"Service",kind:"Service",go:()=>gotoCms("services",r.name||r.service_id,i)}));
  (Array.isArray(settings.freebies)?settings.freebies:[]).forEach(f=>out.push({group:"Content",title:f.title||"Freebie",sub:"Freebie · "+(f.category||""),kind:"Freebie",go:()=>gotoFreebie(f.title||"")}));
  ((settings.audio_player||{}).tracks||[]).forEach(t=>out.push({group:"Content",title:t.title||"Track",sub:"Old track (legacy list)",kind:"Track",go:()=>gotoAudio(t.title||"")}));
- IDENTITY_TEXT.forEach(([group,fields])=>fields.forEach(([key,label])=>out.push({group:"Site Identity",title:label,sub:group,kind:"Setting",go:()=>gotoIdentity(key)})));
- IDENTITY_IMAGES.forEach(([key,label])=>out.push({group:"Site Identity",title:label,sub:"Image slot",kind:"Setting",go:()=>gotoIdentity(key)}));
+ IDENTITY_TEXT.forEach(([group,fields])=>fields.forEach(([key,label])=>out.push({group:"Website Content",title:label,sub:group,kind:"Setting",go:()=>gotoIdentity(key)})));
+ IDENTITY_IMAGES.forEach(([key,label])=>out.push({group:"Website Content",title:label,sub:"Image slot",kind:"Setting",go:()=>gotoIdentity(key)}));
  return out;
 }
 function renderCmd(){

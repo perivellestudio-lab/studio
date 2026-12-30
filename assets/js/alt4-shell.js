@@ -1490,7 +1490,32 @@
   /* ---------- commission status ---------- */
   /* ---------- site identity (Settings: site_identity) ----------
      Empty field / failed API = static HTML default, untouched.
-     Text via textContent only; images HTTPS only. Hero untouched. */
+     Text via textContent only; images HTTPS only. Hero untouched.
+     Stage 2B2 priority, per field: published Website Content
+     (content_<page>) > legacy site_identity > static HTML.
+     A published null is an explicit reset: it removes the legacy
+     value so the static default shows. An absent field is merely
+     not customized and the legacy value still applies. */
+  function effectiveIdentity(settings) {
+    var merged = {};
+    var legacy = settings && settings.site_identity;
+    if (legacy && typeof legacy === "object") {
+      Object.keys(legacy).forEach(function (k) { merged[k] = legacy[k]; });
+    }
+    if (settings && typeof settings === "object") {
+      Object.keys(settings).forEach(function (key) {
+        if (key.indexOf("content_") !== 0) return;
+        var page = settings[key];
+        if (!page || typeof page !== "object" || Array.isArray(page)) return;
+        Object.keys(page).forEach(function (field) {
+          var v = page[field];
+          if (v === null) delete merged[field]; /* explicit reset */
+          else if (typeof v === "string" && v.trim()) merged[field] = v.trim();
+        });
+      });
+    }
+    return merged;
+  }
   function applyIdentity(idn) {
     if (!idn || typeof idn !== "object") return;
     var text = function (k, max) {
@@ -1576,7 +1601,7 @@
         /* Apply hero status immediately: it must not wait on (or be
            lost to) CMS projection / freebies / audio rendering below. */
         applyStatus(settings.commission_status);
-        applyIdentity(settings.site_identity);
+        applyIdentity(effectiveIdentity(settings));
       }
       if (cmsResponse && cmsResponse.ok && window.perivelleApplyPublicCms) {
         var cmsPayload = await cmsResponse.json().catch(function () { return {}; });
@@ -1605,7 +1630,7 @@
       if (Array.isArray(settings.studio_producers)) {
         window.perivelleProducerData = settings.studio_producers.filter(function (p) { return p && p.active !== false; });
       }
-      applyIdentity(settings.site_identity);
+      applyIdentity(effectiveIdentity(settings));
       applyStatus(settings.commission_status);
       var discordUrl = settings.studio_links && safeHttps(settings.studio_links.discord);
       if (discordUrl) window.DISCORD_URL = discordUrl;
