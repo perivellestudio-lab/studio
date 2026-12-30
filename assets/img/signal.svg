@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 225" fill="none">
+<defs>
+<pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.4" fill="#241038"/></pattern>
+<path id="s" d="M0 -34 Q4 -5 29 0 Q4 5 0 34 Q-4 5 -29 0 Q-4 -5 0 -34"/>
+<pattern id="lines" width="10" height="10" patternTransform="rotate(25)" patternUnits="userSpaceOnUse"><path d="M0 0V10" stroke="#ff91c6" stroke-width="4"/></pattern></defs>
+<path d="M240 0H540V225H120Z" fill="url(#dots)" opacity=".6"/>
+<path fill="url(#lines)" d="M400 0H540V225H290Z"/>
+<g transform="translate(335 118) rotate(-19)"><ellipse rx="145" ry="96" fill="#1b0d2a" stroke="#1b0d2a" stroke-width="9"/>
+<g stroke="#684b82" stroke-width="1.6">
+<ellipse rx='70' ry='46'/>
+<ellipse rx='75' ry='49'/>
+<ellipse rx='80' ry='52'/>
+<ellipse rx='85' ry='56'/>
+<ellipse rx='90' ry='59'/>
+<ellipse rx='95' ry='62'/>
+<ellipse rx='100' ry='66'/>
+<ellipse rx='105' ry='69'/>
+<ellipse rx='110' ry='72'/>
+<ellipse rx='115' ry='75'/>
+<ellipse rx='120' ry='79'/>
+<ellipse rx='125' ry='82'/>
+<ellipse rx='130' ry='85'/>
+<ellipse rx='135' ry='89'/>
+<ellipse rx='140' ry='92'/>
+<ellipse rx='145' ry='95'/>
+</g><path d="M0 0L-140 -25Q-132 -53 -94 -73ZM0 0L140 25Q132 53 94 73Z" fill="#e7b9ff" opacity=".18"/>
+<ellipse rx="60" ry="40" fill="#ff62a8" stroke="#fce8fe" stroke-width="2"/><ellipse rx="10" ry="6" fill="#180d23"/>
+<path d="M-182 13Q-210 75 0 62T185 -11" stroke="#ff60a2" stroke-width="8"/><path d="M-182 8Q-210 70 0 57T185 -16" stroke="white" stroke-width="3"/></g>
+<g fill="#fff4fe" stroke="#251235" stroke-width="3"><use href="#s" transform="translate(188 74)"/><use href="#s" transform="translate(492 139) scale(.8)"/></g><use href="#s" transform="translate(145 108) scale(.52)" fill="#ff61aa"/></svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 640" preserveAspectRatio="none" fill="none">
+<defs><linearGradient id="wave"><stop stop-color="#ff88d6"/><stop offset=".57" stop-color="#d7bcff"/><stop offset="1" stop-color="#ddd0ff" stop-opacity="0"/></linearGradient><path id="spark" d="M0 -23Q2 -3 19 0Q2 3 0 23Q-2 3 -19 0Q-2 -3 0 -23Z"/></defs>
+<path d="M-20 468 C220 545 414 418 840 90" stroke="url(#wave)" stroke-width="1.6" opacity=".32"/>
+<path d="M-20 479 C220 541 414 432 840 105" stroke="url(#wave)" stroke-width="1.6" opacity=".32"/>
+<path d="M-20 490 C220 537 414 446 840 120" stroke="url(#wave)" stroke-width="1.6" opacity=".32"/>
+<path d="M-20 501 C220 533 414 460 840 135" stroke="url(#wave)" stroke-width="1.6" opacity=".32"/>
+<path d="M-20 512 C220 529 414 474 840 150" stroke="url(#wave)" stroke-width="1.6" opacity=".32"/>
+<path d="M-20 523 C220 525 414 488 840 165" stroke="url(#wave)" stroke-width="1.6" opacity=".32"/>
+<path d="M-20 534 C220 521 414 502 840 180" stroke="url(#wave)" stroke-width="1.6" opacity=".32"/>
+<path d="M-20 545 C220 517 414 516 840 195" stroke="url(#wave)" stroke-width="1.6" opacity=".32"/>
+<path d="M-20 556 C220 513 414 530 840 210" stroke="url(#wave)" stroke-width="1.6" opacity=".32"/>
+<path d="M-20 567 C220 509 414 544 840 225" stroke="url(#wave)" stroke-width="1.6" opacity=".32"/>
+<path d="M-20 578 C220 505 414 558 840 240" stroke="url(#wave)" stroke-width="1.6" opacity=".32"/>
+<path d="M-20 589 C220 501 414 572 840 255" stroke="url(#wave)" stroke-width="1.6" opacity=".32"/>
+<path d="M-20 600 C220 497 414 586 840 270" stroke="url(#wave)" stroke-width="1.6" opacity=".32"/>
+<path d="M0 283L470 143L0 219ZM0 298L276 207L0 287ZM46 458L706 289L0 502Z" fill="#421889" opacity=".4"/>
+ <path d="M0 210L382 126L0 196ZM0 519L307 419L0 491Z" fill="#c7a4ff" opacity=".35"/>
+ <use href="#spark" x="120" y="170" fill="#ff87bd"/><use href="#spark" transform="translate(151 153) scale(.45)" fill="white"/><use href="#spark" transform="translate(332 479) scale(.68)" fill="#ffc2eb"/></svg>
