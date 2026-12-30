@@ -1,8 +1,8 @@
 /* Retro Pop V16 public layer: perivelle.css + pressing.css merged, asset paths rebased, demo assets removed. Cascade: alt4.css -> retropop-v16.css */
 /* Perivelle Studio • visual layer for alt4.css. No routing or CMS changes. */
-@font-face{font-family:PVPoster;src:url(../fonts/BebasNeue_400Regular.ttf);font-display:swap}
-@font-face{font-family:PVText;src:url(../fonts/DMSans_400Regular.ttf);font-display:swap}
-@font-face{font-family:PVHeavy;src:url(../fonts/Poppins_700Bold.ttf);font-weight:700;font-display:swap}
+@font-face{font-family:PVPoster;src:url(../fonts/BebasNeue_400Regular.woff2) format("woff2");font-display:swap}
+@font-face{font-family:PVText;src:url(../fonts/DMSans_400Regular.woff2) format("woff2");font-display:swap}
+@font-face{font-family:PVHeavy;src:url(../fonts/Poppins_700Bold.woff2) format("woff2");font-weight:700;font-display:swap}
 html:root[data-theme]{--body:PVText,system-ui,sans-serif;--serif:PVHeavy,system-ui,sans-serif;--vio:#7643de;--pv-purple:#6e3acc;--pv-pink:#ff59a1;--pv-black:#190f28;--pv-edge:#513866;--bg:#150d20;--bg2:#211331;--panel:#29193a;--panel2:#352149;--dim:#d4c5df;--ink:#fff7ff;--line:#503a67;--pink:#ff80b9;--hot:#ec448c;--pv-shadow:#0c0616;--pv-dot:#ddadff0b}
 html:root[data-theme=light]{--bg:#faf5ff;--bg2:#f7ecff;--ink:#211331;--panel:#fff;--panel2:#f2e7ff;--dim:#584965;--line:#dfcde9;--pink:#b81562;--hot:#c81566;--pv-edge:#38214d;--pv-shadow:#e3d3f7;--pv-dot:#4c16820c}
 html body{font-family:var(--body);background-color:var(--bg)}
@@ -76,7 +76,7 @@ html:root[data-theme] body .topbar nav a:is(.on,:hover){color:#ff99c5;background
 html:root[data-theme] body .topbar nav .nav-chip{background:#392048;box-shadow:none}
 
 /* Home poster */
-@font-face{font-family:pen;src:url(../fonts/Caveat_700Bold.ttf)}
+@font-face{font-family:pen;src:url(../fonts/Caveat_700Bold.woff2) format("woff2");font-display:swap}
 #home{margin:0;height:100%;display:grid;grid-template-rows:1fr auto;position:relative;background:radial-gradient(#2c15634a 1px,transparent 1.3px) 0 0/6px 6px,#6e3acc;color:white}
 #poster{position:relative;display:flex;align-items:center;width:88%;margin:auto;height:100%;max-width:1520px;isolation:isolate;--hot:#fe59a1}
 #poster .pinfo{position:relative;z-index:2;width:54%}
@@ -703,7 +703,7 @@ html body #pvWelcomeGate .gate-in{position:relative;margin-top:clamp(72px,15vh,1
 @media(max-width:700px){html body main#main-content:has([data-page=track]:not([hidden])){min-height:calc(100svh + 1px);padding-bottom:calc(76px + env(safe-area-inset-bottom))}}
 
 /* ===== V16 integration amendments (production) ===== */
-@font-face{font-family:PVmono;src:url(../fonts/DMMono_400Regular.ttf);font-display:swap}
+@font-face{font-family:PVmono;src:url(../fonts/DMMono_400Regular.woff2) format("woff2");font-display:swap}
 html:root[data-theme]{--mono:PVmono,ui-monospace,monospace}
 /* mobile mini dock exactly 56px tall at top; hide over menu/form/modal/footer */
 @media(max-width:700px){
