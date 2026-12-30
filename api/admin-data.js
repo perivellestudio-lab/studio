@@ -97,7 +97,7 @@ export default async function handler(req,res) {
         }
 if(body.key==="site_identity"){
           if(!value||typeof value!=="object"||Array.isArray(value))return res.status(400).json({ok:false,message:"Site identity must be an object."});
-          const textLimits={brand_name:40,slogan:60,footer_tagline:140,copyright_name:60,gate_kick:60,gate_sub:200,cta_kicker:40,cta_sub:140,cta_button:30};
+          const textLimits={brand_name:40,slogan:60,footer_tagline:140,hero_tagline:140,copyright_name:60,gate_kick:60,gate_sub:200,cta_kicker:40,cta_sub:140,cta_button:30};
           for(const name of ["selected","services_glance","faq_preview","works","services","studio","commission","track","freebies","faq","license","gate"]){textLimits["heading_"+name]=80;textLimits["heading_"+name+"_em"]=60}
           textLimits.cta_heading=80;textLimits.cta_heading_em=60;
           for(const name of ["services_glance","works","services","studio","commission","track","freebies","faq","license"])textLimits["lede_"+name]=200;
