@@ -76,7 +76,7 @@
     dock.classList.toggle("expanded", open);
     toggle.setAttribute("aria-expanded", String(open));
     toggle.setAttribute("aria-label",
-      open ? "Collapse audio player" : "Expand audio player");
+      open ? window.PVText("player_collapse_aria", "Collapse audio player") : window.PVText("player_expand_aria", "Expand audio player"));
   }
   dock.addEventListener("click", function (e) {
     if (mobile.matches &&

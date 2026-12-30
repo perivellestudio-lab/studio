@@ -85,9 +85,13 @@
     track: "Track-order section heading and description.",
     freebies: "Freebies section heading and description.",
     faq: "FAQ section heading and description.",
-    license: "License section heading and description."
+    license: "License section heading and description.",
+    navigation: "Navbar, mobile menu and contact menu labels.",
+    player: "Audio player labels, empty states and error messages.",
+    system: "Theme tooltip and site-wide system messages.",
+    seo: "Browser title, search description and social share text."
   };
-  var PRIMARY = ["general", "welcome", "home", "studio", "footer"];
+  var PRIMARY = ["general", "welcome", "navigation", "home", "works", "services", "studio", "commission", "track", "freebies", "faq", "license", "footer", "player", "system", "seo"];
 
   function pageLabel(page) {
     if (page.key === "general" && (!page.label || page.label === "General")) {
@@ -1237,11 +1241,13 @@
     results.textContent = "";
     if (!q) { results.hidden = true; return; }
     var hits = [];
+    var tokens = q.split(/\s+/).filter(Boolean);
     orderedPages().forEach(function (page) {
       page.fields.forEach(function (field) {
-        var hay = [pageLabel(page), field.label, field.where, field.hint,
-          field.key.replace(/_/g, " ")].join(" ").toLowerCase();
-        if (hay.indexOf(q) !== -1) hits.push({ page: page, field: field });
+        var hay = [pageLabel(page), field.label, field.where, field.hint, field.group,
+          field.default, field.key.replace(/_/g, " ")].join(" ").toLowerCase();
+        if (tokens.every(function (token) { return hay.indexOf(token) !== -1; }))
+          hits.push({ page: page, field: field });
       });
     });
     results.hidden = false;
@@ -1249,13 +1255,13 @@
       results.appendChild(el("p", "wc-search-empty", "No field matches that search."));
       return;
     }
-    hits.slice(0, 12).forEach(function (hit) {
+    hits.slice(0, 25).forEach(function (hit) {
       var item = btn("wc-search-item");
       item.dataset.wcJump = hit.field.key;
       item.setAttribute("role", "option");
       item.appendChild(el("b", null, hit.field.label || hit.field.key));
       item.appendChild(el("small", null,
-        pageLabel(hit.page) + (hit.field.where ? " · " + hit.field.where : "")));
+        pageLabel(hit.page) + (hit.field.group ? " · " + hit.field.group : "") + (hit.field.where ? " · " + hit.field.where : "")));
       item.addEventListener("click", function () {
         results.hidden = true;
         S.refs.search.value = "";
@@ -1263,9 +1269,9 @@
       });
       results.appendChild(item);
     });
-    if (hits.length > 12) {
+    if (hits.length > 25) {
       results.appendChild(el("p", "wc-search-empty",
-        "Showing 12 of " + hits.length + " matches — keep typing to narrow it down."));
+        "Showing 25 of " + hits.length + " matches — keep typing to narrow it down."));
     }
   }
 
@@ -1393,7 +1399,12 @@
     body.appendChild(hero);
 
     /* Everything else on the page, in order, so edits are visible. */
-    var rest = page.fields.filter(function (f) { return !used[f.key]; });
+    var restAll = page.fields.filter(function (f) { return !used[f.key]; });
+    var rest = restAll.slice().sort(function (a, b) {
+      var ac = (st.values[a.key] || st.resets[a.key]) ? 0 : 1;
+      var bc = (st.values[b.key] || st.resets[b.key]) ? 0 : 1;
+      return ac - bc;
+    });
     if (rest.length) {
       var list = el("div", "wc-pv-rest");
       rest.forEach(function (field) {

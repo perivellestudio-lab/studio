@@ -29,7 +29,7 @@
     const inner = make("div", "producer-profile-inner");
     const close = make("button", "producer-profile-close");
     close.type = "button";
-    close.setAttribute("aria-label", "Close producer profile");
+    close.setAttribute("aria-label", window.PVText ? window.PVText("studio_close_profile_aria", "Close producer profile") : "Close producer profile");
     // SVG, not the "×" glyph: a glyph's ink is never optically centred in
     // its em box, so it always sat off-centre in the circle on some fonts.
     close.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
@@ -79,7 +79,7 @@
     const credits = Array.isArray(data.work_producers) ? data.work_producers : [];
     const categoryName = id => {
       const category = categories.find(item => item.category_id === id);
-      return category ? clean(category.name) : "Selected work";
+      return category ? clean(category.name) : window.PVText("studio_selected_work_default", "Selected work");
     };
     return works.map(work => {
       const matching = credits.filter(credit => credit.work_id === work.work_id && credit.producer_id === producer.id);
@@ -94,7 +94,7 @@
     const producers = Array.isArray(window.perivelleProducerData) ? window.perivelleProducerData : [];
     const producer = producers.find(item => clean(item.id) === clean(producerId)) || (card ? {
       id: producerId,
-      name: clean(card.querySelector(".team-info h3")?.textContent) || "Producer Name",
+      name: clean(card.querySelector(".team-info h3")?.textContent) || window.PVText("studio_profile_name_default", "Producer Name"),
       role: clean(card.querySelector(".team-info .eyebrow")?.textContent) || "Music Producer",
       bio: clean(card.querySelector(".team-bio")?.textContent),
       photo: card.querySelector(".team-avatar img")?.src || "",
@@ -113,7 +113,7 @@
     if (photo) {
       const img = document.createElement("img");
       img.src = photo;
-      img.alt = clean(producer.name) + " portrait";
+      img.alt = window.PVText("studio_profile_portrait_alt", "{name} portrait", { name: clean(producer.name) });
       img.loading = "lazy";
       // A dead photo URL must fall back to the initial tile, never a
       // broken-image icon with clipped alt text.
@@ -123,15 +123,15 @@
 
     const heading = make("div");
     heading.append(
-      make("p", "producer-profile-eyebrow", "PERIVELLE SOUND COLLECTIVE"),
-      Object.assign(make("h2", "producer-profile-name", clean(producer.name) || "Producer Name"), { id: "producerProfileName" }),
-      make("p", "producer-profile-role", clean(producer.role) || "Music Producer · Role placeholder")
+      make("p", "producer-profile-eyebrow", window.PVText("studio_profile_eyebrow", "PERIVELLE SOUND COLLECTIVE")),
+      Object.assign(make("h2", "producer-profile-name", clean(producer.name) || window.PVText("studio_profile_name_default", "Producer Name")), { id: "producerProfileName" }),
+      make("p", "producer-profile-role", clean(producer.role) || window.PVText("studio_profile_role_default", "Music Producer · Role placeholder"))
     );
     header.append(avatar, heading);
     inner.appendChild(header);
 
     inner.appendChild(make("p", "producer-profile-bio", clean(producer.bio) ||
-      "A short introduction about this producer will appear here. Share their sound, creative approach, and the kind of projects they love working on."));
+      window.PVText("studio_profile_bio_placeholder", "A short introduction about this producer will appear here. Share their sound, creative approach, and the kind of projects they love working on.")));
 
     // Only show tags that actually have values; an empty label-only pill
     // looks unfinished, so with no tags the whole row is omitted.
@@ -147,16 +147,16 @@
     const projects = creditedWorks(producer);
     if (projects.length) {
       const section = make("section", "producer-profile-works");
-      section.appendChild(make("h3", "", "Selected works"));
+      section.appendChild(make("h3", "", window.PVText("studio_selected_works_heading", "Selected works")));
       const list = make("div", "producer-profile-work-list");
       projects.forEach(({work,category,role}) => {
         const link = make("a", "producer-profile-work");
         link.href = "#portfolio?creator=" + encodeURIComponent(producer.id);
         link.addEventListener("click", () => { dialog._suppressFocusReturn = true; if (dialog.open) dialog.close(); });
         const copy = make("span");
-        copy.append(make("strong", "", clean(work.title) || "Untitled work"),
+        copy.append(make("strong", "", clean(work.title) || window.PVText("works_untitled", "Untitled work")),
           make("small", "", category + (role ? " · " + role : "")));
-        link.append(copy, make("em", "", "View works ↗"));
+        link.append(copy, make("em", "", window.PVText("studio_view_works_link", "View works ↗")));
         list.appendChild(link);
       });
       section.appendChild(list);
@@ -164,7 +164,7 @@
     }
 
     const actions = make("div", "producer-profile-actions");
-    const worksLink = make("a", "", "Explore portfolio ↗");
+    const worksLink = make("a", "", window.PVText("studio_explore_portfolio_link", "Explore portfolio ↗"));
     worksLink.href = "#portfolio?creator=" + encodeURIComponent(producer.id);
     // Close the profile first, then let the existing SPA/hash navigation run normally.
     worksLink.addEventListener("click", () => { dialog._suppressFocusReturn = true; if (dialog.open) dialog.close(); });

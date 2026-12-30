@@ -170,15 +170,15 @@
 
   function servicePriceLabel(service, packages) {
     const legacyLabel = cleanString(service.legacy_price_label);
-    if (legacyLabel) return "STARTING AT · " + legacyLabel;
+    if (legacyLabel) return window.PVText("services_starting_at", "STARTING AT ·") + " " + legacyLabel;
 
     if (service.starting_price != null) {
       const amount = formatAmount(service.starting_price, service.currency || "USD");
-      if (service.pricing_model === "fixed") return "FIXED PRICE · " + amount;
-      return "STARTING AT · " + amount;
+      if (service.pricing_model === "fixed") return window.PVText("services_fixed_price", "FIXED PRICE ·") + " " + amount;
+      return window.PVText("services_starting_at", "STARTING AT ·") + " " + amount;
     }
-    if (service.pricing_model === "packages" && packages.length) return "PACKAGES AVAILABLE";
-    return "CONTACT FOR A QUOTE";
+    if (service.pricing_model === "packages" && packages.length) return window.PVText("services_packages_available", "PACKAGES AVAILABLE");
+    return window.PVText("services_contact_quote", "CONTACT FOR A QUOTE");
   }
 
   function itemLabel(value) {
@@ -202,10 +202,10 @@
       const top = document.createElement("div");
       top.className = "cms-service-option-top";
       const name = document.createElement("strong");
-      name.textContent = cleanString(row.name || "Option");
+      name.textContent = cleanString(row.name) || window.PVText("services_option_default", "Option");
       const price = document.createElement("span");
       price.textContent = row.price_amount == null
-        ? "Contact for a quote"
+        ? window.PVText("services_contact_quote_sentence", "Contact for a quote")
         : formatAmount(row.price_amount, row.currency || "USD");
       top.append(name, price);
       item.appendChild(top);
@@ -217,9 +217,9 @@
       }
 
       const meta = [];
-      if (row.estimated_delivery_days != null) meta.push(row.estimated_delivery_days + " day delivery");
-      if (row.included_revisions != null) meta.push(row.included_revisions + " revisions");
-      if (row.additional_delivery_days != null) meta.push("+" + row.additional_delivery_days + " delivery days");
+      if (row.estimated_delivery_days != null) meta.push(window.PVText("services_option_delivery", "{days} day delivery", { days: row.estimated_delivery_days }));
+      if (row.included_revisions != null) meta.push(window.PVText("services_option_revisions", "{count} revisions", { count: row.included_revisions }));
+      if (row.additional_delivery_days != null) meta.push(window.PVText("services_option_extra_days", "+{days} delivery days", { days: row.additional_delivery_days }));
       if (meta.length) {
         const note = document.createElement("small");
         note.textContent = meta.join(" · ");
@@ -251,11 +251,11 @@
     const art = document.createElement("div");
     art.className = "service-art service-art-bgm";
     art.setAttribute("role", "img");
-    art.setAttribute("aria-label", cleanString(service.name) + " service artwork");
+    art.setAttribute("aria-label", window.PVText("services_artwork_aria", "{title} service artwork", { title: cleanString(service.name) }));
 
     const eyebrow = document.createElement("p");
     eyebrow.className = "eyebrow";
-    eyebrow.textContent = "PERIVELLE SERVICE";
+    eyebrow.textContent = window.PVText ? window.PVText("services_dialog_eyebrow", "PERIVELLE SERVICE") : "PERIVELLE SERVICE";
 
     const title = document.createElement("h3");
     const description = document.createElement("p");
@@ -275,6 +275,9 @@
     // Let the modal scroll natively: Lenis must not hijack wheel events here.
     serviceDialog.setAttribute("data-lenis-prevent", "");
     serviceDialog.innerHTML = '<div class="cms-service-dialog-inner"><button class="cms-service-dialog-close" type="button" aria-label="Close service details"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><div class="cms-service-dialog-art"></div><div class="cms-service-dialog-content"><p class="eyebrow cms-service-dialog-eyebrow">PERIVELLE SERVICE</p><h2 id="cmsServiceDialogTitle"></h2><p class="cms-service-dialog-description"></p><p class="cms-service-dialog-price"></p><div class="cms-service-dialog-options"></div><a class="cms-service-dialog-cta" href="#custom">Start a commission <span aria-hidden="true">↗</span></a></div></div>';
+    serviceDialog.querySelector(".cms-service-dialog-close").setAttribute("aria-label", window.PVText("services_dialog_close_aria", "Close service details"));
+    serviceDialog.querySelector(".cms-service-dialog-eyebrow").textContent = window.PVText("services_dialog_eyebrow", "PERIVELLE SERVICE");
+    serviceDialog.querySelector(".cms-service-dialog-cta").firstChild.textContent = window.PVText("services_dialog_cta", "Start a commission") + " ";
     document.body.appendChild(serviceDialog);
     serviceDialog.querySelector(".cms-service-dialog-close").addEventListener("click", () => serviceDialog.close());
     serviceDialog.addEventListener("click", event => { if (event.target === serviceDialog) serviceDialog.close(); });
@@ -284,13 +287,13 @@
 
   function createServiceMetaSection(service) {
     const items = [];
-    if (service.estimated_delivery_days != null) items.push(["Estimated delivery", service.estimated_delivery_days + " days"]);
-    if (service.included_revisions != null) items.push(["Included revisions", service.included_revisions]);
+    if (service.estimated_delivery_days != null) items.push([window.PVText("services_estimated_delivery", "Estimated delivery"), window.PVText("services_days_value", "{days} days", { days: service.estimated_delivery_days })]);
+    if (service.included_revisions != null) items.push([window.PVText("services_included_revisions", "Included revisions"), service.included_revisions]);
     if (!items.length) return null;
     const section = document.createElement("section");
     section.className = "cms-service-options cms-service-meta-section";
     const heading = document.createElement("h4");
-    heading.textContent = "At a glance";
+    heading.textContent = window.PVText("services_at_a_glance", "At a glance");
     const list = document.createElement("div");
     list.className = "cms-service-meta-list";
     items.forEach(([label, value]) => {
@@ -329,7 +332,7 @@
     const section = document.createElement("section");
     section.className = "cms-service-options cms-service-terms-section";
     const heading = document.createElement("h4");
-    heading.textContent = "Service terms";
+    heading.textContent = window.PVText("services_terms_heading", "Service terms");
     const body = document.createElement("p");
     body.textContent = text;
     section.append(heading, body);
@@ -342,7 +345,7 @@
     const section = document.createElement("section");
     section.className = "cms-service-options cms-service-faq-section";
     const heading = document.createElement("h4");
-    heading.textContent = "Frequently asked questions";
+    heading.textContent = window.PVText("services_faq_heading", "Frequently asked questions");
     section.appendChild(heading);
     rows.forEach(item => {
       const entry = document.createElement("article");
@@ -358,31 +361,31 @@
 
   function showServiceDetails(service, packages, addons, card) {
     const dialog = ensureServiceDialog();
-    const title = cleanString(service.name) || "Audio service";
+    const title = cleanString(service.name) || window.PVText("services_dialog_title_default", "Audio service");
     dialog.querySelector("#cmsServiceDialogTitle").textContent = title;
-    dialog.querySelector(".cms-service-dialog-description").textContent = cleanString(service.description) || cleanString(service.short_description) || "Get in touch with our team to discuss this service.";
+    dialog.querySelector(".cms-service-dialog-description").textContent = cleanString(service.description) || cleanString(service.short_description) || window.PVText("services_dialog_fallback_description", "Get in touch with our team to discuss this service.");
     dialog.querySelector(".cms-service-dialog-price").textContent = servicePriceLabel(service, packages);
     const art = dialog.querySelector(".cms-service-dialog-art");
     art.replaceChildren();
     const sourceArt = card && card.querySelector(".service-art");
     if (sourceArt) {
       const image = sourceArt.querySelector("img");
-      if (image && safeHttps(image.src)) { const clone = document.createElement("img"); clone.src = safeHttps(image.src); clone.alt = title + " artwork"; art.appendChild(clone); }
+      if (image && safeHttps(image.src)) { const clone = document.createElement("img"); clone.src = safeHttps(image.src); clone.alt = window.PVText("services_dialog_artwork_alt", "{title} artwork", { title: title }); art.appendChild(clone); }
       else art.className = "cms-service-dialog-art " + Array.from(sourceArt.classList).filter(name => name.startsWith("service-art-")).join(" ");
     }
     const options = dialog.querySelector(".cms-service-dialog-options");
     options.replaceChildren();
-    const packageSection = createOptionRows("Packages", packages, "packages");
-    const addonSection = createOptionRows("Add-ons", addons, "addons");
+    const packageSection = createOptionRows(window.PVText("services_packages_heading", "Packages"), packages, "packages");
+    const addonSection = createOptionRows(window.PVText("services_addons_heading", "Add-ons"), addons, "addons");
     if (packageSection) options.appendChild(packageSection);
     if (addonSection) options.appendChild(addonSection);
     const meta = createServiceMetaSection(service);
-    const deliverables = createServiceTextSection("Deliverables", service.deliverables);
-    const requirements = createServiceTextSection("What we need from you", service.client_requirements);
+    const deliverables = createServiceTextSection(window.PVText("services_deliverables_heading", "Deliverables"), service.deliverables);
+    const requirements = createServiceTextSection(window.PVText("services_what_we_need", "What we need from you"), service.client_requirements);
     const terms = createServiceTermsSection(service.terms_markdown);
     const faq = createServiceFaqSection(service.faq);
     [meta, deliverables, requirements, terms, faq].forEach(section => { if (section) options.appendChild(section); });
-    if (!options.childElementCount) { const note = document.createElement("p"); note.className = "cms-service-dialog-note"; note.textContent = "Package details and optional add-ons can be discussed with our team when you request a quote."; options.appendChild(note); }
+    if (!options.childElementCount) { const note = document.createElement("p"); note.className = "cms-service-dialog-note"; note.textContent = window.PVText("services_package_note", "Package details and optional add-ons can be discussed with our team when you request a quote."); options.appendChild(note); }
     dialog.showModal();
     // The dialog is reused: always open it scrolled to the top.
     dialog.scrollTop = 0;
@@ -424,7 +427,7 @@
             art.appendChild(image);
           }
           image.src = imageUrl;
-          image.alt = cleanString(service.name) + " service artwork";
+          image.alt = window.PVText("services_artwork_aria", "{title} service artwork", { title: cleanString(service.name) });
           art.classList.add("has-cms-art");
         } else if (image) {
           image.remove();
@@ -474,7 +477,7 @@
         detailsButton = document.createElement("button");
         detailsButton.type = "button";
         detailsButton.className = "cms-service-details-button";
-        detailsButton.textContent = "Explore service";
+        detailsButton.textContent = window.PVText("services_explore_button", "Explore service");
         detailsButton.setAttribute("aria-haspopup", "dialog");
         card.appendChild(detailsButton);
       }
@@ -491,7 +494,7 @@
       if (!empty) {
         empty = document.createElement("p");
         empty.className = "cms-services-empty";
-        empty.textContent = "Our service catalogue is being updated.";
+        empty.textContent = window.PVText("services_catalogue_updating", "Our service catalogue is being updated.");
         grid.appendChild(empty);
       }
     } else {

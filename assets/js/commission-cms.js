@@ -38,7 +38,7 @@
       control = document.createElement("select");
       const placeholder = document.createElement("option");
       placeholder.value = "";
-      placeholder.textContent = clean(field.placeholder) || "Choose an option";
+      placeholder.textContent = clean(field.placeholder) || window.PVText("commission_choose_option", "Choose an option");
       control.appendChild(placeholder);
       (Array.isArray(field.options) ? field.options : []).forEach(option => {
         const item = document.createElement("option");
@@ -247,6 +247,12 @@
       dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
       $("#cmsReadTerms").addEventListener("click", () => dialog.showModal());
     }
+    const readBtn = $("#cmsReadTerms"); if (readBtn) readBtn.textContent = window.PVText("commission_terms_read_button", "Read Terms of Service");
+    const termsDialog = $("#cmsTermsDialog");
+    if (termsDialog) {
+      termsDialog.querySelector(".cms-terms-close").setAttribute("aria-label", window.PVText("commission_terms_close_aria", "Close Terms"));
+      termsDialog.querySelector(".eyebrow").textContent = window.PVText("commission_terms_eyebrow", "PERIVELLE · TERMS OF SERVICE");
+    }
     hiddenInput("tos_version_id", "cmsTosVersionId");
   }
 
@@ -274,10 +280,10 @@
     checkbox.required = true;
     checkbox.checked = false;
     $("#cmsTosVersionId").value = terms.tos_version_id;
-    $("#cmsTermsAgreementText").textContent = clean(terms.agreement_text) || "I have read and agree to the Terms of Service.";
+    $("#cmsTermsAgreementText").textContent = clean(terms.agreement_text) || window.PVText("commission_terms_agreement", "I have read and agree to the Terms of Service.");
     const dialog = $("#cmsTermsDialog");
-    $("#cmsTermsDialogTitle").textContent = terms.title || "Terms of Service";
-    dialog.querySelector(".cms-terms-version").textContent = "Version " + terms.version_number + (terms.effective_at ? " · Effective " + new Date(terms.effective_at).toLocaleDateString() : "");
+    $("#cmsTermsDialogTitle").textContent = terms.title || window.PVText("license_terms_of_service", "Terms of Service");
+    dialog.querySelector(".cms-terms-version").textContent = window.PVText("license_version_prefix", "Version") + " " + terms.version_number + (terms.effective_at ? " · " + window.PVText("license_effective_prefix", "Effective") + " " + new Date(terms.effective_at).toLocaleDateString() : "");
     const content = dialog.querySelector(".cms-terms-content");
     content.replaceChildren();
     const sections = (cms?.tos_sections || [])
@@ -303,7 +309,7 @@
     select.replaceChildren();
     const placeholder = document.createElement("option");
     placeholder.value = "";
-    placeholder.textContent = "Choose a service";
+    placeholder.textContent = window.PVText("commission_choose_a_service", "Choose a service");
     select.appendChild(placeholder);
     services.forEach(service => {
       const option = document.createElement("option");
@@ -313,7 +319,7 @@
     });
     const other = document.createElement("option");
     other.value = "Other custom audio";
-    other.textContent = "Other custom audio";
+    other.textContent = window.PVText("commission_other_custom_audio", "Other custom audio");
     select.appendChild(other);
     if (services.some(service => service.service_id === current) || current === "Other custom audio") select.value = current;
     else select.value = "";

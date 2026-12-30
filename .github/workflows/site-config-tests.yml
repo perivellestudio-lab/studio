@@ -1,9 +1,9 @@
 name: Site config tests
 on:
   pull_request:
-    paths: ["api/site-config.js", "tests/site-config.test.mjs", ".github/workflows/site-config-tests.yml"]
+    paths: ["api/site-config.js", "api/admin-data.js", "assets/js/content-registry.js", "assets/js/admin/admin-website-content.js", "assets/js/alt4-shell.js", "assets/js/alt4-sections.js", "assets/js/public-cms.js", "assets/js/commission-cms.js", "assets/js/producer-profile.js", "assets/js/retropop-v16.js", "index.html", "site-enhancements.js", "tests/**", ".github/workflows/site-config-tests.yml"]
   push:
-    paths: ["api/site-config.js", "tests/site-config.test.mjs", ".github/workflows/site-config-tests.yml"]
+    paths: ["api/site-config.js", "api/admin-data.js", "assets/js/content-registry.js", "assets/js/admin/admin-website-content.js", "assets/js/alt4-shell.js", "assets/js/alt4-sections.js", "assets/js/public-cms.js", "assets/js/commission-cms.js", "assets/js/producer-profile.js", "assets/js/retropop-v16.js", "index.html", "site-enhancements.js", "tests/**", ".github/workflows/site-config-tests.yml"]
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -11,4 +11,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - run: node --test tests/site-config.test.mjs
+      - run: node --test tests/content-registry.test.mjs tests/admin-data.test.mjs tests/site-config.test.mjs

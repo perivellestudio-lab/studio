@@ -59,7 +59,7 @@
 
   /* 4. Skip link (tanpa hash, agar router tidak pindah ke Home). */
   var skip=document.createElement("a");
-  skip.className="skip-link";skip.href="#main-content";skip.textContent="Skip to content";
+  skip.className="skip-link";skip.href="#main-content";skip.textContent=window.PVText?window.PVText("system_skip_to_content","Skip to content"):"Skip to content";
   skip.addEventListener("click",function(e){
     e.preventDefault();
     var main=document.getElementById("main-content");

@@ -80,20 +80,21 @@ test("published content_<page> sanitized via registry, drafts/unknown never", as
       cta_mascot_url: "http://example.com/m.png", cta_kicker: "x".repeat(41) }),
     row("content_general", { brand_name: "P", brand_icon_url: "https://example.com/i.png" }),
     row("content_studio", { lede_studio: "Studio lede." }),
-    row("content_navigation", { anything: "future page, not in registry" }),
+    row("content_navigation", { navigation_home: "Start", anything: "unknown field" }),
     row("content_drafts", { home: { hero_tagline: "draft secret" } }),
     row("content_versions", [{ page_key: "home" }]),
     row("content_works", "malformed")]);
   assert.deepEqual(s.content_home, { hero_tagline: "Hi" });
   assert.deepEqual(s.content_general, { brand_name: "P", brand_icon_url: "https://example.com/i.png" });
   assert.deepEqual(s.content_studio, { lede_studio: "Studio lede." });
-  assert.equal(s.content_navigation, undefined);
+  assert.deepEqual(s.content_navigation, { navigation_home: "Start" });
   assert.equal(s.content_drafts, undefined);
   assert.equal(s.content_versions, undefined);
   assert.equal(s.content_works, undefined);
   assert.match(globalThis.__lastUrl, /content_home/);
   assert.match(globalThis.__lastUrl, /content_license/);
-  assert.doesNotMatch(globalThis.__lastUrl, /content_drafts|content_navigation/);
+  assert.match(globalThis.__lastUrl, /content_navigation/);
+  assert.doesNotMatch(globalThis.__lastUrl, /content_drafts/);
 });
 
 test("published explicit reset (null) reaches the public renderer", async () => {
