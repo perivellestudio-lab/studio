@@ -60,3 +60,16 @@ test("malformed rows safe", async () => {
   assert.deepEqual(s.featured_portfolio, undefined);
   assert.equal(s.portfolio_videos.length, 1);
 });
+
+test("conflicting visibility/status flags: either blocked state wins", async () => {
+  const s = await run([row("featured_portfolio", [
+    { id: "keep-legacy", title: "No flags" },
+    { id: "keep-public", title: "Public", visibility: " Public ", status: " Published " },
+    { id: "drop-a", title: "A", visibility: "public", status: "draft" },
+    { id: "drop-b", title: "B", visibility: " PRIVATE ", status: "published" },
+    { id: "drop-c", title: "C", visibility: "public", status: " Archived " },
+    { id: "drop-d", title: "D", visibility: "Hidden", status: "live" },
+    { id: "drop-e", title: "E", status: "UnPublished" }
+  ])]);
+  assert.deepEqual(s.featured_portfolio.map(w => w.id), ["keep-legacy", "keep-public"]);
+});
