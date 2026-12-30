@@ -268,13 +268,12 @@ body main #commission .com-cta{background:var(--dots),#6125b6;--ink:white;--dim:
 body main #license .lic2 .panel:nth-child(even){background:var(--soft)}
 body main #license .sub-h{font-size:46px}
 html body .drawer{background:var(--paper);border-left:3px solid #7c48ca}
-html body .drawer header,html body .producer-profile-header{background:var(--dots),#502497;color:white;--ink:white;--dim:#f2deff;--pink:#ffa4dc}
+html body .drawer header{background:var(--dots),#502497;color:white;--ink:white;--dim:#f2deff;--pink:#ffa4dc}
 body .drawer header h2,body .producer-profile-name,body .cms-service-dialog-content h2{font:43px/1 PVPoster;letter-spacing:0}
 body .drawer .d-close{color:white;border-color:#ffc3ec}
 body #customForm :is(input,textarea,select){border:1px solid var(--cut);background:var(--bg);font:16px PVText;border-radius:6px}
 body :is(.producer-profile-dialog,.cms-service-dialog,.success-dialog),html body #pvWelcomeGate .gate-in{border:2px solid var(--cut);background-color:var(--paper);box-shadow:7px 8px 0 #ff64a6;border-radius:14px}
 html body #pvWelcomeGate{background:var(--dots),var(--print),#6832bf}
-body .producer-profile-avatar{border-radius:50%;border:3px solid white}
 body .cms-service-dialog-price{color:var(--punch);font-family:var(--heavy)}
 #freebies .freebies-head{background:var(--soft);padding:clamp(16px,3vw,36px);border:2px solid var(--cut);box-shadow:var(--stamp);border-radius:12px}
 #freebies .freebie-track{background:var(--paper);border:1px solid var(--cut);border-radius:8px;margin-bottom:10px;box-shadow:2px 3px var(--shade)}
@@ -415,34 +414,6 @@ html body #services-glance .glance-spine{border:2px solid var(--cut);border-top:
 }
 main#main-content:has([data-page=home]:not([hidden])){padding-bottom:0}
 html body main #faq-preview{padding-bottom:38px}
-/* Compact shared footer */
-html:root[data-theme] body #studioFooter{padding:23px 4vw 99px;text-align:left;border-top-width:3px}
-#studioFooter .word{font-size:34px;margin:0}
-#studioFooter .foot-logo{height:30px;width:auto}
-#studioFooter .fine{font:12px/1.4 PVText;margin:6px 0 0}
-#studioFooter #footLinks{border:0;margin:0;padding:0;max-width:none}
-#studioFooter #footLinks h3{font:18px/1.15 PVPoster;margin:0 0 5px;letter-spacing:.06em}
-#studioFooter #footLinks a{font:13px/1.45 PVText;padding:2px 0}
-#studioFooter .to-top{bottom:94px;right:1.2vw;width:35px;height:35px}
-#studioFooter .foot-sig{width:72px}
-@media(min-width:981px){
- html body #studioFooter{display:grid;grid-template-columns:21% minmax(0,1fr);column-gap:3%;grid-template-rows:auto auto 1fr}
- #studioFooter #footLinks{display:grid;grid-area:1/2/4/3;grid-template-columns:1.1fr .52fr 2.1fr .94fr;gap:2%;align-items:start}
- #studioFooter #footLinks>div:is(:first-child,:nth-child(3)){display:grid;grid-template-columns:auto auto;grid-template-rows:auto repeat(3,auto);grid-auto-flow:column;column-gap:10px}
- #studioFooter #footLinks>div h3{grid-column:1/-1}
- #studioFooter .fine:last-of-type{align-self:end;font-size:11px}
-}
-@media(max-width:980px){
- #studioFooter #footLinks{display:grid;grid-template-columns:1fr .7fr 1.6fr 1fr;gap:12px;margin:16px 0;grid-template-areas:none}
- #studioFooter #footLinks>div{grid-area:auto}
- #studioFooter .fine:last-of-type{display:block;text-align:left;padding:0 36px 0 0}
-}
-@media(max-width:640px){
- html:root[data-theme] body #studioFooter{padding:18px 5% 118px}
- #studioFooter #footLinks{grid-template-columns:1fr 1.4fr;gap:14px 12px;grid-template-areas:"nav service" "more company"}
- #studioFooter #footLinks>div:nth-child(3){grid-area:service}
- #studioFooter .to-top{bottom:122px;right:12px}
-}
 @media(min-width:1200px){
  #services-glance .glance-spines[data-count="6"]{height:460px}
  #services-glance .glance-wave{top:242px}
@@ -464,17 +435,6 @@ html[data-theme=light] #worksRows tr:nth-child(even):not(:hover){background:#ead
 html[data-theme=light] #worksRows tr:hover{background:#d9bff7}
 html[data-theme=light] #works .wlib-table th{background:#d9c2f7}
 html[data-theme=light] #worksCats .wlib-cat:not([aria-pressed=true]){background:#dfcdf6}
-html:root[data-theme] body #studioFooter{padding-block:15px 14px}
-#studioFooter .to-top{bottom:12px}
-#studioFooter .fine{margin-top:3px}
-#studioFooter .foot-sig{display:inline-block;vertical-align:middle}
-@media(min-width:981px){
- #studioFooter #footLinks>div:is(:first-child,:nth-child(3)){text-align:center;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:6px}
- #studioFooter #footLinks>div:is(:first-child,:nth-child(3)) h3{width:100%;text-align:center}
- #studioFooter #footLinks>div:nth-child(2),#studioFooter #footLinks>div:nth-child(4){text-align:center}
- #studioFooter #footLinks{gap:1.5%;grid-template-columns:1fr .5fr 2.2fr 1fr}
-}
-@media(max-width:640px){#studioFooter .to-top{bottom:9px}}
 html.footer-visible #pvAudioDock.player:not(.is-hidden){bottom:calc(var(--credits-height,150px) + 8px)}
 html.footer-visible #pvAudioDock.player.is-hidden{visibility:hidden}
 #trackMessage:empty{min-height:0;margin:0;padding:0}
@@ -750,3 +710,95 @@ html[data-theme="light"] .faq-group-no .pv-star{color:#3b145e}
 .steps .pv-star{width:15px;height:15px;margin-right:5px}
 .wlib-num-base .pv-star,.freebie-num .pv-star{width:15px;height:15px}
 .eyebrow .pv-star{width:12px;height:12px}
+
+/* Compact credits. The dock already measures the shared footer. */
+html:root[data-theme] body #studioFooter{
+  background:#21112f;color:#f7edff;border-top:3px solid #ff62a8;
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;
+  padding:20px max(5vw,(100vw - 1856px)/2);gap:6px 20px;font:14px/1.35 PVText,sans-serif
+}
+#studioFooter>div{display:flex;align-items:center;justify-content:center;gap:clamp(14px,1.7vw,32px);flex-wrap:wrap}
+#studioFooter .foot-brand{gap:10px;font-family:var(--heavy);font-size:13px}
+#studioFooter .foot-logo{height:32px;width:auto;margin:0}
+#studioFooter a:not([hidden]){display:inline-flex;align-items:center;min-height:44px;color:inherit}
+#studioFooter a:hover,#studioFooter a:focus-visible{color:#ff89c3;text-decoration:underline;text-underline-offset:4px}
+#studioFooter .foot-social{color:#ff93c5}
+#studioFooter .to-top{position:static;width:44px;height:44px;font-size:20px;border-radius:12px;border:0}
+@media(max-width:900px){
+  html:root[data-theme] body #studioFooter{justify-content:center;gap:2px 16px;padding:14px 12px calc(12px + env(safe-area-inset-bottom));font-size:13px}
+  #studioFooter .foot-legal{order:3;width:100%;gap:0 13px}
+  #studioFooter .foot-brand{font-size:12px}
+}
+#cmsTos{scroll-margin-top:78px}
+#pvNavMenu{max-height:calc(100dvh - 62px);overflow-y:auto}
+#pvNavMenu summary{cursor:pointer;font:700 15px/20px var(--heavy);padding:12px 6px;color:var(--punch)}
+#pvNavMenu .nav-more a{padding-left:22px;background:var(--soft);overflow-wrap:anywhere}
+#pvNavMenu a{min-height:44px}
+@media(max-width:700px){
+  #pvNavMenu.open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+  #pvNavMenu .nav-more{grid-column:1/-1}
+  #pvNavMenu .m-btn{padding:12px 4px;font-size:12px;overflow-wrap:anywhere}
+}
+html[data-theme=dark] #customForm input[type=date]{color-scheme:dark}
+html[data-theme=light] #customForm input[type=date]{color-scheme:light}
+#customForm input[type=date]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:1;padding:5px}
+
+/* Extra paint area for the italic terminal, including wrapped titles. */
+#services .service-card h3 .scard-name-accent{
+  padding:.06em .24em .12em .06em;margin-inline:-.06em -.24em;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone
+}
+html body #services .service-card h3{overflow-wrap:anywhere;line-height:1.25}
+@media(min-width:1441px){
+  html body main .sec:not(#track){max-width:clamp(1390px,calc(52vw + 642px),2000px)}
+  html body #poster{max-width:1900px}
+}
+
+/* Producer sleeve */
+html body #producerProfileDialog{
+  width:min(732px,calc(100% - 32px));padding:0;overflow:hidden;
+  color:var(--ink);background:var(--paper);max-height:88dvh
+}
+#producerProfileDialog .producer-profile-inner{
+  max-height:calc(88dvh - 6px);overflow:auto;overscroll-behavior:contain;
+  display:grid;grid-template-columns:168px minmax(0,1fr);column-gap:26px;
+  padding:28px;overflow-wrap:anywhere;isolation:isolate;position:relative
+}
+@media(min-width:601px){
+  #producerProfileDialog .producer-profile-header>div:last-child{position:relative}
+  #producerProfileDialog .producer-profile-header>div:last-child::before{
+    content:"";position:absolute;inset:-28px -28px 0 -222px;z-index:-1;background:var(--dots),#5424a2
+  }
+}
+@media(max-width:600px){
+#producerProfileDialog .producer-profile-inner::before{
+  content:"";position:absolute;inset:0 0 auto;height:135px;background:var(--dots),#5424a2;z-index:-1
+}
+}
+#producerProfileDialog .producer-profile-header{display:contents}
+#producerProfileDialog .producer-profile-avatar{
+  grid-area:1/1/4/2;width:168px;height:168px;border-radius:12px;
+  background:#f6ddff;color:#482178;border:3px solid #20112b;box-shadow:5px 5px #ff63a8;
+  font:76px/1 PVPoster
+}
+#producerProfileDialog .producer-profile-header>div:last-child{
+  grid-column:2;min-height:107px;padding:0 28px 16px 0;color:white
+}
+#producerProfileDialog .producer-profile-name{font:clamp(38px,5vw,52px)/1 PVPoster;margin:4px 0;color:white}
+#producerProfileDialog .producer-profile-role,#producerProfileDialog .producer-profile-eyebrow{color:#ffe0f6}
+#producerProfileDialog .producer-profile-inner>:not(.producer-profile-header){grid-column:2}
+#producerProfileDialog .producer-profile-close{
+  position:absolute;right:9px;top:9px;display:grid;place-items:center;margin:0;
+  background:#ff93c5;color:#21112f;border:2px solid #21112f;border-radius:12px
+}
+#producerProfileDialog .producer-profile-actions{margin-top:14px}
+#producerProfileDialog .producer-profile-actions a{padding:0 15px;border:2px solid #20112b;border-radius:9px;background:#ff86bb;color:#21112f;box-shadow:3px 3px #20112b}
+@media(max-width:600px){
+  #producerProfileDialog .producer-profile-inner{display:block;text-align:center;padding:22px 18px}
+  #producerProfileDialog .producer-profile-avatar{width:126px;height:126px;margin:0 auto 18px}
+  #producerProfileDialog .producer-profile-header>div:last-child{min-height:0;padding:0}
+  #producerProfileDialog .producer-profile-name,#producerProfileDialog .producer-profile-role{color:var(--ink)}
+  #producerProfileDialog .producer-profile-eyebrow{color:var(--punch)}
+  #producerProfileDialog .producer-profile-tags{justify-content:center}
+  #producerProfileDialog .producer-profile-bio{margin-top:10px}
+}

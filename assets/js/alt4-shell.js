@@ -185,8 +185,14 @@
     var s = scrollY > 2;
     if (s !== topbarScrolled) { topbarScrolled = s; topbar.classList.toggle("scrolled", s); }
   }, { passive: true });
-  function closeMenu() { mmenu.classList.remove("open"); burger.setAttribute("aria-expanded", "false"); }
+  function closeMenu() {
+    mmenu.classList.remove("open");
+    burger.setAttribute("aria-expanded", "false");
+    var more = mmenu.querySelector("details");
+    if (more) more.open = false;
+  }
   burger.addEventListener("click", function () {
+    if (mmenu.classList.contains("open")) { closeMenu(); return; }
     var open = mmenu.classList.toggle("open");
     burger.setAttribute("aria-expanded", String(open));
   });
@@ -224,6 +230,8 @@
     links = links || {};
     setContactLink("contactDiscord", links.discord);
     setContactLink("contactTwitter", links.twitter);
+    setContactLink("footDiscord", links.discord);
+    setContactLink("footTwitter", links.twitter);
     setContactLink("contactVgen", links.vgen);
     setContactLink("contactEmail", links.email, "email");
     var pop = document.getElementById("contactMenu");
@@ -310,7 +318,7 @@
     studio: ["studio", "studio"], team: ["studio", "team"],
     commission: ["commission", "commission"], custom: ["commission", "commission"],
     track: ["track", "track"], freebies: ["freebies", "freebies"],
-    faq: ["faq", "faq"], license: ["license", "license"]
+    faq: ["faq", "faq"], license: ["license", "license"], tos: ["license", "cmsTos"]
   };
   var TITLES = {
     home: "Perivelle Studio: Sound that brings your world to life",

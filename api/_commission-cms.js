@@ -45,7 +45,7 @@ function validateFieldValue(field, raw) {
   if (rawText.length > maxLength) fail(field.label + " is too long.");
   const value = cleanAnswer(rawText, maxLength);
   if (field.required && !value) fail("Please complete: " + field.label + ".");
-  if (value.length < (Number(field.minLength) || 0)) fail(field.label + " is too short.");
+  if (field.system !== "character" && value.length < (Number(field.minLength) || 0)) fail(field.label + " is too short.");
   if (!value) return "";
   if (type === "select" && (!Array.isArray(field.options) || !field.options.includes(value))) {
     fail("Choose a valid option for " + field.label + ".");
