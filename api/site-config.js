@@ -37,8 +37,8 @@ function isPublicLegacy(item) {
   if (!isObject(item)) return false;
   if (item.published === false || item.visible === false || item.is_visible === false ||
       item.active === false || item.draft === true || item.hidden === true) return false;
-  const state = String(item.visibility || item.status || "").toLowerCase();
-  return !["draft", "hidden", "unpublished", "private", "archived"].includes(state);
+  const blocked = ["draft", "hidden", "unpublished", "private", "archived"];
+  return ![item.visibility, item.status].some(v => blocked.includes(String(v ?? "").trim().toLowerCase()));
 }
 function legacyWork(w, fields) {
   const out = pick(w, fields);
