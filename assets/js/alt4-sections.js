@@ -14,9 +14,9 @@
   var safeHttps = function (v) { try { var u = new URL(String(v || "")); return u.protocol === "https:" ? u.href : ""; } catch (e) { return ""; } };
   var arr = function (v) { return Array.isArray(v) ? v : []; };
   var formatDate = function (value) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ""))) return "Release date to be announced";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ""))) return window.PVText("freebies_release_tba", "Release date to be announced");
     var d = new Date(value + "T00:00:00");
-    return isNaN(d.getTime()) ? "Release date to be announced"
+    return isNaN(d.getTime()) ? window.PVText("freebies_release_tba", "Release date to be announced")
       : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   };
 
@@ -42,14 +42,14 @@
         .sort(function (a, b) { return Number(a.display_order || 0) - Number(b.display_order || 0); })
         .forEach(function (cr) {
           (credits[cr.work_id] = credits[cr.work_id] || []).push({
-            id: cr.producer_id, name: names[cr.producer_id] || "", role: clean(cr.credit_role) || "Producer"
+            id: cr.producer_id, name: names[cr.producer_id] || "", role: clean(cr.credit_role) || window.PVText("works_producer_role_default", "Producer")
           });
         });
       return arr(cms.works).slice()
         .sort(function (a, b) { return Number(a.display_order || 0) - Number(b.display_order || 0); })
         .map(function (w) {
           return {
-            id: w.work_id, title: clean(w.title) || "Untitled work", desc: clean(w.description),
+            id: w.work_id, title: clean(w.title) || window.PVText("works_untitled", "Untitled work"), desc: clean(w.description),
             catId: w.category_id || "", catName: catName[w.category_id] || "Works",
             audio: safeHttps(w.audio_url), video: safeHttps(w.video_url), cover: safeHttps(w.cover_image_url),
             featured: w.is_featured === true, duration: durationOf(w), credits: credits[w.work_id] || []
@@ -60,26 +60,26 @@
     var works = [], seen = {};
     arr(settings && settings.featured_portfolio).forEach(function (w) {
       seen[w.id] = true;
-      works.push({ id: w.id, title: clean(w.title) || "Untitled work", desc: clean(w.description),
+      works.push({ id: w.id, title: clean(w.title) || window.PVText("works_untitled", "Untitled work"), desc: clean(w.description),
         catId: w.category || "", catName: clean(w.category) || "Works",
         audio: safeHttps(w.audio_url), video: safeHttps(w.video_url), cover: safeHttps(w.image),
         featured: true, duration: durationOf(w),
-        credits: arr(w.credits).map(function (c) { return { id: c.producer_id, name: names[c.producer_id] || "", role: c.role || "Producer" }; }) });
+        credits: arr(w.credits).map(function (c) { return { id: c.producer_id, name: names[c.producer_id] || "", role: c.role || window.PVText("works_producer_role_default", "Producer") }; }) });
     });
     arr(settings && settings.portfolio_videos).forEach(function (cat) {
       arr(cat.video_works).forEach(function (w, i) {
         if (seen[w.work_id]) return; seen[w.work_id] = true;
-        works.push({ id: w.work_id, title: clean(w.title) || "Untitled work", desc: clean(w.description),
+        works.push({ id: w.work_id, title: clean(w.title) || window.PVText("works_untitled", "Untitled work"), desc: clean(w.description),
           catId: cat.id, catName: clean(cat.name), audio: "", video: safeHttps(arr(cat.videos)[i]),
           cover: "", featured: false, duration: durationOf(w),
-          credits: arr(w.credits).map(function (c) { return { id: c.producer_id, name: names[c.producer_id] || "", role: c.role || "Producer" }; }) });
+          credits: arr(w.credits).map(function (c) { return { id: c.producer_id, name: names[c.producer_id] || "", role: c.role || window.PVText("works_producer_role_default", "Producer") }; }) });
       });
       arr(cat.audio_works).forEach(function (w) {
         if (seen[w.work_id]) return; seen[w.work_id] = true;
-        works.push({ id: w.work_id, title: clean(w.title) || "Untitled work", desc: clean(w.description),
+        works.push({ id: w.work_id, title: clean(w.title) || window.PVText("works_untitled", "Untitled work"), desc: clean(w.description),
           catId: cat.id, catName: clean(cat.name), audio: safeHttps(w.audio_url), video: "",
           cover: safeHttps(w.cover_image_url), featured: false, duration: durationOf(w),
-          credits: arr(w.credits).map(function (c) { return { id: c.producer_id, name: names[c.producer_id] || "", role: c.role || "Producer" }; }) });
+          credits: arr(w.credits).map(function (c) { return { id: c.producer_id, name: names[c.producer_id] || "", role: c.role || window.PVText("works_producer_role_default", "Producer") }; }) });
       });
     });
     return works;
@@ -108,7 +108,7 @@
     if (btn) {
       e.preventDefault(); e.stopPropagation();
       if (window.perivellePlayTrack) {
-        window.perivellePlayTrack({ title: btn.dataset.title, artist: btn.dataset.artist || "Perivelle Studio", src: btn.dataset.src, cover: btn.dataset.cover || "", category: btn.dataset.category || "", stopOnEnded: /alert/i.test(btn.dataset.category || "") });
+        window.perivellePlayTrack({ title: btn.dataset.title, artist: btn.dataset.artist || window.PVText("player_artist_default", "Perivelle Studio"), src: btn.dataset.src, cover: btn.dataset.cover || "", category: btn.dataset.category || "", stopOnEnded: /alert/i.test(btn.dataset.category || "") });
       }
       return;
     }
@@ -137,8 +137,8 @@
     if (!work.audio) return "";
     return '<button class="' + (cls || "pbtn") + '" type="button" data-play-btn data-src="' + esc(work.audio) +
       '" data-title="' + esc(work.title) + '" data-cover="' + esc(work.cover) +
-      '" data-category="' + esc(work.catName || "") + '" data-artist="' + esc(producerNames(work) || "Perivelle Studio") +
-      '" aria-label="Play ' + esc(work.title) + '">' + PLAY_SVG + '</button>';
+      '" data-category="' + esc(work.catName || "") + '" data-artist="' + esc(producerNames(work) || window.PVText("player_artist_default", "Perivelle Studio")) +
+      '" aria-label="' + esc(window.PVText("player_play_title_aria", "Play {title}", { title: work.title })) + '">' + PLAY_SVG + '</button>';
   }
   function creditLine(work) {
     var parts = work.credits.filter(function (c) { return c.name; })
@@ -159,14 +159,14 @@
           '" data-cover-src="' + esc(w.cover) + '" alt="" loading="lazy"><span>' + esc(w.title) + "</span></div>"
         : '<div class="film g' + (i % 3 + 1) + '"><span>' + esc(w.title) + "</span></div>";
       var action = w.audio ? playBtn(w)
-        : (w.video ? '<a href="' + esc(w.video) + '" target="_blank" rel="noopener noreferrer">Watch ↗</a>' : "");
+        : (w.video ? '<a href="' + esc(w.video) + '" target="_blank" rel="noopener noreferrer">' + esc(window.PVText("home_watch_button", "Watch ↗")) + '</a>' : "");
       return '<article class="frame" data-featured="true">' + film + '<div class="fb">' +
         '<span class="cat">' + esc(w.catName.toUpperCase()) + (w.duration ? " · " + esc(w.duration) : "") +
-        ' <span class="feat">★ FEATURED</span></span><b>' + esc(w.title) + "</b>" +
+        ' <span class="feat">' + esc(window.PVText("home_featured_badge", "★ FEATURED")) + '</span></span><b>' + esc(w.title) + "</b>" +
         (w.desc ? "<p>" + esc(w.desc) + "</p>" : "") +
         (creditLine(w) ? '<p class="credits-line">' + esc(creditLine(w)) + "</p>" : "") +
         '<div class="frow">' + action +
-        '<a href="#commission-request" data-drawer-open>Commission something like this</a></div></div></article>';
+        '<a href="#commission-request" data-drawer-open>' + esc(window.PVText("home_commission_like_this", "Commission something like this")) + '</a></div></div></article>';
     }).join("");
     scanCoverImgs(board);
     updateBoardProgress();
@@ -507,8 +507,8 @@
     var real = lib.peaks[String(work.id)];
     var hasPeaks = !!(real && real.src === work.audio && work.audio);
     var heights = hasPeaks ? real.heights : motifHeights(work.id);
-    var title = !work.audio ? "Waveform motif"
-      : hasPeaks ? "Waveform — click to seek" : "Waveform motif — click to seek";
+    var title = !work.audio ? window.PVText("works_waveform_motif", "Waveform motif")
+      : hasPeaks ? window.PVText("works_waveform_seek", "Waveform — click to seek") : window.PVText("works_waveform_motif_seek", "Waveform motif — click to seek");
     return '<span class="wlib-wave" data-wave-id="' + esc(work.id) + '" data-wave-src="' +
       (hasPeaks ? "peaks" : "motif") + '" aria-hidden="true" title="' + esc(title) + '">' +
       heights.map(function (h, bi) {
@@ -593,11 +593,11 @@
       var kind = catKind(c.name, c.id === "");
       return '<button class="wlib-cat' + (enter ? " wlib-cat-enter" : "") + '" type="button" data-cat="' + esc(c.id) +
         '" data-cat-kind="' + kind + '" aria-pressed="' + String(lib.cat === c.id) + '" aria-label="' +
-        esc(c.name + ", " + n + (n === 1 ? " work" : " works")) + '"' +
+        esc(window.PVText("works_category_aria_template", "{category}, {count} {unit}", { category: c.name, count: n, unit: window.PVText(n === 1 ? "works_count_unit_one" : "works_count_unit_many", n === 1 ? "work" : "works") })) + '"' +
         (enter ? ' style="--d:' + stagger(i, 45, 270) + '"' : "") + ">" +
         catTileHtml(c) +
         '<span class="wlib-cat-meta"><span class="wlib-cat-name">' + esc(c.name) + "</span>" +
-        '<span class="wlib-cat-sub">' + esc(clean(c.description) || CAT_META[kind].sub) + "</span></span>" +
+        '<span class="wlib-cat-sub">' + esc(clean(c.description) || window.PVText("works_category_sub_" + kind, CAT_META[kind].sub)) + "</span></span>" +
         '<span class="wlib-cat-count">' + n + "</span></button>";
     }).join("");
     box.scrollLeft = prevScroll;
@@ -617,8 +617,8 @@
         '" aria-pressed="' + String(lib.producer === id) + '"' +
         (enter ? ' style="--d:' + stagger(i, 40, 160) + '"' : "") + ">" + esc(name) + "</button>";
     };
-    box.innerHTML = chip("", "All producers", 0) + " " + prods.map(function (p, i) {
-      return chip(String(p.id), clean(p.name) || "Unnamed producer", i + 1);
+    box.innerHTML = chip("", window.PVText("studio_all_producers", "All producers"), 0) + " " + prods.map(function (p, i) {
+      return chip(String(p.id), clean(p.name) || window.PVText("studio_unnamed_producer", "Unnamed producer"), i + 1);
     }).join(" ");
     restore();
   }
@@ -677,14 +677,13 @@
     var featEl = $("#worksHeadFeat");
     if (featEl) {
       featEl.innerHTML = feat
-        ? esc(feat.featured ? "Featured: " : "Cover: ") + "<strong>" + esc(feat.title) + "</strong>" +
+        ? esc(feat.featured ? window.PVText("works_featured_prefix", "Featured: ") : window.PVText("works_cover_prefix", "Cover: ")) + "<strong>" + esc(feat.title) + "</strong>" +
           (producerNames(feat) ? " · " + esc(producerNames(feat)) : "")
-        : "No works yet";
+        : esc(window.PVText("works_empty_title", "No works yet"));
     }
     if (count) {
       var prod = libProducers().filter(function (p) { return String(p.id) === lib.producer; })[0];
-      count.textContent = list.length + " of " + lib.works.length +
-        (lib.works.length === 1 ? " work" : " works") + (prod ? " · " + prod.name : "");
+      count.textContent = window.PVText("works_count_template", "{shown} of {total} {unit}", { shown: list.length, total: lib.works.length, unit: window.PVText(lib.works.length === 1 ? "works_count_unit_one" : "works_count_unit_many", lib.works.length === 1 ? "work" : "works") }) + (prod ? " · " + prod.name : "");
     }
     var audioEl = libAudio();
     var dockOnOpen = !!(audioEl && lib.openSrc && audioEl.getAttribute("src") === lib.openSrc);
@@ -703,8 +702,7 @@
         ? '<span class="wlib-row-eq" aria-hidden="true"><i></i><i></i><i></i></span>' : PLAY_SVG) : starSvg(i);
       return '<tr data-work-id="' + esc(w.id) + '" data-playable="' + String(playable) + '"' +
         (playable ? ' tabindex="0" role="button" aria-label="' +
-          esc((open && lib.error ? "Retry play " : (open && lib.playing && !lib.ended ? "Pause " : "Play ")) +
-            w.title + ", " + w.catName + (open && lib.error ? ", audio could not be loaded" : "")) + '"' : "") +
+          esc(window.PVText(open && lib.error ? "player_retry_title_aria" : (open && lib.playing && !lib.ended ? "player_pause_title_aria" : "works_play_title_aria"), (open && lib.error ? "Retry play {title}" : (open && lib.playing && !lib.ended ? "Pause {title}" : "Play {title}")), { title: w.title }) + ", " + w.catName + (open && lib.error ? ", " + window.PVText("player_audio_load_error", "Audio could not be loaded").toLowerCase() : "")) + '"' : "") +
         (open ? ' aria-current="true"' : "") +
         ' class="' + (open ? "active" : "") + (animate ? (mode === "enter" ? " row-enter" : " row-switch") : "") + '"' +
         (animate ? ' style="--d:' + stagger(i, mode === "enter" ? 42 : 30, mode === "enter" ? 336 : 150) + '"' : "") + ">" +
@@ -716,11 +714,11 @@
         '<span class="wlib-cover-art is-placeholder">' +
         coverArtHtml(w, true) + "</span></span>" +
         '<span class="wlib-t-text"><span class="wlib-t-main">' + esc(w.title) + "</span>" +
-        (w.featured ? ' <span class="wlib-feat">FEATURED</span>' : "") +
+        (w.featured ? ' <span class="wlib-feat">' + esc(window.PVText("works_featured_badge", "FEATURED")) + '</span>' : "") +
         '<span class="wlib-t-sub">' + rowChipHtml(w) + "<span>" + esc(sub) + "</span>" +
         (playable ? (open && lib.error
-          ? ' <span class="wlib-noaudio-chip wlib-error-chip">Audio could not be loaded</span>' : "")
-          : ' <span class="wlib-noaudio-chip">No audio yet</span>') + "</span>" +
+          ? ' <span class="wlib-noaudio-chip wlib-error-chip">' + esc(window.PVText("player_audio_load_error", "Audio could not be loaded")) + '</span>' : "")
+          : ' <span class="wlib-noaudio-chip">' + esc(window.PVText("works_no_audio_yet", "No audio yet")) + '</span>') + "</span>" +
         (w.desc ? '<span class="wlib-t-sub"><span>' + esc(w.desc) + "</span></span>" : "") +
         "</span>" + waveHtml(w, open, openRatio) + "</div></td>" +
         '<td class="wlib-cat-col">' + esc(w.catName || "Works") + "</td>" +
@@ -734,16 +732,16 @@
         var inCat = lib.works.filter(function (w) { return !lib.cat || String(w.catId) === lib.cat; }).length;
         var prodName = (libProducers().filter(function (p) { return String(p.id) === lib.producer; })[0] || {}).name || "";
         if (!lib.works.length) {
-          $("#worksEmptyTitle").textContent = "No works yet";
-          $("#worksEmptySub").textContent = "No published works yet. Categories appear here once they have works.";
+          $("#worksEmptyTitle").textContent = window.PVText("works_empty_title", "No works yet");
+          $("#worksEmptySub").textContent = window.PVText("works_empty_text", "No published works yet. Categories appear here once they have works.");
         } else if (!inCat) {
-          $("#worksEmptyTitle").textContent = "No works in this category yet";
-          $("#worksEmptySub").textContent = "Nothing here yet. Try All Works.";
+          $("#worksEmptyTitle").textContent = window.PVText("works_empty_category_title", "No works in this category yet");
+          $("#worksEmptySub").textContent = window.PVText("works_empty_category_text", "Nothing here yet. Try All Works.");
         } else {
           $("#worksEmptyTitle").textContent = lib.cat
-            ? "No works by " + prodName + " in " + activeCat.name
-            : "No works by " + prodName + " yet";
-          $("#worksEmptySub").textContent = "Nothing matches this category + producer filter. Try All producers or another category.";
+            ? window.PVText("works_empty_producer_category", "No works by {producer} in {category}", { producer: prodName, category: activeCat.name })
+            : window.PVText("works_empty_producer", "No works by {producer} yet", { producer: prodName });
+          $("#worksEmptySub").textContent = window.PVText("works_empty_filter_text", "Nothing matches this category + producer filter. Try All producers or another category.");
         }
       }
     }
@@ -818,12 +816,16 @@
     btn.innerHTML = playingFirst ? PAUSE_SVG : PLAY_SVG;
     btn.setAttribute("aria-disabled", String(!first));
     btn.setAttribute("aria-label", first
-      ? (errorFirst ? "Retry play " : (playingFirst ? "Pause " : "Play ")) +
-        activeCat.name + " — " + first.title + (errorFirst ? ", audio could not be loaded" : "")
-      : "No audio preview in " + activeCat.name + " yet");
+      ? window.PVText(errorFirst ? "player_retry_title_aria" : (playingFirst ? "player_pause_title_aria" : "player_play_title_aria"),
+          errorFirst ? "Retry play {title}" : (playingFirst ? "Pause {title}" : "Play {title}"),
+          { title: activeCat.name + " — " + first.title }) +
+        (errorFirst ? ", " + window.PVText("player_audio_load_error", "Audio could not be loaded").toLowerCase() : "")
+      : window.PVText("works_no_audio_preview_category", "No audio preview in {category} yet", { category: activeCat.name }));
     btn.title = first
-      ? (errorFirst ? "Retry play: " : (playingFirst ? "Pause " : "Play first audio work: ")) + first.title
-      : "No work with audio in this view yet";
+      ? window.PVText(errorFirst ? "works_retry_first_aria" : (playingFirst ? "works_pause_first_aria" : "works_play_first_aria"),
+          errorFirst ? "Retry play first audio work: {title}" : (playingFirst ? "Pause first audio work: {title}" : "Play first audio work: {title}"),
+          { title: first.title })
+      : window.PVText("works_no_audio_view", "No work with audio in this view yet");
   }
   /* no Works player bar (owner 2026-12-21 16:29 WIB): the floating
      player shows title/producer/category/cover and owns
@@ -942,7 +944,7 @@
     return /alert/i.test(w.catName || "") || /alert/i.test(String(w.catId || ""));
   }
   function dockTrackFor(w) {
-    return { title: w.title, artist: producerNames(w) || "Perivelle Studio",
+    return { title: w.title, artist: producerNames(w) || window.PVText("player_artist_default", "Perivelle Studio"),
       src: w.audio, cover: w.cover, category: w.catName || "Works",
       stopOnEnded: isSoundAlertWork(w) };
   }
@@ -1338,7 +1340,7 @@
       }
       if (isBundle && !card.querySelector(".scard-badge")) {
         var badge = document.createElement("span");
-        badge.className = "scard-badge"; badge.textContent = "★ BUNDLE";
+        badge.className = "scard-badge"; badge.textContent = window.PVText("services_bundle_badge", "★ BUNDLE");
         card.insertBefore(badge, card.querySelector(".scard-spectrum").nextSibling);
       }
       var svc = cmsServices.filter(function (s) { return clean(s.name) === title; })[0];
@@ -1364,9 +1366,9 @@
       if (svc && !card.querySelector(".scard-meta")) {
         var meta = [];
         if (svc.estimated_delivery_days != null)
-          meta.push("DELIVERY ~" + svc.estimated_delivery_days + " DAYS");
+          meta.push(window.PVText("services_delivery_chip", "DELIVERY ~{days} DAYS", { days: svc.estimated_delivery_days }));
         if (svc.included_revisions != null)
-          meta.push(svc.included_revisions + (Number(svc.included_revisions) === 1 ? " REVISION" : " REVISIONS") + " INCLUDED");
+          meta.push(window.PVText(Number(svc.included_revisions) === 1 ? "services_revision_chip_one" : "services_revision_chip_many", Number(svc.included_revisions) === 1 ? "{count} REVISION INCLUDED" : "{count} REVISIONS INCLUDED", { count: svc.included_revisions }));
         if (meta.length) {
           var metaEl = document.createElement("p");
           metaEl.className = "scard-meta";
@@ -1381,7 +1383,7 @@
         var match = prices.filter(function (p) { return clean(p.name).toLowerCase() === title.toLowerCase(); })[0];
         var priceNode0 = card.querySelector(".starting");
         if (match && match.price && priceNode0 && !priceNode0.querySelector("b"))
-          priceNode0.textContent = "STARTING AT · " + match.price;
+          priceNode0.textContent = window.PVText("services_starting_at", "STARTING AT · ").replace(/\s+$/, "") + " " + match.price;
       }
       /* actions: Explore (public-cms dialog) + drawer CTA preselected.
          commission-cms.js replaces #orderType options with CMS services
@@ -1393,8 +1395,8 @@
         existingCta.setAttribute("data-service-cta", "");
         existingCta.classList.add("scard-cta");
         if (svc) existingCta.dataset.service = svc.service_id;
-        existingCta.textContent = "Start commission";
-        existingCta.setAttribute("aria-label", "Start a commission for " + title);
+        existingCta.textContent = window.PVText("services_start_commission", "Start commission");
+        existingCta.setAttribute("aria-label", window.PVText("services_start_for_aria", "Start a commission for {title}", { title: title }));
       }
       if (!existingCta) {
         var cta = document.createElement("a");
@@ -1403,8 +1405,8 @@
         cta.setAttribute("data-drawer-open", "");
         cta.setAttribute("data-service-cta", "");
         cta.dataset.service = svc ? svc.service_id : orderTypeFor(title);
-        cta.textContent = "Start commission";
-        cta.setAttribute("aria-label", "Start a commission for " + title);
+        cta.textContent = window.PVText("services_start_commission", "Start commission");
+        cta.setAttribute("aria-label", window.PVText("services_start_for_aria", "Start a commission for {title}", { title: title }));
         card.appendChild(cta);
         existingCta = cta;
       }
@@ -1470,7 +1472,7 @@
       var name = clean(svc.name); if (!name) return "";
       var rawPrice = prices[name] ||
         (svc.starting_price == null ? "" : ((svc.currency || "USD") === "USD" ? "$" : (svc.currency || "USD") + " ") + svc.starting_price);
-      var price = rawPrice ? "STARTING AT \u00b7 " + rawPrice : "CONTACT FOR A QUOTE";
+      var price = rawPrice ? window.PVText("services_starting_at", "STARTING AT \u00b7 ").replace(/\s+$/, "") + " " + rawPrice : window.PVText("services_contact_quote", "CONTACT FOR A QUOTE");
       var use = glanceShort(clean(svc.short_description) || clean(svc.description), 92);
       var items = arr(svc.deliverables).map(function (d) {
         return typeof d === "string" ? clean(d) : clean(d && (d.label || d.name || d.title));
@@ -1480,16 +1482,16 @@
       if (/\bwav\b/.test(hay) && /\bmp3\b/.test(hay)) fmt = "WAV + MP3";
       else if (/\bwav\b/.test(hay)) fmt = "WAV";
       else if (/\bmp3\b/.test(hay)) fmt = "MP3";
-      if (fmt && /seamless loop|loop-ready|loop ready/.test(hay)) fmt += " \u00b7 LOOP-READY";
+      if (fmt && /seamless loop|loop-ready|loop ready/.test(hay)) fmt += " \u00b7 " + window.PVText("home_glance_loop_ready", "LOOP-READY");
       var details = (use ? '<span class="glance-use glance-sweep">' + esc(use) + "</span>" : "") +
         (items.length ? '<ul class="glance-items">' + items.map(function (d) {
           return '<li class="glance-sweep">' + esc(d) + "</li>"; }).join("") + "</ul>" : "");
       return '<a class="glance-spine" href="#services" style="--spine-c:' + colors[i % colors.length] +
-        '" aria-label="' + esc(name + ", " + price.toLowerCase() + ". View services") + '">' +
+        '" aria-label="' + esc(window.PVText("home_glance_aria_template", "{title}, {price}. View services", { title: name, price: price.toLowerCase() })) + '">' +
         '<span class="glance-art" aria-hidden="true"><span class="glance-disc"></span>' +
         '<span class="glance-wave"></span><span class="glance-ghost">' + starSvg(i) + "</span></span>" +
         '<span class="glance-spine-body">' +
-        '<span class="glance-track">' + starSvg(0) + ' TRACK \u00b7 PERIVELLE</span>' +
+        '<span class="glance-track">' + starSvg(0) + ' ' + esc(window.PVText("home_glance_kicker", "TRACK \u00b7 PERIVELLE")) + '</span>' +
         '<span class="glance-name glance-sweep">' + esc(name) + "</span>" +
         (details ? '<span class="glance-details">' + details + "</span>" : "") +
         '<span class="glance-format">' + esc(fmt) + "</span>" +
@@ -1538,18 +1540,18 @@
         var tags = arr(p.tags).map(clean).filter(Boolean);
         var bio = clean(p.bio), role = clean(p.role), photo = safeHttps(p.photo);
         var avatar = photo
-          ? '<div class="team-avatar"><img src="' + esc(photo) + '" alt="' + esc(p.name) + ', producer portrait" loading="lazy"></div>'
+          ? '<div class="team-avatar"><img src="' + esc(photo) + '" alt="' + esc(window.PVText("studio_portrait_alt", "{name}, producer portrait", { name: p.name })) + '" loading="lazy"></div>'
           : '<div class="team-avatar"><span class="team-initial" aria-hidden="true">' +
             esc(clean(p.name).charAt(0).toUpperCase() || "?") + "</span></div>";
         return '<article class="team-card person panel' + (bio ? " has-bio" : "") +
-          '" data-producer-id="' + esc(p.id) + '" tabindex="0" role="button" aria-label="Open ' + esc(p.name) + ' profile">' +
-          '<div class="team-session-head" aria-hidden="true"><span>' + starSvg(idx) + ' SESSION \u00b7 PRODUCER</span><span class="tick">| | | |</span></div>' +
+          '" data-producer-id="' + esc(p.id) + '" tabindex="0" role="button" aria-label="' + esc(window.PVText("studio_open_profile_aria", "Open {name} profile", { name: p.name })) + '">' +
+          '<div class="team-session-head" aria-hidden="true"><span>' + starSvg(idx) + ' ' + esc(window.PVText("studio_session_producer", "SESSION · PRODUCER")) + '</span><span class="tick">| | | |</span></div>' +
           avatar +
           '<div class="team-info"><h3>' + esc(p.name) + "</h3>" +
           (role ? '<p class="eyebrow role">' + esc(role.toUpperCase()) + "</p>" : "") + "</div>" +
           (tags.length ? '<p class="tags team-tags">' + tags.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join(" · ") + "</p>" : "") +
           (bio ? '<p class="bio team-bio">' + esc(bio) + "</p>"
-               : '<p class="team-placeholder">Profile in preparation</p>') +
+               : '<p class="team-placeholder">' + esc(window.PVText("studio_profile_preparation", "Profile in preparation")) + '</p>') +
           "</article>";
       }).join("");
     }
@@ -1596,27 +1598,27 @@
       : '<span class="freebie-cover freebie-cover-fallback" aria-hidden="true">' + initial + "</span>";
     var meta = item.released
       ? esc(item.artist)
-      : esc(item.artist) + ' · <span class="freebie-teaser">Preview available · Download opens ' + esc(formatDate(item.release_date)) + "</span>";
+      : esc(item.artist) + ' · <span class="freebie-teaser">' + esc(window.PVText("freebies_preview_available", "Preview available")) + ' · ' + esc(window.PVText("freebies_download_opens", "Download opens {date}", { date: formatDate(item.release_date) })) + "</span>";
     return '<article class="freebie-track' + (item.latest ? " is-latest" : "") + (item.released ? "" : " is-scheduled") +
       '" data-freebie-key="' + esc(item.key) + '" data-category="' + esc(item.category) + '" style="--i:' + idx + '">' +
-      '<button class="freebie-index" type="button" data-freebie-play aria-label="Play ' + esc(item.title) + '">' +
+      '<button class="freebie-index" type="button" data-freebie-play aria-label="' + esc(window.PVText("player_play_title_aria", "Play {title}", { title: item.title })) + '">' +
         '<span class="freebie-num">' + starSvg(idx) + '</span>' +
         '<span class="freebie-play-icon" aria-hidden="true">' + PLAY_SVG + '</span>' +
         '<span class="freebie-eq" aria-hidden="true"><i></i><i></i><i></i></span></button>' +
       cover +
-      '<div class="freebie-main"><b>' + esc(item.title) + (item.latest ? ' <span class="freebie-latest">LATEST</span>' : "") + "</b>" +
+      '<div class="freebie-main"><b>' + esc(item.title) + (item.latest ? ' <span class="freebie-latest">' + esc(window.PVText("freebies_latest_badge", "LATEST")) + '</span>' : "") + "</b>" +
         "<small>" + meta + "</small>" +
         (item.description ? '<p class="freebie-desc">' + esc(item.description) + "</p>" : "") +
       "</div>" +
       '<span class="freebie-cat">' + esc(item.categoryLabel) + "</span>" +
-      '<button class="freebie-wave" type="button" data-freebie-wave role="slider" aria-label="Seek in ' + esc(item.title) +
+      '<button class="freebie-wave" type="button" data-freebie-wave role="slider" aria-label="' + esc(window.PVText("freebies_seek_aria", "Seek in {title}", { title: item.title })) +
         '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0:00">' + freebieWaveHTML(item) + "</button>" +
       '<span class="freebie-duration" data-freebie-duration>' + esc(freebieFmt(freebiesState.durations[item.key])) + "</span>" +
       (item.released
-        ? '<a class="freebie-download" href="' + esc(item.downloadUrl) + '" download aria-label="Download ' + esc(item.title) + '">↓<span>Download</span></a>'
-        : '<span class="freebie-download is-disabled" aria-disabled="true" title="Download opens ' + esc(formatDate(item.release_date)) + '">↓<span>Soon</span></span>') +
+        ? '<a class="freebie-download" href="' + esc(item.downloadUrl) + '" download aria-label="' + esc(window.PVText("freebies_download_aria", "Download {title}", { title: item.title })) + '">↓<span>' + esc(window.PVText("freebies_download_button", "Download")) + '</span></a>'
+        : '<span class="freebie-download is-disabled" aria-disabled="true" title="' + esc(window.PVText("freebies_download_opens", "Download opens {date}", { date: formatDate(item.release_date) })) + '">↓<span>' + esc(window.PVText("freebies_soon_button", "Soon")) + '</span></span>') +
       (item.usage_note
-        ? '<details class="freebie-usage"><summary>Usage notes</summary><p>' + esc(item.usage_note) + "</p></details>"
+        ? '<details class="freebie-usage"><summary>' + esc(window.PVText("freebies_usage_notes", "Usage notes")) + '</summary><p>' + esc(item.usage_note) + "</p></details>"
         : "") +
       "</article>";
   }
@@ -1635,7 +1637,7 @@
       row.classList.toggle("is-active", active);
       row.classList.toggle("is-playing", active && playing);
       var btn = row.querySelector("[data-freebie-play]");
-      if (btn && item) btn.setAttribute("aria-label", (active && playing ? "Pause " : "Play ") + item.title);
+      if (btn && item) btn.setAttribute("aria-label", window.PVText(active && playing ? "player_pause_title_aria" : "works_play_title_aria", active && playing ? "Pause {title}" : "Play {title}", { title: item.title }));
       var wave = row.querySelector("[data-freebie-wave]");
       if (wave) {
         var bars = wave.children, lit = active ? Math.round(ratio * bars.length) : 0;
@@ -1757,7 +1759,7 @@
     });
   }
   window.perivelleRenderFreebies = function (entries) {
-    var categories = { bgm: "BGM", "sound-alerts": "Sound Alerts", stinger: "Stinger" };
+    var categories = { bgm: window.PVText("freebies_category_bgm", "BGM"), "sound-alerts": window.PVText("freebies_category_alerts", "Sound Alerts"), stinger: window.PVText("freebies_category_stinger", "Stinger") };
     var grid = $("#freebiesGrid"), chips = $("#freebiesChips"), meta = $("#freebiesMeta"), note = $("#freebiesWaveNote");
     var empty = $("#freebiesEmpty"), emptyTitle = $("#freebiesEmptyTitle"), emptyText = $("#freebiesEmptyText");
     if (!grid || !empty) return;
@@ -1770,8 +1772,8 @@
       .map(function (item, idx) {
         var downloadUrl = safeHttps(item.download_url);
         return {
-          key: clean(item.id) || ("freebie-" + idx), id: item.id, title: clean(item.title) || "Untitled",
-          artist: clean(item.artist) || "Perivelle Studio", category: item.category,
+          key: clean(item.id) || ("freebie-" + idx), id: item.id, title: clean(item.title) || window.PVText("freebies_untitled", "Untitled"),
+          artist: clean(item.artist) || window.PVText("freebies_artist_default", "Perivelle Studio"), category: item.category,
           categoryLabel: categories[item.category], release_date: item.release_date,
           released: String(item.release_date || "") <= today,
           description: clean(item.description), usage_note: clean(item.usage_note),
@@ -1811,15 +1813,18 @@
       return items.some(function (i) { return i.category === c; });
     });
     if (meta) meta.textContent = items.length
-      ? items.length + (items.length === 1 ? " track" : " tracks") + " · " +
-        presentCats.map(function (c) { return categories[c]; }).join(" · ") + " · Perivelle Studio"
+      ? window.PVText("freebies_count_template", "{count} {unit} · {categories} · Perivelle Studio", {
+          count: items.length,
+          unit: window.PVText(items.length === 1 ? "freebies_count_unit_one" : "freebies_count_unit_many", items.length === 1 ? "track" : "tracks"),
+          categories: presentCats.map(function (c) { return categories[c]; }).join(" · ")
+        })
       : "";
     if (chips) {
       chips.hidden = presentCats.length < 2;
       chips.innerHTML = '<span class="freebies-chip-pill" aria-hidden="true"></span>' +
         ["all"].concat(presentCats).map(function (c) {
           return '<button class="freebies-chip" type="button" data-filter="' + esc(c) + '" aria-pressed="false">' +
-            esc(c === "all" ? "All" : categories[c]) + "</button>";
+            esc(c === "all" ? window.PVText("freebies_all_category", "All") : categories[c]) + "</button>";
         }).join("");
       chips.onclick = function (e) {
         var chip = e.target.closest && e.target.closest(".freebies-chip");
@@ -1830,8 +1835,8 @@
     if (note) note.hidden = !items.length;
     empty.hidden = items.length > 0;
     if (!items.length) {
-      emptyTitle.textContent = "No drops yet.";
-      emptyText.textContent = "The first free drop is on its way, check back soon.";
+      emptyTitle.textContent = window.PVText("freebies_no_drops_title", "No drops yet.");
+      emptyText.textContent = window.PVText("freebies_empty_text", "The first free drop is on its way, check back soon.");
     }
     grid.onclick = function (e) {
       var row = e.target.closest && e.target.closest(".freebie-track");
@@ -2050,8 +2055,9 @@
         g.hidden = !$$("[data-faq-item]", g).some(function (i) { return !i.hidden; });
       });
       emptyEl.hidden = shown > 0;
-      countEl.textContent = term ? shown + " of " + items.length + " questions" : items.length + " questions";
+      countEl.textContent = term ? window.PVText("faq_count_filtered_template", "{shown} of {count} questions", { shown: shown, count: items.length }) : window.PVText("faq_count_template", "{count} questions", { count: items.length });
     }
+    window.perivelleApplyFaqSearch = applySearch;
     if (input) {
       input.addEventListener("input", applySearch);
       clearBtn.addEventListener("click", function () { input.value = ""; applySearch(); input.focus(); });
@@ -2124,14 +2130,14 @@
     var out = [];
     (works || []).forEach(function (w) {
       if (!w.audio || !isBgmWork(w)) return;
-      out.push({ id: "work:" + w.id, title: w.title, artist: producerNames(w) || "Perivelle Studio", src: w.audio, cover: w.cover, category: w.catName || "BGM" });
+      out.push({ id: "work:" + w.id, title: w.title, artist: producerNames(w) || window.PVText("player_artist_default", "Perivelle Studio"), src: w.audio, cover: w.cover, category: w.catName || "BGM" });
     });
     arr(settings && settings.freebies).forEach(function (item) {
       if (!item || item.published !== true) return; /* all Freebies categories */
       var src = safeHttps(item.preview_url) || safeHttps(item.download_url);
       if (!src) return;
-      var freebieCats = { bgm: "BGM", "sound-alerts": "Sound Alerts", stinger: "Stinger" };
-      out.push({ id: item.id ? "freebie:" + item.id : "", title: clean(item.title) || "Untitled", artist: clean(item.artist) || "Perivelle Studio",
+      var freebieCats = { bgm: window.PVText("freebies_category_bgm", "BGM"), "sound-alerts": window.PVText("freebies_category_alerts", "Sound Alerts"), stinger: window.PVText("freebies_category_stinger", "Stinger") };
+      out.push({ id: item.id ? "freebie:" + item.id : "", title: clean(item.title) || window.PVText("freebies_untitled", "Untitled"), artist: clean(item.artist) || window.PVText("freebies_artist_default", "Perivelle Studio"),
         src: src, cover: safeHttps(item.cover_url),
         category: clean(item.categoryLabel) || freebieCats[clean(item.category)] || "Freebies" });
     });

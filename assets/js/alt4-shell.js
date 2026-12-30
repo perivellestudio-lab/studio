@@ -11,12 +11,26 @@
   var safeHttps = function (v) { try { var u = new URL(String(v || "")); return u.protocol === "https:" ? u.href : ""; } catch (e) { return ""; } };
   var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   window.DISCORD_URL = "https://discord.com/app";
+  /* Stage 2B-3: published Website Content text lookup for dynamic
+     templates. Values arrive with site-config; before that (or on
+     API failure) every caller keeps its exact static fallback.
+     {placeholder} values are supplied by code, never by admin. */
+  window.__pvContentText = window.__pvContentText || {};
+  window.PVText = function (key, fallback, vars) {
+    var v = window.__pvContentText[key];
+    var out = typeof v === "string" && v.trim() ? v : fallback;
+    if (vars) out = String(out).replace(/\{([A-Za-z0-9_]+)\}/g, function (match, name) {
+      return Object.prototype.hasOwnProperty.call(vars, name)
+        ? String(vars[name] == null ? "" : vars[name]) : match;
+    });
+    return out;
+  };
 
   /* ---------- theme (live key pv_theme) ---------- */
   function applyTheme(theme) {
     document.documentElement.dataset.theme = theme;
     $$("[data-theme-btn]").forEach(function (b) {
-      var label = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+      var label = theme === "dark" ? window.PVText("system_theme_to_light", "Switch to light mode") : window.PVText("system_theme_to_dark", "Switch to dark mode");
       b.setAttribute("aria-pressed", String(theme === "dark"));
       b.setAttribute("aria-label", label);
       b.title = label;
@@ -401,7 +415,7 @@
       }
     });
     document.documentElement.dataset.activeView = view;
-    document.title = TITLES[view] || TITLES.home;
+    document.title = window.PVText("seo_title_" + (view === "portfolio" ? "works" : view), view === "home" ? window.PVText("seo_title", TITLES.home) : (TITLES[view] || TITLES.home));
     var navKey = NAV_FOR_VIEW[view] || null;
     $$(".topbar nav a, .mmenu a").forEach(function (a) {
       var on = a.dataset.pageLink === navKey;
@@ -592,9 +606,9 @@
     }
   }
   function setDockMeta(track) {
-    var artist = track && String(track.artist || "").trim() ? String(track.artist).trim() : "Perivelle Studio";
+    var artist = track && String(track.artist || "").trim() ? String(track.artist).trim() : window.PVText("player_artist_default", "Perivelle Studio");
     var category = track && String(track.category || "").trim() ? String(track.category).trim() : "";
-    pArtist.textContent = artist + (category ? " \u00b7 " + category : " \u00b7 ORIGINAL AUDIO");
+    pArtist.textContent = artist + (category ? " \u00b7 " + category : " \u00b7 " + window.PVText("player_original_audio_suffix", "ORIGINAL AUDIO"));
     if (pAvatar) {
       var bare = artist.replace(/\s*\([^)]*\)\s*$/, "");
       pAvatar.textContent = (bare.split(/\s+/).pop() || "p")[0].toLowerCase();
@@ -618,7 +632,7 @@
        class, never overwrite the button with a text glyph */
     pPlay.classList.toggle("is-playing", playing);
     pPlay.setAttribute("aria-pressed", String(playing));
-    pPlay.setAttribute("aria-label", playing ? "Pause audio" : "Play audio");
+    pPlay.setAttribute("aria-label", playing ? window.PVText("player_pause_aria", "Pause audio") : window.PVText("player_play_aria", "Play audio"));
     pTime.textContent = fmtTime(audio.currentTime) + " / " + fmtTime(audio.duration);
     if (Number.isFinite(audio.duration) && audio.duration > 0 && document.activeElement !== pSeek) {
       pSeek.value = String((audio.currentTime / audio.duration) * 100);
@@ -639,7 +653,7 @@
     volSlider.value = String(volumeLevel);
     volValue.textContent = Math.round((isMuted ? 0 : volumeLevel) * 100) + "%";
     var eff = isMuted || volumeLevel === 0;
-    volToggle.setAttribute("aria-label", eff ? "Unmute audio" : "Mute audio");
+    volToggle.setAttribute("aria-label", eff ? window.PVText("player_unmute_aria", "Unmute audio") : window.PVText("player_mute_aria", "Mute audio"));
     volToggle.setAttribute("aria-pressed", String(eff));
     /* owner 2026-12-22: speaker/muted SVG pair, class toggle
        only — the old note/cross glyph rendered broken on device */
@@ -820,10 +834,10 @@
        restoring it mid-track would let the analyser attach and
        silence a source that is playing direct */
     dock.dataset.error = brokenSame && !autoplay ? "true" : "false";
-    if (brokenSame && !autoplay) pArtist.textContent = "Audio could not be loaded";
+    if (brokenSame && !autoplay) pArtist.textContent = window.PVText("player_audio_load_error", "Audio could not be loaded");
     syncVolume(); syncPlayer();
     if (autoplay) audio.play().catch(function () {
-      pArtist.textContent = audio.error ? "Audio could not be loaded" : "Tap play to start audio";
+      pArtist.textContent = audio.error ? window.PVText("player_audio_load_error", "Audio could not be loaded") : window.PVText("player_tap_play", "Tap play to start audio");
       syncPlayer();
     });
   }
@@ -938,10 +952,10 @@
       restoreCors();
       audio.pause(); audio.removeAttribute("src"); audio.load();
       dock.dataset.empty = "true";
-      pTitle.textContent = "No BGM yet";
+      pTitle.textContent = window.PVText("player_no_bgm", "No BGM yet");
       setDockMeta(null);
       setDockCover(null);
-      pEmpty.textContent = "AUDIO SLOT \u00b7 No BGM uploaded yet";
+      pEmpty.textContent = window.PVText("player_empty_slot", "AUDIO SLOT \u00b7 No BGM uploaded yet");
       pEmpty.hidden = false;
       syncPlayer();
       return;
@@ -1037,7 +1051,7 @@
     var stopOnEnded = track.stopOnEnded === true || isAlertCategory(track.category);
     var idx = tracks.findIndex(function (t) { return t.src === src; });
     if (idx < 0) {
-      tracks.push({ title: String(track.title || "Perivelle audio"), artist: String(track.artist || "Perivelle Studio"), category: String(track.category || "").trim(), src: src, cover: safeHttps(track.cover), pool: false, stopOnEnded: stopOnEnded, normalizationGain: 1 });
+      tracks.push({ title: String(track.title || window.PVText("player_title_default", "Perivelle audio")), artist: String(track.artist || window.PVText("player_artist_default", "Perivelle Studio")), category: String(track.category || "").trim(), src: src, cover: safeHttps(track.cover), pool: false, stopOnEnded: stopOnEnded, normalizationGain: 1 });
       idx = tracks.length - 1;
     } else if (opts.refreshMeta) {
       if (opts.forceAdhoc) tracks[idx].pool = false;
@@ -1075,9 +1089,9 @@
       restoreCors();
       audio.pause(); audio.removeAttribute("src"); audio.load();
       dock.dataset.empty = "true"; dock.dataset.error = "false";
-      pTitle.textContent = "No BGM yet";
+      pTitle.textContent = window.PVText("player_no_bgm", "No BGM yet");
       setDockMeta(null); setDockCover(null);
-      pEmpty.textContent = "AUDIO SLOT \u00b7 No BGM uploaded yet";
+      pEmpty.textContent = window.PVText("player_empty_slot", "AUDIO SLOT \u00b7 No BGM uploaded yet");
       pEmpty.hidden = false;
       syncPlayer();
       return true;
@@ -1113,7 +1127,7 @@
     playIntent = true;
     if (audio.error) { restoreCors(); audio.load(); } /* explicit play retries broken file CORS-clean */
     audio.play().catch(function () {
-      pArtist.textContent = audio.error ? "Audio could not be loaded" : "Tap play to start audio";
+      pArtist.textContent = audio.error ? window.PVText("player_audio_load_error", "Audio could not be loaded") : window.PVText("player_tap_play", "Tap play to start audio");
       syncPlayer();
     });
     return true;
@@ -1123,7 +1137,7 @@
     if (audio.paused) {
       playIntent = true;
       if (audio.error) { restoreCors(); audio.load(); } /* explicit replay retries a broken file CORS-clean */
-      audio.play().catch(function () { pArtist.textContent = "Audio could not be played. Check the file URL."; });
+      audio.play().catch(function () { pArtist.textContent = window.PVText("player_audio_play_error", "Audio could not be played. Check the file URL."); });
     } else { playIntent = false; audio.pause(); }
   });
   pPrev.addEventListener("click", function () { prevTrack(); });
@@ -1201,12 +1215,12 @@
       var source = audio.src;
       audio.removeAttribute("crossorigin");
       audio.src = source; audio.load();
-      pArtist.textContent = "Audio mode · waveform unavailable for this source";
+      pArtist.textContent = window.PVText("player_waveform_unavailable", "Audio mode · waveform unavailable for this source");
       /* the reload paused the element: resume if this track was
          meant to be sounding, otherwise a CORS-blocked but valid
          file would silently stop instead of playing */
       if (playIntent) audio.play().catch(function () {
-        if (audio.error) { dock.dataset.error = "true"; pArtist.textContent = "Audio could not be loaded"; }
+        if (audio.error) { dock.dataset.error = "true"; pArtist.textContent = window.PVText("player_audio_load_error", "Audio could not be loaded"); }
         syncPlayer();
       });
       syncPlayer(); return;
@@ -1217,7 +1231,7 @@
        label itself too — no second bar, no broken icon, and never
        a silent fake-playing state */
     dock.dataset.error = "true";
-    if (currentTrack()) pArtist.textContent = "Audio could not be loaded";
+    if (currentTrack()) pArtist.textContent = window.PVText("player_audio_load_error", "Audio could not be loaded");
     syncPlayer();
   });
   syncVolume(); syncPlayer(); drawBars();
@@ -1313,8 +1327,8 @@
     var data = Object.fromEntries(new FormData(f).entries());
     commissionSending = true;
     button.disabled = true;
-    setSubmitState(button, "sending", "Sending request…");
-    status.textContent = "Sending your commission request securely to Perivelle…";
+    setSubmitState(button, "sending", window.PVText("commission_send_button_sending", "Sending request…"));
+    status.textContent = window.PVText("commission_sending_status", "Sending your commission request securely to Perivelle…");
     try {
       var response = await fetch("/api/commission", {
         method: "POST",
@@ -1322,27 +1336,27 @@
         body: JSON.stringify(data)
       });
       var result = await response.json().catch(function () { return {}; });
-      if (!response.ok || !result.ok) throw new Error(result.message || "Your request could not be sent. Please try again.");
+      if (!response.ok || !result.ok) throw new Error(result.message || window.PVText("commission_send_error", "Your request could not be sent. Please try again."));
       var requestId = result.requestId || "confirmed", requestStatus = result.status || "Awaiting Review";
       status.textContent = "";
       document.getElementById("successRequestId").textContent = requestId;
       document.getElementById("successRequestStatus").textContent = requestStatus;
       var successCopy = document.querySelector("#commissionSuccessDialog .success-copy");
       if (successCopy) successCopy.textContent = result.notificationPending
-        ? "Your brief has been saved successfully. Our team’s notification is delayed, but your Request ID is ready for tracking."
-        : "Thank you for choosing Perivelle. We’ve received your brief and will contact you on Discord after reviewing it.";
-      setSubmitState(button, "sent", "Request received ✓");
-      status.textContent = "Request received. Your Request ID is " + requestId + ".";
+        ? window.PVText("commission_success_copy_pending", "Your brief has been saved successfully. Our team’s notification is delayed, but your Request ID is ready for tracking.")
+        : window.PVText("commission_success_copy", "Thank you for choosing Perivelle. We’ve received your brief and will contact you on Discord after reviewing it.");
+      setSubmitState(button, "sent", window.PVText("commission_request_received_button", "Request received ✓"));
+      status.textContent = window.PVText("commission_success_status", "Request received. Your Request ID is {requestId}.", { requestId: requestId });
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
         await new Promise(function (resolve) { setTimeout(resolve, 700); });
       f.reset();
       closeDrawer();
       var successDialog = document.getElementById("commissionSuccessDialog");
       if (successDialog && typeof successDialog.showModal === "function") successDialog.showModal();
-      else status.textContent = "✦ Request sent successfully! Your Request ID is " + requestId + " · Status: " + requestStatus + ". Keep this ID for any follow-up. The Perivelle team will contact you on Discord.";
+      else status.textContent = window.PVText("commission_success_status_detailed", "✦ Request sent successfully! Your Request ID is {requestId} · Status: {status}. Keep this ID for any follow-up. The Perivelle team will contact you on Discord.", { requestId: requestId, status: requestStatus });
     } catch (error) {
-      setSubmitState(button, "error", "Try again");
-      status.textContent = error.message || "Something went wrong. Please try again later.";
+      setSubmitState(button, "error", window.PVText("commission_try_again_button", "Try again"));
+      status.textContent = error.message || window.PVText("system_something_wrong", "Something went wrong. Please try again later.");
     } finally {
       commissionSending = false;
       button.disabled = false;
@@ -1351,9 +1365,9 @@
   });
   $("#copySuccessRequestId").addEventListener("click", async function () {
     var id = $("#successRequestId").textContent;
-    try { await navigator.clipboard.writeText(id); this.textContent = "Copied ✓"; }
+    try { await navigator.clipboard.writeText(id); this.textContent = window.PVText("commission_copied_button", "Copied ✓"); }
     catch (error) {
-      this.textContent = "Select ID to copy";
+      this.textContent = window.PVText("commission_copy_select_button", "Select ID to copy");
       var range = document.createRange();
       range.selectNodeContents($("#successRequestId"));
       var selection = window.getSelection();
@@ -1371,6 +1385,16 @@
     var input = $("#trackRequestId"), button = $("#trackSubmit");
     var result = $("#trackResult"), message = $("#trackMessage");
     var order = ["Awaiting Review", "Quotation Sent", "Awaiting Payment", "In Production", "Revision", "Completed"];
+    /* Display text only: order/enum keys above never change. */
+    var statusKeys = {
+      "Awaiting Review": "awaiting_review", "Quotation Sent": "quotation_sent",
+      "Awaiting Payment": "awaiting_payment", "In Production": "in_production",
+      "Revision": "revision", "Completed": "completed",
+      "Waiting for client response": "waiting_client",
+      "Demo ready: Awaiting feedback": "demo_feedback",
+      "Preparing final delivery": "preparing_delivery",
+      "On Hold": "on_hold", "Cancelled": "cancelled"
+    };
     var labels = {
       "Awaiting Review": "Our team is reviewing your brief.",
       "Quotation Sent": "Your quotation has been prepared and sent.",
@@ -1380,8 +1404,19 @@
       "Completed": "Your commission has been completed.",
       "Waiting for client response": "Waiting for client response",
       "Demo ready: Awaiting feedback": "Demo ready: Awaiting feedback",
-      "Preparing final delivery": "Preparing final delivery"
+      "Preparing final delivery": "Preparing final delivery",
+      "On Hold": "Contact Perivelle for details",
+      "Cancelled": "Contact Perivelle for details"
     };
+    function statusLabel(status) {
+      var k = statusKeys[status];
+      return k ? window.PVText("track_status_" + k + "_label", status) : status;
+    }
+    function statusNote(status) {
+      var k = statusKeys[status];
+      return k ? window.PVText("track_status_" + k + "_note", labels[status] || "")
+        : window.PVText("track_status_fallback_note", "Please contact Perivelle if you need more information.");
+    }
     function dateLabel(value) {
       if (!value) return "–";
       var date = new Date(value);
@@ -1390,8 +1425,8 @@
     }
     function render(data) {
       $("#trackResultId").textContent = data.requestId;
-      $("#trackStatus").textContent = data.status;
-      $("#trackStatusNote").textContent = data.statusNote || labels[data.status] || "Please contact Perivelle if you need more information.";
+      $("#trackStatus").textContent = statusLabel(data.status);
+      $("#trackStatusNote").textContent = data.statusNote || statusNote(data.status);
       var quote = $("#trackQuote");
       quote.hidden = !data.quotedPrice;
       $("#trackQuotedPrice").textContent = data.quotedPrice || "";
@@ -1400,7 +1435,7 @@
       quotation.textContent = data.quotationNote || "";
       var links = $("#trackLinks");
       links.replaceChildren();
-      [["Preview", data.previewUrl], ["Final delivery", data.deliveryUrl]].forEach(function (item) {
+      [[window.PVText("track_preview_link", "Preview"), data.previewUrl], [window.PVText("track_final_delivery_link", "Final delivery"), data.deliveryUrl]].forEach(function (item) {
         if (!item[1]) return;
         try {
           var url = new URL(item[1]);
@@ -1421,7 +1456,7 @@
         var event = timeline.slice().reverse().find(function (item) { return item.status === status; });
         var done = currentIdx >= 0 ? index < currentIdx : false;
         var active = index === currentIdx;
-        var date = event ? dateLabel(event.at) : index === 0 ? dateLabel(data.createdAt) : done ? "Passed" : "Pending";
+        var date = event ? dateLabel(event.at) : index === 0 ? dateLabel(data.createdAt) : done ? window.PVText("track_step_passed", "Passed") : window.PVText("track_step_pending", "Pending");
         return '<div class="track-step ' + (done ? "is-done " : "") + (active ? "is-current" : "") + '"><i>' + (done ? "✓" : String(index + 1).padStart(2, "0")) + "</i><b>" + esc(status) + "</b><small>" + esc(date) + "</small></div>";
       }).join("");
       if (["Waiting for client response", "Demo ready: Awaiting feedback", "Preparing final delivery"].includes(data.status)) {
@@ -1450,18 +1485,18 @@
       event.preventDefault();
       var id = input.value.trim();
       if (!id) { input.focus(); return; }
-      button.disabled = true; button.textContent = "Checking…";
-      message.textContent = "Looking up your commission securely…";
+      button.disabled = true; button.textContent = window.PVText("track_checking_button", "Checking…");
+      message.textContent = window.PVText("track_looking_up_status", "Looking up your commission securely…");
       result.hidden = true;
       try {
         var response = await fetch("/api/track-commission?id=" + encodeURIComponent(id), { cache: "no-store", headers: { "Accept": "application/json" } });
         var data = await response.json().catch(function () { return {}; });
-        if (!response.ok || !data.ok) throw new Error(data.message || "We could not find that Request ID.");
+        if (!response.ok || !data.ok) throw new Error(data.message || window.PVText("track_not_found_error", "We could not find that Request ID."));
         render(data); message.textContent = "";
       } catch (error) {
-        message.textContent = error.message || "Tracking is temporarily unavailable. Please try again.";
+        message.textContent = error.message || window.PVText("track_unavailable_error", "Tracking is temporarily unavailable. Please try again.");
       } finally {
-        button.disabled = false; button.textContent = "Track request";
+        button.disabled = false; button.textContent = window.PVText("track_track_request", "Track request");
       }
     });
     var initial = new URLSearchParams(location.search).get("id");
@@ -1481,8 +1516,8 @@
   window.perivelleRenderFreebies = function () {
     var empty = $("#freebiesEmpty"), title = $("#freebiesEmptyTitle"), text = $("#freebiesEmptyText");
     if (empty && title && text && !title.textContent) {
-      title.textContent = "Your first free drop is waiting.";
-      text.textContent = "The first free drop is on its way, check back soon.";
+      title.textContent = window.PVText("freebies_empty_title", "Your first free drop is waiting.");
+      text.textContent = window.PVText("freebies_empty_text", "The first free drop is on its way, check back soon.");
       empty.hidden = false;
     }
   };
@@ -1560,6 +1595,45 @@
     if (touch && touchUrl) touch.href = touchUrl;
     var brandIcon = safeHttps(idn.brand_icon_url);
     if (brandIcon) window.__pvBrandIcon = brandIcon;
+    /* Stage 2B-3 generic static text: replace only the first
+       meaningful direct text node so icons/arrows/stars survive.
+       textContent only — admin text can never inject markup. */
+    window.__pvContentText = idn;
+    $$("[data-content]").forEach(function (el) {
+      var v = text(el.getAttribute("data-content"), 4000);
+      if (!v) return;
+      var node = Array.from(el.childNodes).find(function (n) {
+        return n.nodeType === 3 && n.textContent.trim();
+      });
+      if (node) node.textContent = v;
+      else if (!el.children.length) el.textContent = v;
+    });
+    $$("[data-content-attr]").forEach(function (el) {
+      el.getAttribute("data-content-attr").split("|").forEach(function (spec) {
+        var at = spec.indexOf(":");
+        if (at < 1) return;
+        var v = text(spec.slice(at + 1), 4000);
+        if (v) el.setAttribute(spec.slice(0, at), v);
+      });
+    });
+    /* SEO/social meta + current tab title (crawlers without JS keep
+       the static HTML defaults, which stay the registry defaults). */
+    var seoTitle = text("seo_title", 400), seoDesc = text("seo_description", 600);
+    var ogTitle = text("seo_og_title", 400), ogDesc = text("seo_og_description", 600);
+    var setMeta = function (sel, v) { var m = $(sel); if (m && v) m.setAttribute("content", v); };
+    setMeta('meta[name="description"]', seoDesc);
+    setMeta('meta[property="og:title"]', ogTitle || seoTitle);
+    setMeta('meta[property="og:description"]', ogDesc || seoDesc);
+    if (currentView) {
+      document.title = window.PVText("seo_title_" + (currentView === "portfolio" ? "works" : currentView),
+        currentView === "home" ? (seoTitle || TITLES.home) : (TITLES[currentView] || TITLES.home));
+    }
+    /* FAQ search index follows edited Q&A text. */
+    $$("[data-faq-item]").forEach(function (item) {
+      item.setAttribute("data-text", item.textContent.toLowerCase());
+    });
+    if (window.perivelleApplyFaqSearch) window.perivelleApplyFaqSearch();
+    applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
   }
 
   function applyStatus(status) {
@@ -1571,16 +1645,16 @@
       var text = String(value == null ? "" : value).trim();
       return text || fallback;
     };
-    var availability = clean(status.status, "Status update soon");
-    var batch = clean(status.batch, "Batch details will appear here");
-    var slots = clean(status.slots, "Check back for available slots");
+    var availability = clean(status.status, window.PVText("home_availability_status_fallback", "Status update soon"));
+    var batch = clean(status.batch, window.PVText("home_availability_batch_fallback", "Batch details will appear here"));
+    var slots = clean(status.slots, window.PVText("home_availability_slots_fallback", "Check back for available slots"));
     var card = $("#publicCommissionStatus");
     if (card) {
       $("#publicCommissionAvailability").textContent = availability;
       $("#publicCommissionBatch").textContent = batch;
       $("#publicCommissionSlots").textContent = slots;
       card.dataset.status = availability.toLowerCase();
-      card.setAttribute("aria-label", ["Commission availability", availability, batch, slots].join(", "));
+      card.setAttribute("aria-label", window.PVText("home_availability_aria_template", "Commission availability, {status}, {batch}, {slots}", { status: availability, batch: batch, slots: slots }));
     }
     /* owner 2026-12-14: commission status lives ONLY in the hero
        overlay panel, no footer/drawer/view mirrors */
@@ -1614,7 +1688,7 @@
       /* total API failure: fall through with empty settings so every
          section renders its honest empty state instead of sticking */
       if ((!legacyResponse || !legacyResponse.ok) && (!cmsResponse || !cmsResponse.ok)) {
-        console.warn("Public studio settings could not be loaded; showing empty states.");
+        console.warn(window.PVText("system_loading_settings_error", "Public studio settings could not be loaded.") + " Showing empty states.");
       }
       window.perivelleSiteSettings = settings;
       window.perivelleFreebiesData = Array.isArray(settings.freebies) ? settings.freebies : [];
@@ -1637,7 +1711,7 @@
       window.dispatchEvent(new CustomEvent("perivelle:contact-ready", { detail: settings.studio_links || {} }));
       document.dispatchEvent(new CustomEvent("perivelle:settings-ready", { detail: settings }));
     } catch (error) {
-      console.warn("Public studio settings could not be loaded.");
+      console.warn(window.PVText("system_loading_settings_error", "Public studio settings could not be loaded."));
     }
   })();
 
