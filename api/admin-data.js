@@ -1,4 +1,7 @@
 import { isAdmin, supabaseConfig, supabaseHeaders, hasTrustedOrigin } from "./_admin.js";
+import "../assets/js/content-registry.js";
+
+const REGISTRY = globalThis.PV_CONTENT_REGISTRY;
 
 const STATUSES=["Awaiting Review","Quotation Sent","Awaiting Payment","In Production","Revision","Completed","On Hold","Cancelled","Waiting for client response","Demo ready — Awaiting feedback","Preparing final delivery"];
 const PAYMENT_STATUSES=["Unpaid","Partially paid","Paid","Refunded"];
@@ -20,6 +23,29 @@ async function db(path,options={}) {
   const {url,key}=supabaseConfig();
   return fetch(url+"/rest/v1/"+path,{...options,headers:supabaseHeaders(key,{"Content-Type":"application/json",...(options.headers||{})})});
 }
+const isVersionInt=(value,min)=>Number.isSafeInteger(value)&&value>=min;
+/* Website Content RPCs (Stage 2B2). PostgREST surfaces the SQLSTATE in
+   the error body's code field: 40001 = optimistic-concurrency conflict,
+   P0002 = version not found, 22023 = invalid input. */
+async function contentRpc(res,name,args,shape) {
+  const response=await db("rpc/"+name,{method:"POST",body:JSON.stringify(args)});
+  let payload=null;
+  try{payload=await response.json()}catch{payload=null}
+  if(response.ok){
+    const version=typeof payload==="number"?payload:Number(payload);
+    if(!Number.isSafeInteger(version))return res.status(502).json({ok:false,message:"Content service returned an invalid version."});
+    return res.status(200).json({ok:true,page:args.p_page_key,...shape(version)});
+  }
+  const code=payload&&typeof payload==="object"?String(payload.code||""):"";
+  const detail=payload&&typeof payload==="object"?String(payload.message||""):"";
+  if(code==="40001"||response.status===409)
+    return res.status(409).json({ok:false,message:"This page changed since you loaded it. Reload Website Content and try again."});
+  if(code==="P0002"||/version not found/i.test(detail))
+    return res.status(404).json({ok:false,message:"That published version was not found."});
+  if(code==="22023"||response.status===400)
+    return res.status(400).json({ok:false,message:"Invalid Website Content request."});
+  return res.status(502).json({ok:false,message:"Could not save Website Content. Check the database schema and try again."});
+}
 export default async function handler(req,res) {
   if (!isAdmin(req)) return res.status(401).json({ok:false,message:"Please sign in to the admin dashboard."});
   if (req.method === "PATCH" && !hasTrustedOrigin(req)) return res.status(403).json({ok:false,message:"Origin not allowed."});
@@ -27,14 +53,16 @@ export default async function handler(req,res) {
   if (!url||!key) return res.status(503).json({ok:false,message:"Supabase server configuration is missing."});
   if (req.method==="GET") {
     try {
-      const [ordersResponse,settingsResponse]=await Promise.all([
+      const [ordersResponse,settingsResponse,draftsResponse,versionsResponse]=await Promise.all([
         db("commission_requests?select=*&order=created_at.desc&limit=200"),
-        db("studio_settings?select=setting_key,setting_value")
+        db("studio_settings?select=setting_key,setting_value"),
+        db("content_drafts?select=page_key,content,base_version,draft_version,updated_at&order=updated_at.desc"),
+        db("content_versions?select=page_key,version_number,content,published_by,published_at&order=version_number.desc")
       ]);
-      if (!ordersResponse.ok||!settingsResponse.ok) throw new Error("Database read failed");
-      const [orders,rows]=await Promise.all([ordersResponse.json(),settingsResponse.json()]);
+      if (!ordersResponse.ok||!settingsResponse.ok||!draftsResponse.ok||!versionsResponse.ok) throw new Error("Database read failed");
+      const [orders,rows,contentDrafts,contentVersions]=await Promise.all([ordersResponse.json(),settingsResponse.json(),draftsResponse.json(),versionsResponse.json()]);
       const settings={}; for(const row of rows) settings[row.setting_key]=row.setting_value;
-      return res.status(200).json({ok:true,orders,settings});
+      return res.status(200).json({ok:true,orders,settings,contentDrafts,contentVersions});
     } catch { return res.status(502).json({ok:false,message:"Could not load dashboard data."}); }
   }
   if (req.method==="PATCH") {
@@ -86,6 +114,30 @@ export default async function handler(req,res) {
         const rows=await response.json(); if(!rows.length)return res.status(404).json({ok:false,message:"Order not found."});
         return res.status(200).json({ok:true,order:rows[0]});
       }
+      if(body.kind==="content-save-draft"||body.kind==="content-publish"||body.kind==="content-restore") {
+        const page=typeof body.page==="string"?body.page:"";
+        if(!REGISTRY.getPage(page))return res.status(400).json({ok:false,message:"Unknown content page."});
+        if(body.kind==="content-save-draft") {
+          if(!isVersionInt(body.expectedDraftVersion,0))return res.status(400).json({ok:false,message:"Invalid expected draft version."});
+          const checked=REGISTRY.validateContent(page,body.content);
+          if(!checked.ok)return res.status(400).json({ok:false,message:checked.message});
+          return contentRpc(res,"save_content_draft",
+            {p_page_key:page,p_content:checked.value,p_expected_draft_version:body.expectedDraftVersion,p_actor:"admin"},
+            version=>({draftVersion:version}));
+        }
+        if(body.kind==="content-publish") {
+          if(!isVersionInt(body.expectedDraftVersion,1)||!isVersionInt(body.expectedBaseVersion,0))
+            return res.status(400).json({ok:false,message:"Invalid expected draft or base version."});
+          return contentRpc(res,"publish_content_page",
+            {p_page_key:page,p_expected_draft_version:body.expectedDraftVersion,p_expected_base_version:body.expectedBaseVersion,p_actor:"admin"},
+            version=>({versionNumber:version}));
+        }
+        if(!isVersionInt(body.versionNumber,1)||!isVersionInt(body.expectedDraftVersion,0))
+          return res.status(400).json({ok:false,message:"Invalid version number or expected draft version."});
+        return contentRpc(res,"restore_content_version",
+          {p_page_key:page,p_version_number:body.versionNumber,p_expected_draft_version:body.expectedDraftVersion,p_actor:"admin"},
+          version=>({draftVersion:version}));
+      }
       if(body.kind==="setting") {
         if(!KEYS.includes(body.key))return res.status(400).json({ok:false,message:"Unknown setting."});
         const value=body.value;
@@ -95,23 +147,8 @@ export default async function handler(req,res) {
           if(!allowed.includes(String(item.status||"")))return res.status(400).json({ok:false,message:"Choose a valid commission status."});
           if(String(item.batch||"").length>60||String(item.slots||"").length>80)return res.status(400).json({ok:false,message:"Commission status details are too long."});
         }
-if(body.key==="site_identity"){
-          if(!value||typeof value!=="object"||Array.isArray(value))return res.status(400).json({ok:false,message:"Site identity must be an object."});
-          const textLimits={brand_name:40,slogan:60,footer_tagline:140,hero_tagline:140,copyright_name:60,gate_kick:60,gate_sub:200,cta_kicker:40,cta_sub:140,cta_button:30};
-          for(const name of ["selected","services_glance","faq_preview","works","services","studio","commission","track","freebies","faq","license","gate"]){textLimits["heading_"+name]=80;textLimits["heading_"+name+"_em"]=60}
-          textLimits.cta_heading=80;textLimits.cta_heading_em=60;
-          for(const name of ["services_glance","works","services","studio","commission","track","freebies","faq","license"])textLimits["lede_"+name]=200;textLimits.lede_commission=300;
-          const imageFields=["brand_icon_url","logo_mark_url","gate_icon_url","cta_mascot_url","favicon_url","apple_touch_url"];
-          for(const [name,item] of Object.entries(value)){
-            if(item===undefined||item===null||item==="")continue;
-            if(typeof item!=="string")return res.status(400).json({ok:false,message:"Site identity fields must be text."});
-            if(imageFields.includes(name)){
-              let parsed;try{parsed=new URL(item)}catch{return res.status(400).json({ok:false,message:"Identity image URLs must be valid HTTPS URLs."})}
-              if(parsed.protocol!=="https:"||item.length>1000)return res.status(400).json({ok:false,message:"Identity image URLs must use HTTPS."});
-            }else if(name in textLimits){
-              if(item.length>textLimits[name])return res.status(400).json({ok:false,message:"A site identity text field is too long."});
-            }else return res.status(400).json({ok:false,message:"Unknown site identity field."});
-          }
+        if(body.key==="site_identity"){
+          return res.status(409).json({ok:false,message:"Site identity is now edited in Website Content. Reload the dashboard and use Website Content instead."});
         }
         if(body.key==="studio_links"){
           if(!value||typeof value!=="object"||Array.isArray(value))return res.status(400).json({ok:false,message:"Studio links must be an object."});
