@@ -19,6 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,600&family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/alt4.css">
+<link rel="stylesheet" href="assets/css/retropop-v16.css">
 </head>
 <body>
 
@@ -27,7 +28,7 @@
 <!-- Welcome gate: listen-with-sound ritual (live ids/hooks kept) -->
 <div class="gate" id="pvWelcomeGate" role="dialog" aria-modal="true" aria-labelledby="pvWelcomeTitle">
   <div class="gate-in">
-    <img src="logo-icon.webp" data-identity-img="gate_icon_url" alt="Perivelle fox ears and paws peeking over the edge" class="gate-icon" width="512" height="344">
+    <img src="assets/img/peek.webp" data-identity-img="gate_icon_url" alt="Perivelle fox ears and paws peeking over the edge" class="gate-icon" width="512" height="512">
     <p class="gate-kick" data-identity="gate_kick">PERIVELLE STUDIO</p>
     <h2 id="pvWelcomeTitle" data-identity-heading="heading_gate">Step inside <em>the session.</em></h2>
     <p class="gate-sub" data-identity="gate_sub">One page, one session, a record you can read and listen to at the same time. Press play to enter with sound.</p>
@@ -56,7 +57,7 @@
 <div class="mmenu" id="pvNavMenu" data-mmenu>
   <button class="m-btn hot" type="button" data-drawer-open>COMMISSION<span class="tug-arrow" aria-hidden="true">→</span></button>
   <button class="m-btn" type="button" data-contact-btn>CONTACT US</button>
-  <a href="#home" data-page-link="home">Home</a><a href="#works" data-page-link="portfolio">Works</a><a href="#services" data-page-link="services">Services</a><a href="#studio" data-page-link="studio">Studio</a><a href="#commission" data-page-link="commission">Commission</a><a href="#faq" data-page-link="faq">FAQ</a><a href="#track" data-page-link="track">Track Order</a><a href="#license" data-page-link="license">License</a>
+  <a href="#home" data-page-link="home">Home</a><a href="#works" data-page-link="portfolio">Works</a><a href="#services" data-page-link="services">Services</a><a href="#studio" data-page-link="studio">Studio</a><a href="#commission" data-page-link="commission">Commission</a><a href="#faq" data-page-link="faq">FAQ</a><a href="#track" data-page-link="track">Track Order</a><a href="#freebies" class="mobile-drops" data-page-link="freebies">Freebies</a><a href="#license" data-page-link="license">License</a>
 </div>
 <nav class="contact-pop" id="contactMenu" data-contact-pop aria-label="Contact options" hidden>
   <p class="cp-title">Contact details</p>
@@ -72,7 +73,8 @@
 <!-- ============ HOME: hero/status -> Selected Works -> Services index -> FAQ preview -> CTA ============ -->
 <div class="page-view" data-page="home">
 <section class="hero" id="home">
-  <figure class="hero-banner"><img src="hero-banner.webp" alt="PERIVELLE STUDIO, giant white letters on a textured purple background, with the sleeping white fox mascot resting across the letters" fetchpriority="high">
+  <div id="poster"><div class="slashes" aria-hidden="true"></div><div class="pinfo"><div class="ptitle"><h1 aria-label="Perivelle Studio"><strong aria-hidden="true"><i style="--beat:0">P</i><i style="--beat:1">e</i><i style="--beat:2">r</i><i style="--beat:3">i</i><i style="--beat:4">v</i><i style="--beat:5">e</i><i style="--beat:6">l</i><i style="--beat:7">l</i><i style="--beat:8">e</i></strong> <span aria-hidden="true">Studio<svg viewBox="0 0 300 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30Q96 -4 295 5 Q200 9 67 35 L106 21Z"/></svg></span></h1></div><p class="soundline" data-identity="hero_tagline">Custom music and sound design<br>for VTubers and creators.</p></div><div class="art"><div class="vinyl" aria-hidden="true"><div><img src="logo-mark.webp" alt=""></div></div><svg class="notes" viewBox="0 0 110 85" aria-hidden="true"><path d="M22 55Q4 50 3 68T29 70V30L80 19V48Q60 45 60 61T88 59V1L22 14Z"/></svg><img class="sleeper" src="assets/img/sleep.png" alt="Perivelle mascot asleep in headphones"><b aria-hidden="true">✦</b><b aria-hidden="true">✦</b></div></div>
+  <figure class="hero-banner">
     <div class="hero-night" aria-hidden="true"><div class="hero-shade"></div><div class="hero-hanger"><i class="hero-cable"></i><i class="hero-halo"></i><span class="hero-spark"><svg width="46" height="46" viewBox="0 0 24 24" focusable="false"><path d="M12 1c.9 6.8 3.2 9.1 10 10-6.8.9-9.1 3.2-10 10-.9-6.8-3.2-9.1-10-10C8.8 10.1 11.1 7.8 12 1z" fill="#ff8fc7" stroke="#fff" stroke-width="1.2"/></svg></span></div></div>
     <div class="hero-overlay">
       <p class="status rvh" id="publicCommissionStatus" aria-label="Commission availability"><span class="status-label">COMMISSION AVAILABILITY</span><span class="status-line-text"><span class="dot" aria-hidden="true"></span> <span id="publicCommissionAvailability">Status update soon</span> · <span id="publicCommissionBatch">Batch details will appear here</span> · <span id="publicCommissionSlots">Check back for available slots</span></span></p>
@@ -482,10 +484,10 @@
   <span class="freebies-edge-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 2.5 14.2 9.8 21.5 12 14.2 14.2 12 21.5 9.8 14.2 2.5 12 9.8 9.8Z"/></svg></span>
 </a>
 
-<footer>
+<footer id="studioFooter">
   <p class="word"><img class="foot-logo" data-identity-img="logo_mark_url" src="logo-mark.webp" alt="" aria-hidden="true" loading="lazy" width="139" height="192"><span data-identity="brand_name">PERIVELLE</span><em>.</em></p>
   <p class="fine" data-identity="footer_tagline">PERIVELLE STUDIO: Original audio for creators and the worlds they bring to life.</p>
-  <div class="foot-cols">
+  <div class="foot-cols" id="footLinks">
     <div><h3>EXPLORE</h3><a href="#home" data-page-link="home">Home</a><a href="#works" data-page-link="portfolio">Works</a><a href="#services" data-page-link="services">Services</a><a href="#studio" data-page-link="studio">Studio</a><a href="#commission" data-page-link="commission">Commission</a><a href="#track" data-page-link="track">Track Order</a></div>
     <div><h3>MORE</h3><a href="#faq" data-page-link="faq">FAQ</a><a href="#license" data-page-link="license">License</a></div>
     <div><h3>SERVICES</h3><a href="#services" data-page-link="services">Custom BGM Loop</a><a href="#services" data-page-link="services">Sound Alerts &amp; Stinger</a><a href="#services" data-page-link="services">Lore / Cinematic Music</a><a href="#services" data-page-link="services">OG Song Instrumental</a><a href="#services" data-page-link="services">Instrumental Cover Remake</a><a href="#services" data-page-link="services">VTuber Debut Bundle</a></div>
@@ -537,6 +539,7 @@
      prev/play/next, seek, time, volume). Static labels below are
      the honest no-BGM state until the CMS pool arrives. -->
 <div class="player" id="pvAudioDock" data-empty="true" data-collapsed="false" aria-label="Perivelle audio player">
+  <button type="button" id="dockToggle" aria-label="Expand audio player" aria-expanded="false" aria-controls="pvAudioSeek pvAudioTime pvAudioVolume pvAudioPrevious pvAudioNext"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
   <span class="p-cover-wrap is-placeholder" id="pvAudioCoverWrap" aria-hidden="true"><span class="p-fox" id="pvAudioFox"><svg class="p-fox-svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="18" cy="16" r="1.6" fill="currentColor" opacity=".7"/><circle cx="82" cy="14" r="1.3" fill="currentColor" opacity=".55"/><circle cx="66" cy="26" r="1" fill="currentColor" opacity=".8"/><circle cx="32" cy="30" r="1.1" fill="currentColor" opacity=".5"/><g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M26 30 L34 58 L50 76 L66 58 L74 30 L58 42 L42 42 Z"/><path d="M34 58 L50 66 L66 58" opacity=".55"/></g><circle cx="41" cy="54" r="2.4" fill="currentColor"/><circle cx="59" cy="54" r="2.4" fill="currentColor"/><circle cx="50" cy="70" r="2" fill="currentColor" opacity=".8"/></svg></span><img class="p-cover" id="pvAudioCover" alt="" width="44" height="44" hidden></span>
   <div class="tt"><span id="pvAudioTitle">No BGM yet</span><span class="p-sub"><span class="p-avatar" id="pvAudioAvatar" aria-hidden="true">P</span><small id="pvAudioArtist">Perivelle Studio · ORIGINAL AUDIO</small></span></div>
   <!-- owner 2026-12-22: dock icons are clean inline line SVG
@@ -566,5 +569,6 @@
 <script src="assets/js/alt4-sections.js" defer></script>
 <script src="assets/js/lenis.min.js" defer integrity="sha384-O55L/6rhHr9CFvrxqv5luxOCcmVaBmETbZbJDP+Do8T0pztTACsFBD/IXCNkj7DV"></script>
 <script src="site-enhancements.js" defer></script>
+<script src="assets/js/retropop-v16.js" defer></script>
 </body>
 </html>
