@@ -1524,7 +1524,10 @@
     var prods = producers();
     var grid = $("[data-team-grid]");
     var lede = $("[data-team-lede]");
-    var cmsLede = settings && settings.site_identity ? clean(settings.site_identity.lede_studio) : "";
+    /* Stage 2B2 priority: published content_studio > legacy
+       site_identity > static default below. */
+    var cmsLede = clean(settings && settings.content_studio && settings.content_studio.lede_studio) ||
+      (settings && settings.site_identity ? clean(settings.site_identity.lede_studio) : "");
     if (lede) lede.textContent = cmsLede && cmsLede.length <= 200 ? cmsLede : "Different styles. Different stories. One studio.";
     if (grid && prods.length) {
       grid.innerHTML = prods.map(function (p, idx) {
