@@ -1634,7 +1634,7 @@
     window.addEventListener("resize", resize);
     var last = null, lastT = 0, raf = 0, prevFrame = 0;
     var particles = [], distSinceDust = 0;
-    var DARK = [[232, 203, 230], [183, 162, 224], [112, 78, 182]];
+    var DARK = [[255, 219, 242], [255, 158, 203], [205, 190, 255]]; /* V16: brighter on saturated purple */
     var LIGHT = [[196, 152, 198], [156, 122, 192], [112, 82, 162]];
     function cols() {
       return document.documentElement.dataset.theme === "light" ? LIGHT : DARK;
@@ -1646,7 +1646,7 @@
       particles.push({
         x: x + (Math.random() - 0.5) * 16, y: y + (Math.random() - 0.5) * 16,
         vx: (Math.random() - 0.5) * 14, vy: -16 - Math.random() * 26,
-        life: 0, ttl: 700 + Math.random() * 500, size: 3 + Math.random() * 5,
+        life: 0, ttl: 700 + Math.random() * 500, size: 3.5 + Math.random() * 5.5,
         note: Math.random() < 0.3, c: c, rot: (Math.random() - 0.5) * 0.9
       });
       ensureLoop();

@@ -723,3 +723,9 @@ html:root[data-theme]{--mono:PVmono,ui-monospace,monospace}
 #poster .pinfo{z-index:5}#poster .art{z-index:1}
 /* review fix: tagline (incl. one-line CMS hero_tagline) wraps before mascot paw/nose on desktop */
 @media(min-width:781px){#home .soundline{max-width:min(38vw,560px)}}
+/* sparkle/stardust cursor trail (restored pre-V16): old canvas+JS in
+   alt4-shell.js still runs, but V16 opaque main/hero backgrounds hid
+   its z-index:-1 layer. Lift above content/topbar/player (80), below
+   theme veil (90), contact pop (95), backdrop/drawer/gate. */
+.stardust-canvas{z-index:85;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.stardust-canvas{display:none}}
