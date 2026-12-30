@@ -64,7 +64,7 @@ test("content-versions resource is per page and validates the page", async () =>
   assert.match(calls[0].url, /content_versions\?select=page_key,version_number,content,published_by,published_at&page_key=eq\.home&order=version_number\.desc&limit=20/);
 
   route = () => { throw new Error("fetch must not run"); };
-  res = await run("GET", null, "/api/admin-data?resource=content-versions&page=navigation");
+  res = await run("GET", null, "/api/admin-data?resource=content-versions&page=bogus");
   assert.equal(res.code, 400);
   assert.equal(calls.length, 0);
   res = await run("GET", null, "/api/admin-data?resource=bogus");
@@ -115,7 +115,7 @@ test("publish and restore RPC shapes", async () => {
 test("invalid content requests rejected before any RPC", async () => {
   route = () => { throw new Error("fetch must not run"); };
   for (const body of [
-    { kind: "content-save-draft", page: "navigation", content: {}, expectedDraftVersion: 0 },
+    { kind: "content-save-draft", page: "bogus", content: {}, expectedDraftVersion: 0 },
     { kind: "content-save-draft", page: "home", content: { nope: "x" }, expectedDraftVersion: 0 },
     { kind: "content-save-draft", page: "home", content: {}, expectedDraftVersion: -1 },
     { kind: "content-save-draft", page: "home", content: {}, expectedDraftVersion: 1.5 },

@@ -20,15 +20,18 @@ const EXPECTED = {
   license: ["heading_license", "heading_license_em", "lede_license"]
 };
 
-test("all 51 legacy site_identity fields retained exactly once, mapped per page", () => {
-  assert.deepEqual(R.pageKeys, Object.keys(EXPECTED));
+test("Stage 2B-3: 16 pages, legacy 51 retained, full text coverage", () => {
+  assert.deepEqual(R.pageKeys, ["general","welcome","navigation","home","works","services","studio","commission","track","freebies","faq","license","footer","player","system","seo"]);
   const all = [];
-  for (const page of R.pages) {
-    assert.deepEqual(page.fields.map(f => f.key), EXPECTED[page.key], page.key);
-    all.push(...page.fields.map(f => f.key));
+  for (const page of R.pages) all.push(...page.fields.map(f => f.key));
+  assert.equal(new Set(all).size, all.length, "field keys globally unique");
+  assert.ok(all.length >= 450, "full coverage field count " + all.length);
+  for (const [pageKey, keys] of Object.entries(EXPECTED)) {
+    const have = R.getPage(pageKey).fields.map(f => f.key);
+    for (const k of keys) assert.ok(have.includes(k), pageKey + "." + k);
   }
-  assert.equal(all.length, 51);
-  assert.equal(new Set(all).size, 51);
+  for (const key of ["navigation_home","faq_how_does_the_commission_process","seo_title","seo_description","player_audio_load_error","system_theme_to_light","track_status_completed_label","commission_success_status"])
+    assert.ok(R.findField(key), key);
 });
 
 test("labels, defaults, max, where, types carried over exactly", () => {
@@ -59,7 +62,8 @@ test("labels, defaults, max, where, types carried over exactly", () => {
 
 test("lookup helpers", () => {
   assert.equal(R.getPage("home").label, "Home");
-  assert.equal(R.getPage("navigation"), null);
+  assert.equal(R.getPage("navigation").label, "Navigation");
+  assert.equal(R.getPage("bogus"), null);
   assert.equal(R.getField("home", "lede_studio"), null);
   assert.equal(R.findField("lede_studio").page.key, "studio");
   assert.equal(R.findField("nope"), null);
@@ -73,7 +77,7 @@ test("validateContent trims and omits empty fields", () => {
 
 test("validateContent strict allowlist", () => {
   for (const [page, content] of [
-    ["navigation", {}],
+    ["bogus", {}],
     ["home", null],
     ["home", []],
     ["home", { unknown_field: "x" }],
@@ -103,4 +107,30 @@ test("explicit reset (null) is distinct from never customized (absent)", () => {
   assert.equal(R.contentEquals("studio", { lede_studio: null }, { lede_studio: null }), true);
   assert.equal(R.contentEquals("studio", { lede_studio: " Hi " }, { lede_studio: "Hi" }), true);
   assert.equal(R.contentEquals("studio", {}, { lede_studio: "" }), true);
+});
+
+test("Stage 2B-3 review: no dead fields, PVText sinks escaped, single-pass templates", async () => {
+  const { readFileSync, readdirSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const root = new URL("..", import.meta.url).pathname;
+  const walk = dir => readdirSync(join(root, dir), { withFileTypes: true })
+    .flatMap(e => e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]);
+  const publicFiles = ["index.html", "site-enhancements.js", "studio-console-7f3c9a.html",
+    ...walk("assets/js")].filter(f => !f.endsWith("content-registry.js") && !f.includes("/admin/"));
+  const source = publicFiles.map(f => readFileSync(join(root, f), "utf8")).join("\n");
+  const dynamic = /^(works_category_sub_|track_status_|seo_title_|heading_.*_em$|cta_heading_em$)/;
+  const dead = R.pages.flatMap(p => p.fields.map(f => f.key))
+    .filter(key => !source.includes(key) && !dynamic.test(key));
+  assert.deepEqual(dead, [], "registry fields must render somewhere public");
+
+  const sections = readFileSync(join(root, "assets/js/alt4-sections.js"), "utf8");
+  assert.match(sections, /esc\(window\.PVText\("works_empty_title"/,
+    "works empty title must be escaped before innerHTML");
+  assert.doesNotMatch(source, /\.innerHTML\s*=\s*window\.PVText\(/,
+    "no raw PVText innerHTML sink");
+
+  const shell = readFileSync(join(root, "assets/js/alt4-shell.js"), "utf8");
+  assert.match(shell, /replace\(\/\\\{/, "PVText substitution is single-pass");
+  assert.doesNotMatch(shell, /out\.split\("\{" \+ name/,
+    "PVText must not re-expand placeholders inside substituted values");
 });
