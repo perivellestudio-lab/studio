@@ -31,6 +31,15 @@ function pick(source, fields, check = isText) {
 }
 const pickList = (value, map) => (Array.isArray(value) ? value.filter(isObject).map(map) : undefined);
 const textList = value => (Array.isArray(value) ? value.filter(isText) : undefined);
+/* Explicit unpublished/hidden/draft legacy items never go public;
+   items without any flag stay compatible (legacy data has none). */
+function isPublicLegacy(item) {
+  if (!isObject(item)) return false;
+  if (item.published === false || item.visible === false || item.is_visible === false ||
+      item.active === false || item.draft === true || item.hidden === true) return false;
+  const state = String(item.visibility || item.status || "").toLowerCase();
+  return !["draft", "hidden", "unpublished", "private", "archived"].includes(state);
+}
 function legacyWork(w, fields) {
   const out = pick(w, fields);
   const list = pickList(w.credits, c => pick(c, ["producer_id", "role"]));
@@ -61,7 +70,7 @@ const SANITIZERS = {
   service_prices: v => pickList(v, item => pick(item, ["name", "price"], isTextOrNumber)),
   studio_producers: v => {
     const list = pickList(v, p => {
-      if (p.active === false) return null;
+      if (!isPublicLegacy(p)) return null;
       const out = pick(p, ["id", "name", "role", "bio", "photo"]);
       if (textList(p.tags)) out.tags = textList(p.tags);
       if (typeof p.active === "boolean") out.active = p.active;
@@ -69,20 +78,41 @@ const SANITIZERS = {
     });
     return list && list.filter(Boolean);
   },
-  portfolio_categories: v => pickList(v, c => pick(c, ["id", "name", "description"])),
-  featured_portfolio: v => pickList(v, w =>
-    legacyWork(w, ["id", "title", "description", "category", "image", "video_url", "audio_url", "creator", "duration"])),
-  portfolio_videos: v => pickList(v, cat => {
-    const out = pick(cat, ["id", "name"]);
-    if (textList(cat.videos)) out.videos = textList(cat.videos);
-    const videoWorks = pickList(cat.video_works, w =>
-      legacyWork(w, ["work_id", "title", "description", "duration"]));
-    if (videoWorks) out.video_works = videoWorks;
-    const audioWorks = pickList(cat.audio_works, w =>
-      legacyWork(w, ["work_id", "title", "description", "audio_url", "cover_image_url", "duration"]));
-    if (audioWorks) out.audio_works = audioWorks;
-    return out;
-  })
+  portfolio_categories: v => {
+    const list = pickList(v, c => (isPublicLegacy(c) ? pick(c, ["id", "name", "description"]) : null));
+    return list && list.filter(Boolean);
+  },
+  featured_portfolio: v => {
+    const list = pickList(v, w => (isPublicLegacy(w)
+      ? legacyWork(w, ["id", "title", "description", "category", "image", "video_url", "audio_url", "creator", "duration"])
+      : null));
+    return list && list.filter(Boolean);
+  },
+  portfolio_videos: v => {
+    const list = pickList(v, cat => {
+      if (!isPublicLegacy(cat)) return null;
+      const out = pick(cat, ["id", "name"]);
+      /* videos[i] pairs with video_works[i] in the frontend, so filter
+         both arrays together by index; an invalid URL becomes "" in
+         place instead of shifting later videos onto the wrong work. */
+      const rawVideos = Array.isArray(cat.videos) ? cat.videos : [];
+      const rawWorks = Array.isArray(cat.video_works) ? cat.video_works : [];
+      const videos = [], videoWorks = [];
+      rawWorks.forEach((w, i) => {
+        if (!isPublicLegacy(w)) return;
+        videos.push(isText(rawVideos[i]) ? rawVideos[i] : "");
+        videoWorks.push(legacyWork(w, ["work_id", "title", "description", "duration"]));
+      });
+      if (rawWorks.length) { out.videos = videos; out.video_works = videoWorks; }
+      else if (textList(cat.videos)) out.videos = rawVideos.map(u => (isText(u) ? u : ""));
+      const audioWorks = pickList(cat.audio_works, w => (isPublicLegacy(w)
+        ? legacyWork(w, ["work_id", "title", "description", "audio_url", "cover_image_url", "duration"])
+        : null));
+      if (audioWorks) out.audio_works = audioWorks.filter(Boolean);
+      return out;
+    });
+    return list && list.filter(Boolean);
+  }
 };
 const PUBLIC_KEYS = Object.keys(SANITIZERS);
 
@@ -96,8 +126,9 @@ export default async function handler(req, res) {
     if (!response.ok) { console.error("[site-config] Supabase read failed", { status: response.status }); return res.status(503).json({ ok: false, message: "Public site settings are temporarily unavailable." }); }
     const rows = await response.json(), settings = {};
     for (const row of Array.isArray(rows) ? rows : []) {
-      const sanitize = SANITIZERS[row && row.setting_key];
-      if (!sanitize) continue;
+      const key = row && row.setting_key;
+      if (!Object.hasOwn(SANITIZERS, key)) continue;
+      const sanitize = SANITIZERS[key];
       const value = sanitize(row.setting_value);
       if (value !== undefined) settings[row.setting_key] = value;
     }
