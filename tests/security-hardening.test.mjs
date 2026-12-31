@@ -192,3 +192,9 @@ test("Turnstile: secret unset -> skipped, form path continues (no fail-closed)",
 });
 
 test("commission requires Terms agreement server-side", async () => { const res=mockRes(); await commission({method:"POST",headers:{},body:{name:"A"}},res); assert.equal(res.code,400); assert.match(res.body.message,/Terms/); });
+
+test("terms checkbox is fixed 18px, not stretched by generic form input styles", () => {
+  const css = readFileSync(new URL("../assets/css/alt4.css", import.meta.url), "utf8");
+  assert.match(css, /\.drawer \.terms-check\{display:flex;gap:9px;align-items:center;/);
+  assert.match(css, /\.drawer \.terms-check input\{width:18px;height:18px;min-height:18px;flex:0 0 auto;margin:0;padding:0;accent-color:var\(--pink\);cursor:pointer\}/);
+});
