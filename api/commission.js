@@ -38,6 +38,10 @@ export default async function handler(req, res) {
   const clean = (value, max = 1000) =>
     String(value ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, max);
 
+  const termsAccepted = data.termsAccepted === true || ["yes", "on", "true"].includes(clean(data.termsAccepted, 10).toLowerCase());
+  delete data.termsAccepted;
+  if (!termsAccepted) return res.status(400).json({ ok: false, message: "Please read and agree to the Terms & Licensing before sending." });
+
   // Quietly discard bot submissions caught by the hidden honeypot field.
   if (clean(data.website, 120)) return res.status(200).json({ ok: true });
 

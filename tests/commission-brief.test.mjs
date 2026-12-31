@@ -26,8 +26,8 @@ test("brief accepts short concepts, rejects blank input, and preserves other fie
     return new Response(null, {status:204});
   });
   async function send(brief, dynamic, name="Studio") {
-    const common = {name, contact:"tester", license:"Content"};
-    const body = dynamic ? {service_id:"bgm", form_version_id:"v1", answers:{...common, brief}}
+    const common = {name, contact:"tester", license:"Content", termsAccepted:"yes"};
+    const body = dynamic ? {service_id:"bgm", form_version_id:"v1", termsAccepted:"yes", answers:{...common, brief}}
       : {...common, type:"BGM", character:brief};
     const res = {status(code){this.code=code;return this},json(data){this.data=data}};
     await handler({method:"POST",headers:{"x-real-ip":"127.0.0.1"},body}, res);
