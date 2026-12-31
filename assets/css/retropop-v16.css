@@ -854,17 +854,17 @@ html body #faq .faq-group{
  padding:0;margin:22px 0 0;border-radius:14px;overflow:clip
 }
 #faq .faq-group-head{
- --cover:#fba1c9;grid-column:1;grid-row:1 / span 5;align-self:stretch;
+ --art:url(../img/faq-start.webp);--cover:#fba1c9;grid-column:1;grid-row:1 / span 5;align-self:stretch;
  display:flex;flex-direction:column;align-items:flex-start;gap:8px;position:relative;isolation:isolate;
  margin:0;padding:clamp(18px,2vw,32px);min-height:245px;border-right:2px solid var(--cut);
  background:radial-gradient(#30164620 .9px,transparent 1px) 0 0/5px 5px,var(--cover)
 }
-#faq-quote-group .faq-group-head{--cover:#ffb47e}
-#faq-production-group .faq-group-head{--cover:#8bcaff}
-#faq-rights-group .faq-group-head{--cover:#c5a1ff}
-#faq .faq-group-head::after{content:"";position:absolute;inset:auto 0 5% 0;height:106px;background:url(../img/tape.svg) center/contain no-repeat;z-index:-1}
+#faq-quote-group .faq-group-head{--art:url(../img/faq-quote.webp);--cover:#ffb47e}
+#faq-production-group .faq-group-head{--art:url(../img/faq-production.webp);--cover:#8bcaff}
+#faq-rights-group .faq-group-head{--art:url(../img/faq-rights.webp);--cover:#c5a1ff}
+#faq .faq-group-head::after{content:"";position:absolute;inset:auto 0 12px 0;height:clamp(130px,10vw,170px);background:var(--art) center/contain no-repeat;z-index:-1}
 html body #faq .faq-group h3{color:#241231;font:400 clamp(36px,3vw,55px)/1 PVPoster;text-transform:uppercase;letter-spacing:.005em;text-shadow:none;overflow-wrap:anywhere}
-#faq .faq-group-head small{color:#382045;font:600 14px/1.4 var(--body);text-shadow:none;padding-bottom:116px}
+#faq .faq-group-head small{color:#382045;font:600 14px/1.4 var(--body);text-shadow:none;padding-bottom:clamp(134px,10.5vw,176px)}
 #faq .faq-group-no{display:none}
 #faq .faq-item{grid-column:2;margin-inline:clamp(12px,1.6vw,28px);border-top:0}
 #faq .faq-item:last-child{border-bottom:0}
@@ -890,8 +890,8 @@ body #faq .faq-q{padding:18px 0;border:0;gap:10px;scroll-margin-top:100px}
  #faq .faq-index .faq-jump{grid-template-columns:16px minmax(0,1fr);gap:7px;min-height:48px;padding:9px;font-size:14px}
  #faq .faq-index .faq-jump small{display:none}
  html body #faq .faq-group{display:block;margin-top:17px}
- #faq .faq-group-head{min-height:0;padding:16px 28% 16px 15px;gap:4px;border-right:0;border-bottom:2px solid var(--cut)}
- #faq .faq-group-head::after{inset:8px 0 8px auto;height:auto;width:29%}
+ #faq .faq-group-head{min-height:0;padding:16px 30% 16px 15px;gap:4px;border-right:0;border-bottom:2px solid var(--cut)}
+ #faq .faq-group-head::after{inset:8px 4px 8px auto;height:auto;width:27%}
  html body #faq .faq-group h3{font-size:30px}
  #faq .faq-group-head small{padding:0;font-size:13px}
  body #faq .faq-q{padding:14px 0}
