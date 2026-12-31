@@ -233,7 +233,7 @@
   var lib = { works: [], cat: "", producer: "", openId: "", playing: false,
     error: false, ended: false, openSrc: "", pendingSeek: null,
     entered: false, bound: false, switchTimer: 0, headPlayState: "",
-    durations: {}, probeFailed: {}, probeActive: false, brokenCovers: {},
+    durations: {}, durationBySrc: {}, probeFailed: {}, probeActive: false, brokenCovers: {},
     peaks: {}, peaksTried: {}, peaksActive: false, peaksPending: null, audioCtx: null };
   function reducedMotion() {
     return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -759,15 +759,30 @@
      Failures stay "—" (playing the work still fills it in). */
   function probeDurations(list) {
     if (lib.probeActive) return; /* one active probe, ever */
+    /* no audio bytes while Works is a hidden tab: durations probe
+       only once the visitor actually opens Works (hashchange and
+       maybeEnter re-call this), never during home page load */
+    var root = $("#worksLibrary");
+    if (!root || root.offsetParent === null) return;
     var queue = list.filter(function (w) {
-      return w.audio && !w.duration && !Number.isFinite(lib.durations[String(w.id)]) &&
-        !lib.probeFailed[String(w.id)];
+      if (!w.audio || w.duration || Number.isFinite(lib.durations[String(w.id)]) ||
+          lib.probeFailed[String(w.id)]) return false;
+      var cached = lib.durationBySrc[w.audio];
+      if (Number.isFinite(cached)) { /* same file probed as a Freebie */
+        lib.durations[String(w.id)] = cached;
+        $$("[data-dur-for]").forEach(function (cell) {
+          if (cell.getAttribute("data-dur-for") === String(w.id)) cell.textContent = fmtTime(cached);
+        });
+        return false;
+      }
+      return true;
     });
     if (!queue.length) return;
     var w = queue[0], id = String(w.id);
     lib.probeActive = true;
     var probe = document.createElement("audio");
     probe.preload = "metadata";
+    probe.crossOrigin = "anonymous";
     var settled = false;
     var timer = setTimeout(function () { finish(false); }, 5000);
     var finish = function (ok) {
@@ -784,6 +799,7 @@
       var ok = Number.isFinite(probe.duration) && probe.duration > 0;
       if (ok) {
         lib.durations[id] = probe.duration;
+        lib.durationBySrc[w.audio] = probe.duration;
         $$("[data-dur-for]").forEach(function (cell) {
           if (cell.getAttribute("data-dur-for") === id) cell.textContent = fmtTime(probe.duration);
         });
@@ -1131,7 +1147,7 @@
     });
     addEventListener("hashchange", function () {
       requestAnimationFrame(function () {
-        scrollActiveChipIntoStrip(true); maybeEnter();
+        scrollActiveChipIntoStrip(true); maybeEnter(); probeDurations(visibleWorks());
       });
     });
   }
@@ -1649,7 +1665,7 @@
     if (!item || freebiesState.peaks[item.key] || freebiesState.decoding[item.key]) return;
     if (!window.fetch || !(window.OfflineAudioContext || window.webkitOfflineAudioContext)) return;
     freebiesState.decoding[item.key] = true;
-    fetch(item.previewUrl).then(function (r) {
+    fetch(item.previewUrl,{cache:"force-cache"}).then(function (r) {
       if (!r.ok) throw new Error("fetch");
       return r.arrayBuffer();
     }).then(function (buf) {
@@ -1674,13 +1690,28 @@
       .then(function () { delete freebiesState.decoding[item.key]; });
   }
   function freebieProbeDurations() {
-    var queue = freebiesState.items.filter(function (i) { return !Number.isFinite(freebiesState.durations[i.key]); });
+    /* hidden tab: no audio bytes on home load; hashchange re-calls */
+    var section = $("#freebies");
+    if (!section || section.offsetParent === null) return;
+    var queue = freebiesState.items.filter(function (i) {
+      if (Number.isFinite(freebiesState.durations[i.key])) return false;
+      var cached = lib.durationBySrc[i.previewUrl];
+      if (Number.isFinite(cached)) {
+        freebiesState.durations[i.key] = cached;
+        var row = document.querySelector('.freebie-track[data-freebie-key="' + CSS.escape(i.key) + '"]');
+        var d = row && row.querySelector("[data-freebie-duration]");
+        if (d) d.textContent = freebieFmt(cached);
+        return false;
+      }
+      return true;
+    });
     var next = function () {
       var item = queue.shift(); if (!item) return;
       var probe = new Audio(); probe.preload = "metadata"; probe.crossOrigin = "anonymous";
       var done = function () {
         if (Number.isFinite(probe.duration) && probe.duration > 0) {
           freebiesState.durations[item.key] = probe.duration;
+          lib.durationBySrc[item.previewUrl] = probe.duration;
           var row = document.querySelector('.freebie-track[data-freebie-key="' + CSS.escape(item.key) + '"]');
           var d = row && row.querySelector("[data-freebie-duration]");
           if (d) d.textContent = freebieFmt(probe.duration);
@@ -1691,7 +1722,7 @@
       probe.addEventListener("error", done, { once: true });
       probe.src = item.previewUrl;
     };
-    next(); next(); next();
+    next();
   }
   function freebiePlay(item, seekRatio) {
     if (!item || !window.perivellePlayTrack) return;
@@ -1869,6 +1900,12 @@
           }
           freebieSyncRows();
         });
+      });
+    }
+    if (!freebiesState.hashBound) {
+      freebiesState.hashBound = true;
+      addEventListener("hashchange", function () {
+        requestAnimationFrame(freebieProbeDurations);
       });
     }
     scanCoverImgs(grid);
