@@ -618,7 +618,7 @@
     <input id="pvAudioVolume" type="range" min="0" max="1" step="0.01" value="0.72" aria-label="Volume" data-content-attr="aria-label:player_volume_aria_label">
     <span class="vol-val" id="pvAudioVolumeValue">72%</span>
   </div>
-  <audio id="pvAudioElement" preload="metadata" crossorigin="anonymous"></audio>
+  <audio id="pvAudioElement" preload="none" crossorigin="anonymous"></audio>
 </div>
 
 <script>window.__pvContentText=window.__pvContentText||{};window.PVText=window.PVText||function(key,fallback,vars){var v=window.__pvContentText[key];var out=typeof v==="string"&&v.trim()?v:fallback;if(vars)out=String(out).replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g,function(m,name){return Object.prototype.hasOwnProperty.call(vars,name)?String(vars[name]==null?"":vars[name]):m});return out};</script>
