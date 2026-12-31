@@ -10,6 +10,11 @@ export default async function handler(req, res) {
     return send(res, 405, { ok: false, message: "Method not allowed." });
   }
 
+  const unknownParams = Object.keys(req.query || {}).filter(name => name !== "resource");
+  if (unknownParams.length) {
+    return send(res, 400, { ok: false, message: "Unknown query parameter." });
+  }
+
   const resource = String(req.query?.resource || "all");
   const available = getCmsResourceNames("public");
   if (resource !== "all" && !available.includes(resource)) {

@@ -16,6 +16,8 @@ function parseBody(req) {
 }
 
 export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "private, no-store, max-age=0");
+  res.setHeader("Vary", "Cookie");
   if (!["GET", "POST", "PATCH", "DELETE"].includes(req.method)) {
     res.setHeader("Allow", "GET, POST, PATCH, DELETE");
     return send(res, 405, { ok: false, message: "Method not allowed." });
@@ -37,8 +39,6 @@ export default async function handler(req, res) {
       }
       const names = resource === "all" ? available : [resource];
       const entries = await Promise.all(names.map(async name => [name, await readCmsResource(name, "admin")]));
-      res.setHeader("Cache-Control", "private, no-store, max-age=0");
-      res.setHeader("Vary", "Cookie");
       return send(res, 200, { ok: true, data: Object.fromEntries(entries) });
     }
 
@@ -50,8 +50,6 @@ export default async function handler(req, res) {
     else if (req.method === "PATCH") rows = await updateCmsRecord(resource, req.query, body);
     else rows = await archiveCmsRecord(resource, req.query, body);
 
-    res.setHeader("Cache-Control", "private, no-store, max-age=0");
-    res.setHeader("Vary", "Cookie");
     return send(res, 200, { ok: true, data: Array.isArray(rows) ? rows[0] || null : rows });
   } catch (error) {
     const status = error.status || 502;
