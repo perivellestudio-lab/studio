@@ -782,7 +782,7 @@
     lib.probeActive = true;
     var probe = document.createElement("audio");
     probe.preload = "metadata";
-    probe.crossOrigin = "anonymous";
+    probe.crossOrigin = "anonymous"; /* same cache entry as the player */
     var settled = false;
     var timer = setTimeout(function () { finish(false); }, 5000);
     var finish = function (ok) {
@@ -1665,7 +1665,7 @@
     if (!item || freebiesState.peaks[item.key] || freebiesState.decoding[item.key]) return;
     if (!window.fetch || !(window.OfflineAudioContext || window.webkitOfflineAudioContext)) return;
     freebiesState.decoding[item.key] = true;
-    fetch(item.previewUrl,{cache:"force-cache"}).then(function (r) {
+    fetch(item.previewUrl, { cache: "force-cache" }).then(function (r) {
       if (!r.ok) throw new Error("fetch");
       return r.arrayBuffer();
     }).then(function (buf) {
