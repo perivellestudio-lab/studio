@@ -126,6 +126,11 @@ test("admin handlers set no-store before any auth/method rejection", async () =>
 
 /* --- Turnstile two-mode behaviour on the commission form --- */
 
+test("Turnstile widget only appears when interaction is required", () => {
+  const shell = readFileSync(new URL("../assets/js/alt4-shell.js", import.meta.url), "utf8");
+  assert.match(shell, /appearance:\s*"interaction-only"/);
+});
+
 const commissionReq = body => ({
   method: "POST",
   headers: { "x-forwarded-for": "1.2.3.4, 203.0.113.9" },
