@@ -830,3 +830,26 @@ html body #producerProfileDialog{
   #producerProfileDialog .producer-profile-tags{justify-content:center}
   #producerProfileDialog .producer-profile-bio{margin-top:10px}
 }
+
+/* Shared desktop gutters. Keep lookup forms and reading columns bounded. */
+@media(min-width:1024px){
+ html:root[data-theme]{--studio-gutter:max(5vw,calc(14vw - 126px),calc(50vw - 1500px))}
+ html body main .sec:not(#track){
+  max-width:none;padding-inline:var(--studio-gutter)
+ }
+ body main .view-pad :is(#services,#team.sec,#commission,#faq,#license){background-position-x:right calc(var(--studio-gutter) - 1.5vw)}
+ html body #poster{width:calc(100% - 2 * var(--studio-gutter));max-width:none}
+ html:root[data-theme] body #studioFooter{padding-inline:var(--studio-gutter)}
+}
+@media(min-width:1140px){
+ html:root[data-theme] body .topbar{
+  padding-inline:min(var(--studio-gutter),max(32px,calc(50vw - 574px)))
+ }
+}
+#faq{--topic-top:96px}
+html body #faq .faq-index{top:var(--topic-top)}
+#faq .faq-group{scroll-margin-top:var(--topic-top)}
+#faq .faq-jump:disabled{opacity:.48;cursor:default}
+@media(max-width:860px){
+ #faq{--topic-top:76px}
+}

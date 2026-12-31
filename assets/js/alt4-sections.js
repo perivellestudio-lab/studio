@@ -2036,6 +2036,7 @@
     });
     var input = $("#faqSearch", root), clearBtn = $("#faqClearSearch", root),
         countEl = $("#faqCount", root), emptyEl = $("#faqEmpty", root);
+    var jumps = $$("[data-faq-jump]", root);
     function applySearch() {
       var term = input.value.trim().toLowerCase();
       clearBtn.hidden = !term;
@@ -2053,6 +2054,11 @@
       $$(".faq-group", root).forEach(function (g) {
         g.hidden = !$$("[data-faq-item]", g).some(function (i) { return !i.hidden; });
       });
+      jumps.forEach(function (j) {
+        var target = document.getElementById(j.getAttribute("data-faq-jump"));
+        j.disabled = !target || target.hidden;
+      });
+      resetTopic();
       emptyEl.hidden = shown > 0;
       countEl.textContent = term ? window.PVText("faq_count_filtered_template", "{shown} of {count} questions", { shown: shown, count: items.length }) : window.PVText("faq_count_template", "{count} questions", { count: items.length });
     }
@@ -2060,54 +2066,71 @@
     if (input) {
       input.addEventListener("input", applySearch);
       clearBtn.addEventListener("click", function () { input.value = ""; applySearch(); input.focus(); });
-      applySearch();
     }
-    var jumps = $$("[data-faq-jump]", root);
     function markJump(id) {
       jumps.forEach(function (j) {
         if (j.getAttribute("data-faq-jump") === id) j.setAttribute("aria-current", "true");
         else j.removeAttribute("aria-current");
       });
     }
-    /* V16: a click selects exactly one topic and pins it; manual
-       scrolling follows the heading nearest the fixed navigation,
-       independent of observer order (FAQ 01 stays 01 clicked from 02). */
-    var groups = $$(".faq-group", root), pinnedY = null, faqFrame = 0;
+    /* Use the same reference line for topic jumps and manual scrolling.
+       Only extend a short page when a requested jump needs the space. */
+    var groups = $$(".faq-group", root), faqFrame = 0;
+    var main = $(".faq-main", root), extra = 0, pinned = null;
+    function topicTop() {
+      return parseFloat(getComputedStyle(root).getPropertyValue("--topic-top")) || 0;
+    }
+    function setExtra(px) {
+      if (extra === px) return;
+      extra = px;
+      main.style.paddingBottom = px ? px + "px" : "";
+      var lenis = window.__perivelleLenis;
+      if (lenis && lenis.resize) lenis.resize();
+    }
     function syncTopic() {
       faqFrame = 0;
-      if (!root.getClientRects().length) { pinnedY = null; return; }
-      if (pinnedY !== null && Math.abs(window.scrollY - pinnedY) < 2) return;
-      pinnedY = null;
-      var active = null;
+      if (!root.getClientRects().length) { pinned = null; setExtra(0); return; }
+      var line = topicTop(), active = null, last = null;
+      var end = document.documentElement.scrollHeight - window.innerHeight;
+      var atEnd = window.scrollY >= end - 1 && window.scrollY > 0;
+      if (pinned && !pinned.hidden && Math.abs(pinned.getBoundingClientRect().top - line) <= 1) {
+        markJump(pinned.id);
+        return;
+      }
+      pinned = null;
+      if (extra && window.scrollY < end - extra - 1) setExtra(0);
       groups.forEach(function (group) {
-        if (!group.hidden && (!active || group.getBoundingClientRect().top <= 115)) active = group;
+        if (group.hidden) return;
+        last = group;
+        if (!active || group.getBoundingClientRect().top <= line + 1) active = group;
       });
+      if (atEnd && !extra) active = last;
       markJump(active ? active.id : "");
     }
     function queueTopic() {
       if (!faqFrame) faqFrame = requestAnimationFrame(syncTopic);
     }
-    function resetTopic() { pinnedY = null; queueTopic(); }
+    function resetTopic() { pinned = null; setExtra(0); queueTopic(); }
     jumps.forEach(function (j) {
       j.addEventListener("click", function () {
         var el = document.getElementById(j.getAttribute("data-faq-jump"));
         if (!el || el.hidden) return;
-        var y = Math.max(0, window.scrollY + el.getBoundingClientRect().top - 92);
+        var y = Math.max(0, window.scrollY + el.getBoundingClientRect().top - topicTop());
+        var limit = document.documentElement.scrollHeight - window.innerHeight - extra;
+        setExtra(Math.max(0, Math.ceil(y - limit)));
+        pinned = el;
         var lenis = window.__perivelleLenis;
         if (lenis && !reducedFaq) lenis.scrollTo(y, { immediate: true });
         else window.scrollTo({ top: y, behavior: "instant" });
-        pinnedY = window.scrollY;
         markJump(el.id);
       });
     });
     window.addEventListener("scroll", queueTopic, { passive: true });
     window.addEventListener("resize", resetTopic);
     window.addEventListener("hashchange", resetTopic);
-    if (input) input.addEventListener("input", resetTopic);
-    if (clearBtn) clearBtn.addEventListener("click", resetTopic);
     if (window.ResizeObserver) new ResizeObserver(queueTopic).observe(root);
-    if (jumps.length) markJump(jumps[0].getAttribute("data-faq-jump"));
     queueTopic();
+    if (input) applySearch();
   })();
 
   /* ---------- bottom player: every uploaded BGM, shuffled ----------

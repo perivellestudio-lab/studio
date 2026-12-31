@@ -31,12 +31,12 @@ html body main #team .lede{
 #team .oc-tools{margin:clamp(32px,3vw,60px) 0 22px}
 #team .oc-find{
  display:flex;align-items:center;gap:12px;
- padding:8px 3px;border-bottom:1px solid currentColor
+ padding:5px 3px;border-bottom:1px solid currentColor
 }
-#team .oc-find svg{width:25px;flex:none}
+#team .oc-find svg{width:20px;flex:none}
 #team .oc-find input{
  background:transparent;border:none;color:inherit;outline:none;box-shadow:none;
- font:clamp(16px,1.25vw,22px)/1.5 PVText,sans-serif;width:100%;min-width:0;padding:0
+ font:clamp(15px,1.05vw,17px)/1.5 PVText,sans-serif;width:100%;min-width:0;padding:0
 }
 #team .oc-find input::placeholder{color:inherit;opacity:.8}
 #team .oc-find:focus-within{box-shadow:0 2px var(--punch)}
@@ -47,7 +47,7 @@ html body main #team .lede{
 #team .oc-index button:hover{color:var(--punch)}
 @media(min-width:761px){
  #team .oc-tools{
-  display:grid;grid-template-columns:auto auto 1fr clamp(220px,24vw,370px) auto;
+  display:grid;grid-template-columns:auto auto 1fr clamp(190px,18vw,280px) auto;
   align-items:center;column-gap:12px
  }
  #team .oc-index{display:contents}
@@ -128,3 +128,15 @@ html body #team .team-card.person h3{
 #cmsEditor .oc-controls input[type=color]{width:42px;padding:2px;vertical-align:middle}
 #cmsEditor .oc-controls select{width:auto;max-width:100%}
 .oc-controls output{min-width:40px;text-align:right}
+
+@media(min-width:1024px){
+ html body main #team.sec{max-width:none;padding-inline:var(--studio-gutter)}
+}
+@media(min-width:1441px){
+ #team .team-grid.trio[data-size="3"]{
+  width:min(calc(85.5% + (100vw - 1440px)*.12),100%,1480px)
+ }
+}
+@media(min-width:2160px){
+ #team .team-grid.trio{grid-template-columns:repeat(auto-fill,minmax(max(350px,15%),1fr))}
+}
