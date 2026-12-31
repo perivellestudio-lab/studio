@@ -1993,14 +1993,14 @@
 
   /* ---------- FAQ Simple & Clear (owner-approved 2026-12-17) ----------
      Static markup in index.html; this only enhances: accordion,
-     search, expand/collapse, topic jump + scrollspy, arrow-key travel.
+     search, expand/collapse, topic selection, arrow-key travel.
      Jump controls are buttons (not hash links) so the tab router and
      #faq hash contract stay untouched. */
   (function initFaq() {
     var root = $("#faq");
     if (!root) return;
     var items = $$("[data-faq-item]", root);
-    var reducedFaq = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
     root.classList.add("faq-enhanced");
     function setOpen(item, open) {
       item.classList.toggle("open", open);
@@ -2026,107 +2026,60 @@
       items.filter(function (i) { return !i.hidden; }).forEach(function (i) { setOpen(i, true); });
     });
     if (collapseBtn) collapseBtn.addEventListener("click", function () {
-      items.forEach(function (i) { setOpen(i, false); });
+      items.forEach(function (i) { if (!i.hidden) setOpen(i, false); });
     });
     var input = $("#faqSearch", root), clearBtn = $("#faqClearSearch", root),
         countEl = $("#faqCount", root), emptyEl = $("#faqEmpty", root);
     var jumps = $$("[data-faq-jump]", root);
+    var groups = $$(".faq-group", root);
+    var selected = groups[0].id, searchTopic = "";
     function applySearch() {
       var term = input.value.trim().toLowerCase();
-      clearBtn.hidden = !term;
+      var current = term ? searchTopic : selected;
+      clearBtn.hidden = !input.value;
       var shown = 0;
-      items.forEach(function (item) {
-        var hit = !term || (item.getAttribute("data-text") || "").indexOf(term) >= 0;
-        item.hidden = !hit;
-        if (hit) shown++;
-        var qt = $(".faq-qt", item), plain = qt.textContent;
-        var at = term ? plain.toLowerCase().indexOf(term) : -1;
-        if (at >= 0) {
-          qt.innerHTML = esc(plain.slice(0, at)) + "<mark>" + esc(plain.slice(at, at + term.length)) + "</mark>" + esc(plain.slice(at + term.length));
-        } else qt.textContent = plain;
+      groups.forEach(function (group) {
+        var matches = 0;
+        var visible = !current || group.id === current;
+        $$("[data-faq-item]", group).forEach(function (item) {
+          var hit = !term || (item.getAttribute("data-text") || "").includes(term);
+          if (hit) matches++;
+          item.hidden = !visible || !hit;
+          if (item.hidden) return;
+          shown++;
+          var qt = $(".faq-qt", item), plain = qt.textContent;
+          var at = term ? plain.toLowerCase().indexOf(term) : -1;
+          if (at >= 0) {
+            var mark = document.createElement("mark");
+            mark.textContent = plain.slice(at, at + term.length);
+            qt.replaceChildren(plain.slice(0, at), mark, plain.slice(at + term.length));
+          } else if (qt.querySelector("mark")) qt.textContent = plain;
+        });
+        group.hidden = !visible || !matches;
+        group.classList.toggle("few-matches", matches < 3);
+        var button = jumps.find(function (j) { return j.dataset.faqJump === group.id; });
+        if (!button) return;
+        button.disabled = !matches;
+        button.setAttribute("aria-controls", group.id);
+        button.setAttribute("aria-pressed", String(current === group.id));
+        $("small", button).textContent = matches;
       });
-      $$(".faq-group", root).forEach(function (g) {
-        g.hidden = !$$("[data-faq-item]", g).some(function (i) { return !i.hidden; });
-      });
-      jumps.forEach(function (j) {
-        var target = document.getElementById(j.getAttribute("data-faq-jump"));
-        j.disabled = !target || target.hidden;
-      });
-      resetTopic();
       emptyEl.hidden = shown > 0;
       countEl.textContent = term ? window.PVText("faq_count_filtered_template", "{shown} of {count} questions", { shown: shown, count: items.length }) : window.PVText("faq_count_template", "{count} questions", { count: items.length });
     }
-    window.perivelleApplyFaqSearch = applySearch;
-    if (input) {
-      input.addEventListener("input", applySearch);
-      clearBtn.addEventListener("click", function () { input.value = ""; applySearch(); input.focus(); });
-    }
-    function markJump(id) {
-      jumps.forEach(function (j) {
-        if (j.getAttribute("data-faq-jump") === id) j.setAttribute("aria-current", "true");
-        else j.removeAttribute("aria-current");
-      });
-    }
-    /* Use the same reference line for topic jumps and manual scrolling.
-       Only extend a short page when a requested jump needs the space. */
-    var groups = $$(".faq-group", root), faqFrame = 0;
-    var main = $(".faq-main", root), extra = 0, pinned = null;
-    function topicTop() {
-      return parseFloat(getComputedStyle(root).getPropertyValue("--topic-top")) || 0;
-    }
-    function setExtra(px) {
-      if (extra === px) return;
-      extra = px;
-      main.style.paddingBottom = px ? px + "px" : "";
-      var lenis = window.__perivelleLenis;
-      if (lenis && lenis.resize) lenis.resize();
-    }
-    function syncTopic() {
-      faqFrame = 0;
-      if (!root.getClientRects().length) { pinned = null; setExtra(0); return; }
-      var line = topicTop(), active = null, last = null;
-      var end = document.documentElement.scrollHeight - window.innerHeight;
-      var atEnd = window.scrollY >= end - 1 && window.scrollY > 0;
-      if (pinned && !pinned.hidden && Math.abs(pinned.getBoundingClientRect().top - line) <= 1) {
-        markJump(pinned.id);
-        return;
-      }
-      pinned = null;
-      if (extra && window.scrollY < end - extra - 1) setExtra(0);
-      // Reading position scrolls ahead of the sticky edge by at most one FAQ row.
-      var readingLine = line + Math.min(88, Math.max(0, window.innerHeight - line) * 0.15);
-      groups.forEach(function (group) {
-        if (group.hidden) return;
-        last = group;
-        if (!active || group.getBoundingClientRect().top <= readingLine) active = group;
-      });
-      if (atEnd && !extra) active = last;
-      markJump(active ? active.id : "");
-    }
-    function queueTopic() {
-      if (!faqFrame) faqFrame = requestAnimationFrame(syncTopic);
-    }
-    function resetTopic() { pinned = null; setExtra(0); queueTopic(); }
-    jumps.forEach(function (j) {
-      j.addEventListener("click", function () {
-        var el = document.getElementById(j.getAttribute("data-faq-jump"));
-        if (!el || el.hidden) return;
-        var y = Math.max(0, window.scrollY + el.getBoundingClientRect().top - topicTop());
-        var limit = document.documentElement.scrollHeight - window.innerHeight - extra;
-        setExtra(Math.max(0, Math.ceil(y - limit)));
-        pinned = el;
-        var lenis = window.__perivelleLenis;
-        if (lenis && !reducedFaq) lenis.scrollTo(y, { immediate: true });
-        else window.scrollTo({ top: y, behavior: "instant" });
-        markJump(el.id);
+    jumps.forEach(function (button) {
+      button.addEventListener("click", function () {
+        var id = button.dataset.faqJump;
+        if (input.value.trim()) searchTopic = searchTopic === id ? "" : id;
+        else selected = id;
+        applySearch();
       });
     });
-    window.addEventListener("scroll", queueTopic, { passive: true });
-    window.addEventListener("resize", resetTopic);
-    window.addEventListener("hashchange", resetTopic);
-    if (window.ResizeObserver) new ResizeObserver(queueTopic).observe(root);
-    queueTopic();
-    if (input) applySearch();
+    function searchAll() { searchTopic = ""; applySearch(); }
+    window.perivelleApplyFaqSearch = searchAll;
+    input.addEventListener("input", searchAll);
+    clearBtn.addEventListener("click", function () { input.value = ""; searchAll(); input.focus(); });
+    applySearch();
   })();
 
   /* ---------- bottom player: every uploaded BGM, shuffled ----------
