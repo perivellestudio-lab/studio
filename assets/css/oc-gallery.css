@@ -11,7 +11,7 @@ html[data-theme=light] [data-page=team]{
 }
 html body main #team.sec{max-width:1800px;padding-inline:4.5vw;padding-top:clamp(16px,1.15vw,30px)}
 #team h2[data-identity-heading]{
- font:400 min(7.05vw,128px)/1 PVPoster,Impact,sans-serif;
+ font:400 min(5.95vw,106px)/1 PVPoster,Impact,sans-serif;
  letter-spacing:-.012em;text-align:left;overflow-wrap:anywhere;
  margin:0;max-width:none;display:block;text-wrap:initial
 }
@@ -95,7 +95,7 @@ html body #team .team-card.person h3{
  #team .team-card .team-info{padding-right:calc(var(--arrow) + 10px)}
 }
 @media(max-width:760px){
- #team h2[data-identity-heading]{font-size:9.2vw}
+ #team h2[data-identity-heading]{font-size:8.65vw}
  html body main #team .lede{max-width:none;font-size:15px}
  #team .oc-tools{margin:14px 0}
  #team .oc-find{position:static;width:100%;margin-bottom:16px}
