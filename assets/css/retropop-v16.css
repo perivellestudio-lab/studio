@@ -182,8 +182,8 @@ html body .freebies-edge-tab{background:#662dc3;color:#fff;border:2px solid #201
 }
 #services-glance{border-block:2px dashed var(--line)}
 body .home-faq-tracks,body #faq .faq-group{background:var(--paper);border:2px solid var(--cut);box-shadow:var(--stamp);border-radius:10px}
-body .home-faq-track{padding:22px}
-body .home-faq-no{font-size:32px}
+body .home-faq-track{padding:22px 22px 22px 0;grid-template-columns:72px minmax(0,1fr);gap:0}
+body .home-faq-no{align-self:center;justify-self:center;padding:0;line-height:0}
 body main .cta-band{margin-top:10px;background:var(--dots),var(--print),#5523aa;color:white;border-block:3px solid var(--plum)}
 body main .cta-band h3 em{color:#ff9ac9}
 body main .cta-band h3{font-size:clamp(47px,5vw,76px)}
@@ -319,7 +319,7 @@ html body #works .wlib-head{padding:14px;gap:10px}
 #works .wlib-cat-count{font-size:16px}
 #works .wlib{gap:18px}
 #works .wlib-table tbody td{padding-block:10px}
-body .home-faq-track{padding:12px;grid-template-columns:32px 1fr;gap:9px}
+body .home-faq-track{padding:12px 12px 12px 0;grid-template-columns:44px minmax(0,1fr)}
 #faq .faq-q{font-size:14px}
 #faq .faq-group-no{min-width:33px;height:33px;font-size:22px}
 #faq .faq-group-head{gap:8px}
@@ -695,7 +695,7 @@ html:root[data-theme]{--mono:PVmono,ui-monospace,monospace}
 /* numbering redesign: custom four-point Perivelle star (✦/✧/✶) */
 .pv-star{width:16px;height:16px;display:inline-block;vertical-align:-.12em;flex:none;color:#ff6da9;fill:currentColor;overflow:visible}
 .pv-star path{fill:currentColor}
-.pv-star--outline{color:#c9a7ff}.pv-star--outline path{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+.pv-star--outline{color:#c9a7ff}
 .pv-star--accent{color:#b794ff}
 html[data-theme="light"] .pv-star{color:#d81b60}
 html[data-theme="light"] .pv-star--outline{color:#7c3aed}
