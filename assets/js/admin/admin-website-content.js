@@ -588,6 +588,17 @@
     var main = el("div", "wc-main");
     var previewWrap = el("aside", "wc-preview-wrap");
     previewWrap.setAttribute("aria-label", "Live preview");
+    previewWrap.id = "wcLivePreview";
+    var previewButton = btn("wc-btn wc-btn-soft", "Hide preview");
+    previewButton.setAttribute("aria-controls", previewWrap.id);
+    previewButton.setAttribute("aria-expanded", "true");
+    previewButton.addEventListener("click", function () {
+      previewWrap.hidden = !previewWrap.hidden;
+      layout.classList.toggle("wc-editor-wide", previewWrap.hidden);
+      previewButton.textContent = previewWrap.hidden ? "Show preview" : "Hide preview";
+      previewButton.setAttribute("aria-expanded", String(!previewWrap.hidden));
+    });
+    toolbar.appendChild(previewButton);
     layout.append(nav, main, previewWrap);
 
     var savebar = el("div", "wc-savebar");

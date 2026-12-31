@@ -146,6 +146,7 @@ function renderOverview(){
  const panel=$("#homePanel");if(!panel)return;
  const st=overviewStats(),loaded=!!ovLoadedAt;
  const setText=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v};
+ setText("ovAttention",loaded?(st.needs===0?"No commissions need attention.":st.needs===1?"1 commission needs attention.":st.needs+" commissions need attention."):"");
  setText("statActive",loaded?st.active:"—");
  setText("statNeeds",loaded?st.needs:"—");
  setText("statProduction",loaded?st.production:"—");
@@ -204,7 +205,7 @@ function renderOverview(){
  const chipText=$("#availChipText"),chip=$("#availChip");
  if(loaded&&chipText&&chipText.textContent!==availStatus)chipText.textContent=availStatus;
  if(loaded&&chip&&chip.dataset.avail!==availStatus)chip.dataset.avail=availStatus;
- setText("ovQuickAvail",loaded?availStatus+(cs.slots?" · "+cs.slots+" slots":""):"Public commission status");
+ setText("ovQuickAvail",loaded?availStatus+(cs.slots?" · "+cs.slots:""):"Public commission status");
  /* Content health, grouped with total counts per group. */
  const{groups,cmsReady}=ovHealthGroups();
  ovHealthItems={};groups.forEach(g=>{ovHealthItems[g.key]=g.items});
@@ -363,6 +364,8 @@ document.addEventListener("click",e=>{
  const act=e.target.closest("[data-ov-action]");
  if(act){const a=act.dataset.ovAction;
   if(a==="needs")applyOverviewFilter("needs");
+  else if(a==="producers")$('.side-item[data-shell-route="producers"]').click();
+  else if(a==="identity")gotoPage("identity");
   else if(a==="works")gotoCms("works","",null);
   else if(a==="freebies")gotoPage("freebies");
   else if(a==="availability")gotoPage("status");
