@@ -550,11 +550,7 @@
     return out;
   }
   function libProducers() {
-    return producers().filter(function (p) {
-      return lib.works.some(function (w) {
-        return w.credits.some(function (c) { return String(c.id) === String(p.id); });
-      });
-    });
+    return producers().filter(function (p) { return clean(p.id); });
   }
   function normalizeLib() {
     if (lib.cat && !lib.works.some(function (w) { return String(w.catId) === lib.cat; })) lib.cat = "";
@@ -604,23 +600,27 @@
     scrollActiveChipIntoStrip(first);
     restore();
   }
-  function renderProducers(first) {
+  function renderProducers() {
     var row = $("#worksProducerRow"), box = $("#worksProducers");
     if (!row || !box) return;
     var prods = libProducers();
     row.hidden = !prods.length;
-    if (!prods.length) { box.innerHTML = ""; return; }
-    var restore = captureFocus(box, "producer");
-    var enter = first && !reducedMotion();
-    var chip = function (id, name, i) {
-      return '<button class="wlib-pchip' + (enter ? " wlib-chip-enter" : "") + '" type="button" data-producer="' + esc(id) +
-        '" aria-pressed="' + String(lib.producer === id) + '"' +
-        (enter ? ' style="--d:' + stagger(i, 40, 160) + '"' : "") + ">" + esc(name) + "</button>";
-    };
-    box.innerHTML = chip("", window.PVText("studio_all_producers", "All producers"), 0) + " " + prods.map(function (p, i) {
-      return chip(String(p.id), clean(p.name) || window.PVText("studio_unnamed_producer", "Unnamed producer"), i + 1);
-    }).join(" ");
-    restore();
+    var select = $("#worksCreator");
+    if (!select) {
+      select = document.createElement("select");
+      select.id = "worksCreator";
+      select.setAttribute("aria-labelledby", "worksProducerLabel");
+      box.appendChild(select);
+      select.addEventListener("change", function () {
+        lib.producer = select.value;
+        applyFilters();
+      });
+    }
+    select.replaceChildren(new Option(window.PVText("studio_all_producers", "All producers"), ""));
+    prods.forEach(function (p) {
+      select.add(new Option(clean(p.name) || window.PVText("studio_unnamed_producer", "Unnamed producer"), String(p.id)));
+    });
+    select.value = lib.producer;
   }
   /* category/producer switch: rows fade-slide out (115ms), new rows
      + header in staggered; clicks never locked, last choice wins;
@@ -644,7 +644,7 @@
       var head = $(".wlib-head");
       if (head) { head.classList.remove("head-in"); void head.offsetWidth; head.classList.add("head-in"); }
     }
-    var restore = captureFocus(rowsBox, "work-id", '.wlib-pchip[aria-pressed="true"]');
+    var restore = captureFocus(rowsBox, "work-id", '#worksCreator');
     var cats = libCategories();
     var activeCat = cats.filter(function (c) { return c.id === lib.cat; })[0] || cats[0];
     var list = visibleWorks();
@@ -1019,12 +1019,6 @@
         lib.cat = cat.dataset.cat;
         renderCats(false); applyFilters(); return;
       }
-      var chip = closest(".wlib-pchip");
-      if (chip) {
-        if (lib.producer === chip.dataset.producer) return;
-        lib.producer = chip.dataset.producer;
-        renderProducers(false); applyFilters(); return;
-      }
       if (closest("#worksHeadPlay")) {
         var first = visibleWorks().filter(function (w) { return w.audio; })[0];
         if (first) toggleWork(first.id); /* none playable: honest no-op */
@@ -1150,7 +1144,7 @@
     lib.entered = true;
     if (reducedMotion()) return;
     root.classList.add("wlib-enter");
-    renderCats(true); renderProducers(true); renderList("enter");
+    renderCats(true); renderProducers(); renderList("enter");
   }
   /* a CMS refresh can delete or change the open work: never crash,
      never leave the floating player describing a different file
@@ -1209,7 +1203,7 @@
     reconcileOpenWork();
     normalizeLib();
     renderCats(false);
-    renderProducers(false);
+    renderProducers();
     renderList("none");
     maybeEnter();
   }

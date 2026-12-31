@@ -849,3 +849,12 @@ html body #faq .faq-index{top:var(--topic-top)}
 @media(max-width:860px){
  #faq{--topic-top:76px}
 }
+
+#worksCreator {
+  width:min(196px,100%); min-width:0; min-height:40px; padding:6px 10px;
+  border:1px solid currentColor; border-radius:9px;
+  color:var(--ink); background:var(--panel2); font:600 14px var(--body);
+  cursor:pointer; text-overflow:ellipsis;
+}
+#worksCreator:focus-visible {outline:2px solid var(--hot);outline-offset:2px}
+@media(max-width:600px){#worksCreator{flex:1;min-height:44px;font-size:16px}}
