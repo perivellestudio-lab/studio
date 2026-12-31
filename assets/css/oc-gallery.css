@@ -28,10 +28,9 @@ html body main #team .lede{
  font:clamp(16px,1.31vw,23px)/1.45 PVText,sans-serif;color:var(--ink);
  text-align:left;max-width:65%;margin:14px 0 0
 }
-#team .oc-tools{position:relative;margin:clamp(32px,3vw,60px) 0 22px}
+#team .oc-tools{margin:clamp(32px,3vw,60px) 0 22px}
 #team .oc-find{
- position:absolute;right:0;bottom:calc(100% + clamp(32px,3vw,60px));
- width:min(25%,370px);display:flex;align-items:center;gap:12px;
+ display:flex;align-items:center;gap:12px;
  padding:8px 3px;border-bottom:1px solid currentColor
 }
 #team .oc-find svg{width:25px;flex:none}
@@ -46,6 +45,18 @@ html body main #team .lede{
 #team .oc-rule{height:1px;background:currentColor;opacity:.18;flex:1}
 #team .oc-index button{color:inherit;font:inherit;text-transform:inherit;padding:5px 0;cursor:pointer;border:0;background:none}
 #team .oc-index button:hover{color:var(--punch)}
+@media(min-width:761px){
+ #team .oc-tools{
+  display:grid;grid-template-columns:auto auto 1fr clamp(220px,24vw,370px) auto;
+  align-items:center;column-gap:12px
+ }
+ #team .oc-index{display:contents}
+ #team .oc-find{grid-area:1/4;margin-inline:4px 10px;min-width:0}
+}
+@media(min-width:961px){
+ /* Keep the tape inside the title area, above the search row. */
+ body main .view-pad #team.sec{background-size:min(31vw,470px) auto;background-position:right 3vw top 8px}
+}
 #team .team-grid.trio{
  display:grid;max-width:none;grid-template-columns:repeat(4,minmax(0,1fr));
  gap:42px min(1.7vw,32px);margin:0;align-items:start
@@ -98,7 +109,7 @@ html body #team .team-card.person h3{
  #team h2[data-identity-heading]{font-size:8.65vw}
  html body main #team .lede{max-width:none;font-size:15px}
  #team .oc-tools{margin:14px 0}
- #team .oc-find{position:static;width:100%;margin-bottom:16px}
+ #team .oc-find{width:100%;margin-bottom:16px}
  #team .oc-index{font-size:12px;gap:7px}
  #team .team-grid.trio,#team .team-grid.trio[data-size="3"]{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 15px}
  #team .team-card .team-info{--arrow:clamp(25px,6vw,38px);padding-right:calc(var(--arrow) + 9px)}
