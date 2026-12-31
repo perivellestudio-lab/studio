@@ -44,7 +44,7 @@ test("labels, defaults, max, where, types carried over exactly", () => {
     "Custom music and sound design for VTubers and creators.");
   assert.equal(R.getField("commission", "lede_commission").max, 300);
   assert.equal(R.getField("services", "heading_services_em").default, "We'll make it yours.");
-  assert.equal(R.getField("footer", "footer_tagline").where, "Description in the footer");
+  assert.equal(R.getField("footer", "footer_tagline").where, "Footer brand tooltip");
   for (const page of R.pages) for (const f of page.fields) {
     assert.ok(f.label && f.where && f.default, page.key + "." + f.key);
     assert.ok(["text", "textarea", "image"].includes(f.type), f.key);
@@ -159,7 +159,10 @@ test("Stage 2B-3 review: no dead fields, PVText sinks escaped, single-pass templ
     ...walk("assets/js")].filter(f => !f.endsWith("content-registry.js") && !f.includes("/admin/"));
   const source = publicFiles.map(f => readFileSync(join(root, f), "utf8")).join("\n");
   const dynamic = /^(works_category_sub_|track_status_|seo_title_|heading_.*_em$|cta_heading_em$)/;
-  const dead = R.pages.flatMap(p => p.fields.map(f => f.key))
+  const fields = R.pages.flatMap(p => p.fields);
+  assert.deepEqual(fields.filter(f => f.retired).map(f => f.key).sort(),
+    ["footer_company", "footer_services_2", "navigation_commission_2"]);
+  const dead = fields.filter(f => !f.retired).map(f => f.key)
     .filter(key => !source.includes(key) && !dynamic.test(key));
   assert.deepEqual(dead, [], "registry fields must render somewhere public");
 

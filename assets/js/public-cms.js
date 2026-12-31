@@ -132,6 +132,7 @@
         ? producer.specializations
         : toArray(producer.genres),
       photo: safeHttps(producer.avatar_url),
+      oc: producer.appearance?.oc_gallery,
       active: true
     }));
 

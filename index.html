@@ -19,7 +19,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,600&family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/alt4.css">
-<link rel="stylesheet" href="assets/css/retropop-v16.css">
+<link rel="stylesheet" href="assets/css/retropop-v16.css?v=compact1">
+<link rel="stylesheet" href="/assets/css/oc-gallery.css?v=1">
 </head>
 <body>
 
@@ -57,7 +58,18 @@
 <div class="mmenu" id="pvNavMenu" data-mmenu>
   <button class="m-btn hot" type="button" data-drawer-open data-content="navigation_commission">COMMISSION<span class="tug-arrow" aria-hidden="true">→</span></button>
   <button class="m-btn" type="button" data-contact-btn data-content="navigation_contact_us">CONTACT US</button>
-  <a href="#home" data-page-link="home" data-content="navigation_home">Home</a><a href="#works" data-page-link="portfolio" data-content="navigation_works">Works</a><a href="#services" data-page-link="services" data-content="navigation_services">Services</a><a href="#studio" data-page-link="studio" data-content="navigation_studio">Studio</a><a href="#commission" data-page-link="commission" data-content="navigation_commission_2">Commission</a><a href="#faq" data-page-link="faq" data-content="navigation_faq">FAQ</a><a href="#track" data-page-link="track" data-content="navigation_track_order">Track Order</a><a href="#freebies" class="mobile-drops" data-page-link="freebies" data-content="navigation_freebies">Freebies</a><a href="#license" data-page-link="license" data-content="navigation_license">License</a>
+  <a href="#home" data-page-link="home" data-content="navigation_home">Home</a>
+  <a href="#works" data-page-link="portfolio" data-content="navigation_works">Works</a>
+  <a href="#services" data-page-link="services" data-content="navigation_services">Services</a>
+  <a href="#studio" data-page-link="studio" data-content="navigation_studio">Studio</a>
+  <a href="#track" data-page-link="track" data-content="navigation_track_order">Track Order</a>
+  <a href="#freebies" class="mobile-drops" data-page-link="freebies" data-content="navigation_freebies">Freebies</a>
+  <details class="nav-more">
+    <summary data-content="footer_more">More</summary>
+    <a href="#faq" data-page-link="faq" data-content="navigation_faq">FAQ</a>
+    <a href="#tos" data-content="license_terms_of_service">Terms of Service</a>
+    <a href="#license" data-page-link="license" data-content="navigation_license">License</a>
+  </details>
 </div>
 <nav class="contact-pop" id="contactMenu" data-contact-pop aria-label="Contact options" hidden data-content-attr="aria-label:navigation_contact_options_aria_label">
   <p class="cp-title" data-content="navigation_contact_details">Contact details</p>
@@ -485,15 +497,20 @@
 </a>
 
 <footer id="studioFooter">
-  <p class="word"><img class="foot-logo" data-identity-img="logo_mark_url" src="logo-mark.webp" alt="" aria-hidden="true" loading="lazy" width="139" height="192"><span data-identity="brand_name">PERIVELLE</span><em>.</em></p>
-  <p class="fine" data-identity="footer_tagline">PERIVELLE STUDIO: Original audio for creators and the worlds they bring to life.</p>
-  <div class="foot-cols" id="footLinks">
-    <div><h3 data-content="footer_explore">EXPLORE</h3><a href="#home" data-page-link="home" data-content="navigation_home">Home</a><a href="#works" data-page-link="portfolio" data-content="navigation_works">Works</a><a href="#services" data-page-link="services" data-content="navigation_services">Services</a><a href="#studio" data-page-link="studio" data-content="navigation_studio">Studio</a><a href="#commission" data-page-link="commission" data-content="navigation_commission_2">Commission</a><a href="#track" data-page-link="track" data-content="navigation_track_order">Track Order</a></div>
-    <div><h3 data-content="footer_more">MORE</h3><a href="#faq" data-page-link="faq" data-content="navigation_faq">FAQ</a><a href="#license" data-page-link="license" data-content="navigation_license">License</a></div>
-    <div><h3 data-content="footer_services_2">SERVICES</h3><a href="#services" data-page-link="services" data-content="commission_custom_bgm_loop">Custom BGM Loop</a><a href="#services" data-page-link="services" data-content="commission_sound_alerts_stinger">Sound Alerts &amp; Stinger</a><a href="#services" data-page-link="services" data-content="commission_lore_cinematic_music">Lore / Cinematic Music</a><a href="#services" data-page-link="services" data-content="commission_og_song_instrumental">OG Song Instrumental</a><a href="#services" data-page-link="services" data-content="commission_instrumental_cover_remake">Instrumental Cover Remake</a><a href="#services" data-page-link="services" data-content="commission_vtuber_debut_bundle">VTuber Debut Bundle</a></div>
-    <div><h3 data-content="footer_company">COMPANY</h3><a href="#" data-open-contact data-content="footer_contact">Contact</a><a href="#license" data-page-link="license" data-content="license_terms_of_service">Terms of Service</a><a href="#license" data-page-link="license" data-content="footer_privacy_licensing">Privacy &amp; Licensing</a></div>
+  <div class="foot-brand" data-content-attr="title:footer_tagline" title="PERIVELLE STUDIO: Original audio for creators and the worlds they bring to life.">
+    <img class="foot-logo" data-identity-img="logo_mark_url" src="logo-mark.webp" alt="" width="26" height="36">
+    <span>© <span data-identity-year>2026</span> <span data-identity="copyright_name">Perivelle Studio</span></span>
   </div>
-  <p class="fine">© <span data-identity-year>2026</span> <span data-identity="copyright_name">Perivelle Studio</span>. All rights reserved. <svg class="foot-sig" viewBox="0 0 120 16" aria-hidden="true" focusable="false"><path d="M2 8h14l4-5 5 10 4-7 3 2h16l4-6 5 12 4-8 3 2h18l4-4 4 8 3-4h23"/></svg></p><button class="to-top" type="button" data-to-top aria-label="Back to top" data-content-attr="aria-label:footer_back_to_top_aria_label"><span aria-hidden="true">↑</span></button>
+  <div class="foot-legal" role="navigation" aria-label="Explore" data-content-attr="aria-label:footer_explore">
+    <a href="#faq" data-content="navigation_faq">FAQ</a>
+    <a href="#tos" data-content="license_terms_of_service">Terms of Service</a>
+    <a href="#license" data-content="footer_privacy_licensing">Privacy &amp; Licensing</a>
+  </div>
+  <div class="foot-social" role="group" aria-label="Contact" data-content-attr="aria-label:footer_contact">
+    <a id="footDiscord" target="_blank" rel="noopener noreferrer" data-content="navigation_discord" hidden>Discord</a>
+    <a id="footTwitter" target="_blank" rel="noopener noreferrer" data-content="navigation_twitter_x" hidden>X</a>
+    <button class="to-top" type="button" data-to-top aria-label="Back to top" data-content-attr="aria-label:footer_back_to_top_aria_label">↑</button>
+  </div>
 </footer>
 
 <!-- Commission drawer: REAL live form (12 labels), live ids/names/validation -->
@@ -507,7 +524,7 @@
       <div class="field"><label for="customerName" data-content="commission_name_stage_name">Name / stage name *</label><input id="customerName" name="name" required maxlength="80" autocomplete="name" placeholder="Your name" data-content-attr="placeholder:commission_your_name_placeholder"></div>
       <div class="field"><label for="customerContact" data-content="commission_discord_username">Discord username *</label><input id="customerContact" name="contact" required maxlength="120" placeholder="Discord username" data-content-attr="placeholder:commission_discord_username_placeholder"></div>
       <div class="field"><label for="orderType" data-content="commission_service_type">Service type *</label><select id="orderType" name="type" required><option value="" data-content="commission_choose_a_service">Choose a service</option><option value="Custom BGM Loop" data-content="commission_custom_bgm_loop">Custom BGM Loop</option><option value="Sound Alerts &amp; Stinger" data-content="commission_sound_alerts_stinger">Sound Alerts &amp; Stinger</option><option value="Lore / Cinematic Music" data-content="commission_lore_cinematic_music">Lore / Cinematic Music</option><option value="OG Song Instrumental" data-content="commission_og_song_instrumental">OG Song Instrumental</option><option value="Instrumental Cover Remake" data-content="commission_instrumental_cover_remake">Instrumental Cover Remake</option><option value="VTuber Debut Bundle" data-content="commission_vtuber_debut_bundle">VTuber Debut Bundle</option><option value="Other custom audio" data-content="commission_other_custom_audio">Other custom audio</option></select></div>
-      <div class="field"><label for="licenseType" data-content="commission_usage_license">Usage / license *</label><select id="licenseType" name="license" required><option value="" data-content="commission_choose_license">Choose license</option><option value="Commercial: Content — Exclusive-use (default)" data-content="commission_commercial_content_exclusive_use_default">Commercial: Content — Exclusive-use (default)</option><option value="Commercial: Content — Non-exclusive (quotation required)" data-content="commission_commercial_content_non_exclusive_quotation">Commercial: Content — Non-exclusive (quotation required)</option><option value="Commercial: Merchandising (quotation required)" data-content="commission_commercial_merchandising_quotation_require">Commercial: Merchandising (quotation required)</option><option value="Standalone platform release (quotation required)" data-content="commission_standalone_platform_release_quotation_requ">Standalone platform release (quotation required)</option><option value="Full buyout (quotation required)" data-content="commission_full_buyout_quotation_required">Full buyout (quotation required)</option><option value="Not sure, please advise" data-content="commission_not_sure_please_advise">Not sure, please advise</option></select></div>
+      <div class="field"><label for="licenseType" data-content="commission_usage_license">Usage / license *</label><select id="licenseType" name="license" required><option value="" data-content="commission_choose_license">Choose license</option><option value="Commercial: Content — Exclusive-use (default)" data-content="commission_commercial_content_exclusive_use_default">Commercial Content (Exclusive, default)</option><option value="Commercial: Content — Non-exclusive (quotation required)" data-content="commission_commercial_content_non_exclusive_quotation">Commercial Content (Nonexclusive, quotation required)</option><option value="Commercial: Merchandising (quotation required)" data-content="commission_commercial_merchandising_quotation_require">Commercial Merchandising (quotation required)</option><option value="Standalone platform release (quotation required)" data-content="commission_standalone_platform_release_quotation_requ">Standalone Platform Release (quotation required)</option><option value="Full buyout (quotation required)" data-content="commission_full_buyout_quotation_required">Full Buyout (quotation required)</option><option value="Not sure, please advise" data-content="commission_not_sure_please_advise">Not Sure, Please Advise</option></select></div>
       <div class="field"><label for="moodBpm" data-content="commission_genre_mood_bpm">Genre / mood / BPM</label><input id="moodBpm" name="moodBpm" maxlength="180" placeholder="Dreamy pop, 92 BPM" data-content-attr="placeholder:commission_dreamy_pop_92_bpm_placeholder"></div>
       <div class="field"><label for="duration" data-content="commission_duration_deliverables">Duration / deliverables</label><input id="duration" name="duration" maxlength="180" placeholder="1-min loop, WAV" data-content-attr="placeholder:commission_1_min_loop_wav_placeholder"></div>
       <div class="field wide"><label for="character" data-content="commission_project_concept_creative_direction">Project concept &amp; creative direction *</label><textarea id="character" name="character" required maxlength="1500" placeholder="Your concept, mood, and references..." data-content-attr="placeholder:commission_your_concept_mood_and_references_placeholder"></textarea><small data-content="commission_more_detail_helps_us_understand">More detail helps us understand your vision.</small></div>
@@ -563,11 +580,12 @@
 </div>
 
 <script>window.__pvContentText=window.__pvContentText||{};window.PVText=window.PVText||function(key,fallback,vars){var v=window.__pvContentText[key];var out=typeof v==="string"&&v.trim()?v:fallback;if(vars)out=String(out).replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g,function(m,name){return Object.prototype.hasOwnProperty.call(vars,name)?String(vars[name]==null?"":vars[name]):m});return out};</script>
-<script src="assets/js/public-cms.js?v=stage2b3" defer></script>
-<script src="assets/js/producer-profile.js?v=stage2b3" defer></script>
-<script src="assets/js/commission-cms.js?v=stage2b3" defer></script>
-<script src="assets/js/alt4-shell.js?v=stage2b3" defer></script>
-<script src="assets/js/alt4-sections.js?v=stage2b3" defer></script>
+<script src="/assets/js/oc-gallery.js?v=1" defer></script>
+<script src="assets/js/public-cms.js?v=oc1" defer></script>
+<script src="assets/js/producer-profile.js?v=oc1" defer></script>
+<script src="assets/js/commission-cms.js?v=compact1" defer></script>
+<script src="assets/js/alt4-shell.js?v=compact1" defer></script>
+<script src="assets/js/alt4-sections.js?v=oc1" defer></script>
 <script src="assets/js/lenis.min.js" defer integrity="sha384-O55L/6rhHr9CFvrxqv5luxOCcmVaBmETbZbJDP+Do8T0pztTACsFBD/IXCNkj7DV"></script>
 <script src="site-enhancements.js?v=stage2b3" defer></script>
 <script src="assets/js/retropop-v16.js?v=stage2b3" defer></script>

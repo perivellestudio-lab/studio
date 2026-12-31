@@ -109,7 +109,7 @@ export default async function handler(req, res) {
     ["Additional notes", clean(data.extra, 900) || "—"]
   ];
 
-  if (!fields[0][1] || !fields[1][1] || !fields[2][1] || !fields[3][1] || fields[6][1].length < 20) {
+  if (!fields[0][1] || !fields[1][1] || !fields[2][1] || !fields[3][1] || !fields[6][1]) {
     return res.status(400).json({ ok: false, message: "Please complete all required fields." });
   }
 

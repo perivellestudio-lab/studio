@@ -133,7 +133,7 @@
       fields: [
         area("footer_tagline", "Footer tagline", 140,
           "PERIVELLE STUDIO: Original audio for creators and the worlds they bring to life.",
-          "Description in the footer"),
+          "Footer brand tooltip"),
         text("copyright_name", "Copyright name", 60, "Perivelle Studio",
           "Footer copyright line (year is automatic)")
       ]
@@ -384,12 +384,12 @@
     ["commission", "commission_other_custom_audio", "Commission form — Other custom audio", 60, "Other custom audio", "Commission · Commission form · text", "Commission form", "text"],
     ["commission", "commission_usage_license", "Commission form — Usage / license *", 60, "Usage / license *", "Commission · Commission form · text", "Commission form", "text"],
     ["commission", "commission_choose_license", "Commission form — Choose license", 60, "Choose license", "Commission · Commission form · text", "Commission form", "text"],
-    ["commission", "commission_commercial_content_exclusive_use_default", "Commission form — Commercial: Content — Exclusive-use (default)", 90, "Commercial: Content — Exclusive-use (default)", "Commission · Commission form · text", "Commission form", "text"],
-    ["commission", "commission_commercial_content_non_exclusive_quotation", "Commission form — Commercial: Content — Non-exclusive (quotation required)", 90, "Commercial: Content — Non-exclusive (quotation required)", "Commission · Commission form · text", "Commission form", "text"],
-    ["commission", "commission_commercial_merchandising_quotation_require", "Commission form — Commercial: Merchandising (quotation required)", 90, "Commercial: Merchandising (quotation required)", "Commission · Commission form · text", "Commission form", "text"],
-    ["commission", "commission_standalone_platform_release_quotation_requ", "Commission form — Standalone platform release (quotation required)", 90, "Standalone platform release (quotation required)", "Commission · Commission form · text", "Commission form", "text"],
-    ["commission", "commission_full_buyout_quotation_required", "Commission form — Full buyout (quotation required)", 60, "Full buyout (quotation required)", "Commission · Commission form · text", "Commission form", "text"],
-    ["commission", "commission_not_sure_please_advise", "Commission form — Not sure, please advise", 60, "Not sure, please advise", "Commission · Commission form · text", "Commission form", "text"],
+    ["commission", "commission_commercial_content_exclusive_use_default", "Commission form — Commercial Content (Exclusive, default)", 90, "Commercial Content (Exclusive, default)", "Commission · Commission form · text", "Commission form", "text"],
+    ["commission", "commission_commercial_content_non_exclusive_quotation", "Commission form — Commercial Content (Nonexclusive, quotation required)", 90, "Commercial Content (Nonexclusive, quotation required)", "Commission · Commission form · text", "Commission form", "text"],
+    ["commission", "commission_commercial_merchandising_quotation_require", "Commission form — Commercial Merchandising (quotation required)", 90, "Commercial Merchandising (quotation required)", "Commission · Commission form · text", "Commission form", "text"],
+    ["commission", "commission_standalone_platform_release_quotation_requ", "Commission form — Standalone Platform Release (quotation required)", 90, "Standalone Platform Release (quotation required)", "Commission · Commission form · text", "Commission form", "text"],
+    ["commission", "commission_full_buyout_quotation_required", "Commission form — Full Buyout (quotation required)", 60, "Full Buyout (quotation required)", "Commission · Commission form · text", "Commission form", "text"],
+    ["commission", "commission_not_sure_please_advise", "Commission form — Not Sure, Please Advise", 60, "Not Sure, Please Advise", "Commission · Commission form · text", "Commission form", "text"],
     ["commission", "commission_genre_mood_bpm", "Commission form — Genre / mood / BPM", 60, "Genre / mood / BPM", "Commission · Commission form · text", "Commission form", "text"],
     ["commission", "commission_dreamy_pop_92_bpm_placeholder", "Commission form — Dreamy pop, 92 BPM", 60, "Dreamy pop, 92 BPM", "Commission · Commission form · placeholder", "Commission form", "text"],
     ["commission", "commission_duration_deliverables", "Commission form — Duration / deliverables", 60, "Duration / deliverables", "Commission · Commission form · text", "Commission form", "text"],
@@ -647,6 +647,12 @@
   }
   PAGES.forEach(function (page) {
     page.fields.forEach(function (field) {
+      // Keep old published values, drafts and snapshots readable after simplifying navigation.
+      if (["navigation_commission_2", "footer_company", "footer_services_2"].includes(field.key)) {
+        field.retired = true;
+        field.hint = "Previous layout only. This label is no longer displayed.";
+        field.where = field.hint;
+      }
       field.placeholders = placeholdersIn(field.default);
       if (field.placeholders.length && !field.hint) {
         field.hint = "Required placeholder" +

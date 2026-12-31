@@ -43,7 +43,14 @@
       (Array.isArray(field.options) ? field.options : []).forEach(option => {
         const item = document.createElement("option");
         item.value = String(option);
-        item.textContent = String(option);
+        // Preserve the published option value used by server validation.
+        const label = String(option);
+        const license = field.system === "license" || field.id === "license";
+        const original = license && Array.from(document.querySelectorAll("#licenseType option"))
+          .find(o => o.value === label);
+        item.textContent = original ? original.textContent : license
+          ? label.replace(/\s+[—–-]\s+/g, " ").replace(/non-exclusive/gi, "Nonexclusive").replace(/exclusive-use/gi, "Exclusive use")
+          : label;
         control.appendChild(item);
       });
     } else if (field.type === "checkbox") {

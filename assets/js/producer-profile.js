@@ -109,6 +109,7 @@
     // !important) would paint over this panel and hide the gradient.
     const header = make("div", "producer-profile-header");
     const avatar = make("div", "producer-profile-avatar");
+    window.PVOC?.paint(avatar, producer.oc);
     const photo = safeUrl(producer.photo);
     if (photo) {
       const img = document.createElement("img");

@@ -98,7 +98,7 @@
     return arr(cms && cms.producers).map(function (p) {
       return { id: p.producer_id, name: clean(p.display_name), role: clean(p.role_title),
         bio: clean(p.biography), tags: arr(p.specializations).length ? p.specializations : arr(p.genres),
-        photo: safeHttps(p.avatar_url) };
+        photo: safeHttps(p.avatar_url), oc: p.appearance?.oc_gallery };
     });
   }
 
@@ -1552,6 +1552,7 @@
                : '<p class="team-placeholder">' + esc(window.PVText("studio_profile_preparation", "Profile in preparation")) + '</p>') +
           "</article>";
       }).join("");
+      window.PVOC?.gallery(grid, prods);
     }
   }
   document.addEventListener("keydown", function (e) {
