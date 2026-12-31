@@ -33,24 +33,12 @@ function pick(source, fields, check = isText) {
   return out;
 }
 const pickList = (value, map) => (Array.isArray(value) ? value.filter(isObject).map(map) : undefined);
-const textList = value => (Array.isArray(value) ? value.filter(isText) : undefined);
-/* Explicit unpublished/hidden/draft legacy items never go public;
-   items without any flag stay compatible (legacy data has none). */
-function isPublicLegacy(item) {
-  if (!isObject(item)) return false;
-  if (item.published === false || item.visible === false || item.is_visible === false ||
-      item.active === false || item.draft === true || item.hidden === true) return false;
-  const blocked = ["draft", "hidden", "unpublished", "private", "archived"];
-  return ![item.visibility, item.status].some(v => blocked.includes(String(v ?? "").trim().toLowerCase()));
-}
-function legacyWork(w, fields) {
-  const out = pick(w, fields);
-  const list = pickList(w.credits, c => pick(c, ["producer_id", "role"]));
-  if (list) out.credits = list;
-  if (isObject(w.metadata)) out.metadata = pick(w.metadata, ["duration", "duration_label"]);
-  return out;
-}
 
+/* Legacy studio_settings rows (service_prices, studio_producers,
+   portfolio_categories, featured_portfolio, portfolio_videos) are
+   deliberately NOT public: they hold stale pre-CMS data. Works,
+   producers, categories and prices come from the relational CMS
+   via /api/public-cms, projected client-side by public-cms.js. */
 const SANITIZERS = {
   site_identity: v => (isObject(v) ? pick(v, IDENTITY_FIELDS) : undefined),
   commission_status: v => (isObject(v) ? pick(v, ["status", "batch", "slots"], isTextOrNumber) : undefined),
@@ -69,53 +57,7 @@ const SANITIZERS = {
     return list && list.filter(Boolean);
   },
   /* Only the enabled flag is consumed; the legacy track list stays private. */
-  audio_player: v => (isObject(v) && typeof v.enabled === "boolean" ? { enabled: v.enabled } : undefined),
-  service_prices: v => pickList(v, item => pick(item, ["name", "price"], isTextOrNumber)),
-  studio_producers: v => {
-    const list = pickList(v, p => {
-      if (!isPublicLegacy(p)) return null;
-      const out = pick(p, ["id", "name", "role", "bio", "photo"]);
-      if (textList(p.tags)) out.tags = textList(p.tags);
-      if (typeof p.active === "boolean") out.active = p.active;
-      return out;
-    });
-    return list && list.filter(Boolean);
-  },
-  portfolio_categories: v => {
-    const list = pickList(v, c => (isPublicLegacy(c) ? pick(c, ["id", "name", "description"]) : null));
-    return list && list.filter(Boolean);
-  },
-  featured_portfolio: v => {
-    const list = pickList(v, w => (isPublicLegacy(w)
-      ? legacyWork(w, ["id", "title", "description", "category", "image", "video_url", "audio_url", "creator", "duration"])
-      : null));
-    return list && list.filter(Boolean);
-  },
-  portfolio_videos: v => {
-    const list = pickList(v, cat => {
-      if (!isPublicLegacy(cat)) return null;
-      const out = pick(cat, ["id", "name"]);
-      /* videos[i] pairs with video_works[i] in the frontend, so filter
-         both arrays together by index; an invalid URL becomes "" in
-         place instead of shifting later videos onto the wrong work. */
-      const rawVideos = Array.isArray(cat.videos) ? cat.videos : [];
-      const rawWorks = Array.isArray(cat.video_works) ? cat.video_works : [];
-      const videos = [], videoWorks = [];
-      rawWorks.forEach((w, i) => {
-        if (!isPublicLegacy(w)) return;
-        videos.push(isText(rawVideos[i]) ? rawVideos[i] : "");
-        videoWorks.push(legacyWork(w, ["work_id", "title", "description", "duration"]));
-      });
-      if (rawWorks.length) { out.videos = videos; out.video_works = videoWorks; }
-      else if (textList(cat.videos)) out.videos = rawVideos.map(u => (isText(u) ? u : ""));
-      const audioWorks = pickList(cat.audio_works, w => (isPublicLegacy(w)
-        ? legacyWork(w, ["work_id", "title", "description", "audio_url", "cover_image_url", "duration"])
-        : null));
-      if (audioWorks) out.audio_works = audioWorks.filter(Boolean);
-      return out;
-    });
-    return list && list.filter(Boolean);
-  }
+  audio_player: v => (isObject(v) && typeof v.enabled === "boolean" ? { enabled: v.enabled } : undefined)
 };
 /* Stage 2B2: published Website Content only. The publish RPC writes
    studio_settings content_<page>; drafts/versions live in their own
