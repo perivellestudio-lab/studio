@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 136">
+ <defs>
+  <path id="star" d="M0-16Q2-2 14 0Q2 2 0 16Q-2 2-14 0Q-2-2 0-16Z"/>
+  <g id="ear" stroke="#241032" stroke-width="3.5">
+   <path d="M20 63C-6 63-6 111 20 111H30V63Z" fill="#fd79b6"/>
+   <rect x="13" y="60" width="28" height="54" rx="13" fill="#63349c"/>
+   <rect x="22" y="61" width="19" height="52" rx="9" fill="#321346"/>
+   <path d="M20 70Q15 86 20 103" stroke="#af77fa" fill="none"/>
+  </g>
+ </defs>
+ <g fill="#7141cd"><use href="#star" transform="translate(12 25) scale(.8)"/><use href="#star" transform="translate(144 34) scale(1.2)"/><use href="#star" transform="translate(36 122) scale(.72)" fill="#f854a5"/></g>
+ <g transform="rotate(17 79 74)" stroke-linejoin="round">
+  <g fill="none" stroke-width="20"><path d="M21 77V65a55 54 0 0 1 110 0V77" stroke="#fffaff"/><path d="M21 77V65a55 54 0 0 1 110 0V77" stroke="#241032" stroke-width="16"/><path d="M21 77V65a55 54 0 0 1 110 0V77" stroke="#9962ff" stroke-width="10"/><path d="M22 54Q25 32 49 19" stroke="white" stroke-width="3" stroke-linecap="round"/></g>
+  <use href="#ear"/><use href="#ear" transform="translate(152 0) scale(-1 1)"/>
+  <use href="#star" transform="translate(134 89) scale(.62)" fill="#fff" stroke="#28123d" stroke-width="2.7"/>
+ </g>
+ <use href="#star" transform="translate(74 80) scale(1.9)" stroke="#271333" stroke-width="1.8" fill="#ff61aa"/>
+</svg>

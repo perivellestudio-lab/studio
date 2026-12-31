@@ -100,7 +100,7 @@ function gallery(grid,producers){
  cards.forEach((card,i)=>{
   const p=producers[i], art=card.querySelector('.team-avatar')
   const m=paint(art,p.oc)
-  card.style.setProperty('--oc-accent',m.mode==='none'?'#da96ea':m.c1)
+  card.style.setProperty('--oc-accent',p.oc && m.mode!=='none' ? m.c1 : ['#be91ff','#ff94c4','#86caff','#ffb073'][i%4])
   const img=art.querySelector('img')
   if(img){
    const fallback=()=>{const initial=document.createElement('span');initial.className='team-initial';initial.textContent=Array.from(p.name||'?')[0];img.replaceWith(initial)}
@@ -108,26 +108,51 @@ function gallery(grid,producers){
    if(img.complete&&!img.naturalWidth)fallback()
   }
  })
- grid.previousElementSibling?.matches('.oc-tools') && grid.previousElementSibling.remove()
- if(cards.length<=3)return
+ const old=grid.previousElementSibling
  const tools=document.createElement('div')
  tools.className='oc-tools'
- tools.innerHTML='<input type="search" placeholder="Find a producer" aria-label="Find a producer"><select aria-label="Order producers"><option>Studio order</option><option>A–Z</option><option>Z–A</option></select><output></output>'
- const [search,sort,count]=tools.children
+ tools.innerHTML=`
+   <label class="oc-find">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg>
+    <input type="search" placeholder="Find a producer" aria-label="Find a producer">
+   </label>
+   <div class="oc-index">
+    <svg aria-hidden="true" width="30" height="24" viewBox="0 0 30 24" stroke-linecap="round" stroke-width="3.6">
+     <path stroke="#7545c8" d="M2 10v4m26-4v4M15 3v18"/><path stroke="#e43187" d="M8 6v12m13-11v10"/>
+    </svg>
+    <output aria-live="polite"></output><span class="oc-rule"></span>
+    <button type="button" aria-label="Sort by producer name"></button>
+   </div>`
+ const search=tools.querySelector('input'),sort=tools.querySelector('button'),count=tools.querySelector('output')
+ let order=0
+ if(old?.matches('.oc-tools')){
+  search.value=old.querySelector('input').value
+  order=Number(old.dataset.order)||0
+  old.remove()
+ }
+ const names=new Map(cards.map(card=>[card,card.querySelector('h3').textContent]))
  function filter(){
   const query=search.value.trim().toLowerCase()
   let visible=0
-  const list=cards.slice()
-  if(sort.selectedIndex)list.sort((a,b)=>a.querySelector('h3').textContent.localeCompare(b.querySelector('h3').textContent)*(sort.selectedIndex===1?1:-1))
-  for(const card of list){
-   card.hidden=!card.textContent.toLowerCase().includes(query)
+  for(const card of cards){
+   card.hidden=!names.get(card).toLowerCase().includes(query)
    if(!card.hidden)visible++
-   grid.append(card)
   }
-  count.textContent=visible+' / '+cards.length
+  count.textContent='Producers ('+visible+')'
+  grid.dataset.size=cards.length
  }
- search.oninput=sort.onchange=filter
+ function arrange(){
+  tools.dataset.order=order
+  const list=cards.slice()
+  if(order)list.sort((a,b)=>names.get(a).localeCompare(names.get(b),'en',{numeric:true,sensitivity:'base'})*order)
+  for(const card of list)grid.append(card)
+  sort.textContent=order===1?'Sort Z–A ↑':'Sort A–Z ↓'
+  sort.setAttribute('aria-label',order===1?'Sort by name Z to A':'Sort by name A to Z')
+ }
+ search.oninput=filter
+ sort.onclick=()=>{order=order===1?-1:1;arrange()}
  grid.before(tools)
+ arrange()
  filter()
 }
 return {normalize,generate,inspect,paint,gallery}
