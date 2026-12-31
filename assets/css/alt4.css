@@ -1121,6 +1121,7 @@ main{padding:0 0 96px} /* clearance so the floating player never covers the last
 .drawer .com-form{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .drawer .field{display:grid;gap:5px;align-content:start}
 .drawer .field.wide{grid-column:1/-1}
+.drawer .field[hidden]{display:none}
 .drawer .field label{margin:13px 0 0}
 .drawer .field small{color:var(--dim);font-size:11px;line-height:1.5}
 .drawer select option{background:var(--panel);color:var(--ink)}
