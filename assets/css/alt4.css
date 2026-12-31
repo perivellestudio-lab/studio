@@ -2077,3 +2077,11 @@ html.footer-visible .freebies-edge-tab{opacity:0;pointer-events:none;transform:t
  .freebie-wave{grid-area:wave;height:34px}.freebie-duration{grid-area:dur}.freebie-download{grid-area:dl}
  .freebie-usage{grid-area:usage}
 }
+
+/* Legal pages: Terms / Privacy / Licensing separated */
+.legal-effective{max-width:860px;margin:18px 0;color:var(--dim);font-size:13.5px}
+.legal-copy{display:grid;gap:14px;max-width:860px}
+.legal-copy .panel{padding:20px 22px}
+.legal-copy h3{margin:0 0 10px}
+.legal-copy p{margin:0 0 10px;line-height:1.65}
+.legal-copy p:last-child{margin-bottom:0}

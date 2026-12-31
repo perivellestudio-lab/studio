@@ -198,3 +198,22 @@ test("terms checkbox is fixed 18px, not stretched by generic form input styles",
   assert.match(css, /\.drawer \.terms-check\{display:flex;gap:9px;align-items:center;/);
   assert.match(css, /\.drawer \.terms-check input\{width:18px;height:18px;min-height:18px;flex:0 0 auto;margin:0;padding:0;accent-color:var\(--pink\);cursor:pointer\}/);
 });
+
+test("legal pages separated: terms, privacy, licensing routes and links", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8"), shell = readFileSync(new URL("../assets/js/alt4-shell.js", import.meta.url), "utf8");
+  for (const page of ["terms","privacy","license"]) assert.match(html, new RegExp(`data-page="${page}"`));
+  assert.match(shell, /terms: \["terms", "terms"\], tos: \["terms", "terms"\]/);
+  assert.match(shell, /privacy: \["privacy", "privacy"\]/);
+  assert.match(html, /href="#terms"[^>]*>Terms of Service<\/a>\s*<a href="#privacy"[^>]*>Privacy<\/a>\s*<a href="#license"[^>]*>Licensing<\/a>/);
+  assert.match(html, /href="#terms"[^>]*data-content="commission_terms_link"/);
+  assert.match(html, /href="#license"[^>]*data-content="commission_licensing_link"/);
+  assert.doesNotMatch(html, /Privacy &amp; Licensing/);
+  assert.match(html, /Payment is discussed after you chat with us on Discord, and the payment method is agreed there/);
+  assert.match(html, /We do not use AI to create commission music\. Our production may use samples, loops, and sound libraries\./);
+  assert.doesNotMatch(html, /OWNER REVIEW: confirm whether AI tools/);
+  assert.doesNotMatch(html, /OWNER REVIEW|DRAFT FOR OWNER REVIEW/);
+  assert.equal((html.match(/Effective date: 31 December 2026/g) || []).length, 2);
+  assert.match(html, /We use website analytics to understand how visitors use the site/);
+  assert.doesNotMatch(html, /Vercel Web Analytics|Speed Insights/);
+  assert.match(html, /until they are deleted\. You may ask us to delete your information/);
+});
