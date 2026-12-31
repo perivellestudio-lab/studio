@@ -1,4 +1,5 @@
 import { supabaseConfig, supabaseHeaders } from "./_admin.js";
+import { consumeRateLimit, sendTooMany } from "./_rate-limit.js";
 import "../assets/js/content-registry.js";
 
 const REGISTRY = globalThis.PV_CONTENT_REGISTRY;
@@ -83,6 +84,17 @@ const PUBLIC_KEYS = Object.keys(SANITIZERS);
 
 export default async function handler(req, res) {
   if (req.method !== "GET") { res.setHeader("Allow", "GET"); return res.status(405).json({ ok: false }); }
+  /* No query parameters are defined: rejecting unknown ones stops
+     cache-busting (?x=random) from turning every request into a
+     fresh Supabase read, same as public-cms. */
+  if (Object.keys(req.query || {}).length) {
+    return res.status(400).json({ ok: false, message: "Unknown query parameter." });
+  }
+  /* CDN cache hits never reach this function, so this only caps
+     cache-miss floods per IP. Fail-open: public content stays up
+     if the limiter itself is down; the CDN cache still protects. */
+  const limit = await consumeRateLimit(req, { bucket: "site-config", limit: 120, windowSeconds: 300 });
+  if (!limit.allowed && !limit.unavailable) return sendTooMany(res, limit.retryAfter);
   const { url, key } = supabaseConfig();
   if (!url || !key) return res.status(503).json({ ok: false, message: "Public site settings are temporarily unavailable." });
   try {

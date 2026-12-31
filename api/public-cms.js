@@ -1,4 +1,5 @@
 import { getCmsResourceNames, readCmsResource } from "./_cms.js";
+import { consumeRateLimit, sendTooMany } from "./_rate-limit.js";
 
 function send(res, status, body) {
   return res.status(status).json(body);
@@ -20,6 +21,12 @@ export default async function handler(req, res) {
   if (resource !== "all" && !available.includes(resource)) {
     return send(res, 400, { ok: false, message: "Unknown public CMS resource." });
   }
+
+  /* resource=all fans out to many Supabase queries; cap cache-miss
+     floods per IP. CDN hits never reach here. Fail-open like
+     site-config so public content survives a limiter outage. */
+  const limit = await consumeRateLimit(req, { bucket: "public-cms", limit: 120, windowSeconds: 300 });
+  if (!limit.allowed && !limit.unavailable) return sendTooMany(res, limit.retryAfter);
 
   try {
     const names = resource === "all" ? available : [resource];
