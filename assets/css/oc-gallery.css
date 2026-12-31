@@ -40,6 +40,14 @@ html body main #team .lede{
 }
 #team .oc-find input::placeholder{color:inherit;opacity:.8}
 #team .oc-find:focus-within{box-shadow:0 2px var(--punch)}
+#team .oc-filter{
+ min-width:0;width:100%;height:36px;padding:0 9px;
+ color:var(--ink);background:var(--paper);border:1px solid var(--cut);
+ border-radius:8px;font:14px PVText,sans-serif;cursor:pointer;text-overflow:ellipsis
+}
+#team .oc-filter:focus-visible{outline:2px solid var(--punch);outline-offset:2px}
+#team .oc-empty{grid-column:1/-1;text-align:center;padding:24px 0}
+#team .oc-empty button{background:none;border:0;color:var(--punch);text-decoration:underline;cursor:pointer;font:inherit}
 #team .oc-index{display:flex;gap:12px;align-items:center;font:clamp(13px,1vw,17px)/1.4 monospace;text-transform:uppercase}
 #team .oc-index output{font-weight:700}
 #team .oc-rule{height:1px;background:currentColor;opacity:.18;flex:1}
@@ -47,10 +55,11 @@ html body main #team .lede{
 #team .oc-index button:hover{color:var(--punch)}
 @media(min-width:761px){
  #team .oc-tools{
-  display:grid;grid-template-columns:auto auto 1fr clamp(190px,18vw,280px) auto;
+  display:grid;grid-template-columns:auto auto 1fr clamp(190px,18vw,280px) clamp(145px,13vw,196px) auto;
   align-items:center;column-gap:12px
  }
  #team .oc-index{display:contents}
+ #team .oc-filter{grid-area:1/5}
  #team .oc-find{grid-area:1/4;margin-inline:4px 10px;min-width:0}
 }
 @media(min-width:961px){
@@ -108,7 +117,10 @@ html body #team .team-card.person h3{
 @media(max-width:760px){
  #team h2[data-identity-heading]{font-size:8.65vw}
  html body main #team .lede{max-width:none;font-size:15px}
- #team .oc-tools{margin:14px 0}
+ #team .oc-tools{margin:14px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(126px,38%);column-gap:12px}
+ #team .oc-filter{font-size:13px;height:40px}
+ #team .oc-index{grid-column:1/-1}
+ #team .oc-find input{font-size:16px}
  #team .oc-find{width:100%;margin-bottom:16px}
  #team .oc-index{font-size:12px;gap:7px}
  #team .team-grid.trio,#team .team-grid.trio[data-size="3"]{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 15px}
@@ -139,4 +151,10 @@ html body #team .team-card.person h3{
 }
 @media(min-width:2160px){
  #team .team-grid.trio{grid-template-columns:repeat(auto-fill,minmax(max(350px,15%),1fr))}
+}
+
+@media(max-width:380px){
+ #team .oc-tools{grid-template-columns:1fr}
+ #team .oc-filter{margin-bottom:12px}
+ #team .oc-find{margin-bottom:8px}
 }

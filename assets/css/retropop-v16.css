@@ -693,23 +693,19 @@ html:root[data-theme]{--mono:PVmono,ui-monospace,monospace}
 @media(prefers-reduced-motion:reduce){.stardust-canvas{display:none}}
 
 /* numbering redesign: custom four-point Perivelle star (✦/✧/✶) */
-.pv-star{width:1em;height:1em;display:inline-block;vertical-align:-.12em;flex:none;color:#ff6da9;fill:currentColor;overflow:visible}
+.pv-star{width:16px;height:16px;display:inline-block;vertical-align:-.12em;flex:none;color:#ff6da9;fill:currentColor;overflow:visible}
 .pv-star path{fill:currentColor}
 .pv-star--outline{color:#c9a7ff}.pv-star--outline path{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
-.pv-star--accent{color:#b794ff;transform:scale(.82)}
+.pv-star--accent{color:#b794ff}
 html[data-theme="light"] .pv-star{color:#d81b60}
 html[data-theme="light"] .pv-star--outline{color:#7c3aed}
 html[data-theme="light"] .pv-star--accent{color:#9333ea}
-.sec-k .pv-star,.glance-track .pv-star,.team-session-head .pv-star{width:12px;height:12px;margin-right:2px}
-.glance-ghost .pv-star{width:54px;height:54px;opacity:.92}
-.home-faq-no .pv-star{width:26px;height:26px}
-.faq-jump-no .pv-star{width:14px;height:14px}
-.faq-group-no .pv-star{width:24px;height:24px;color:var(--plum)}
+.sec-k .pv-star,.glance-track .pv-star,.team-session-head .pv-star{margin-right:2px}
+.glance-ghost .pv-star{opacity:.92}
+.faq-group-no .pv-star{color:var(--plum)}
 html[data-theme="light"] .faq-group-no .pv-star{color:#3b145e}
-.com-num .pv-star{width:34px;height:34px}
-.steps .pv-star{width:15px;height:15px;margin-right:5px}
-.wlib-num-base .pv-star,.freebie-num .pv-star{width:15px;height:15px}
-.eyebrow .pv-star{width:12px;height:12px}
+.steps .pv-star{margin-right:5px}
+.home-faq-no,.com-num,.faq-jump-no{display:inline-flex;align-items:center;justify-content:center}
 
 /* Compact credits: record label, halftone edges and four-point star separators. */
 html:root[data-theme] body #studioFooter{
