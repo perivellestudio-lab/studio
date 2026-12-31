@@ -1357,6 +1357,7 @@
       try {
       turnstileWidgetId = window.turnstile.render("#turnstileWidget", {
         sitekey: turnstileSiteKey,
+        appearance: "interaction-only",
         theme: document.documentElement.dataset.theme === "light" ? "light" : "dark",
         callback: function (token) { turnstileToken = token || ""; },
         "expired-callback": function () { turnstileToken = ""; },
