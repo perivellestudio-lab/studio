@@ -13,6 +13,12 @@
 <meta property="og:image" content="/hero-banner.webp">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
+<!-- Turnstile (owner setup, both halves together or the form breaks):
+     1. Create a Cloudflare Turnstile widget for this domain.
+     2. Put its PUBLIC site key in the content="" below.
+     3. Set TURNSTILE_SECRET_KEY in Vercel env (never in this file).
+     Empty content = widget off, form works exactly as before. -->
+<meta name="pv-turnstile-site-key" content="0x4AAAAAAHKjnxUmF2b2NXpJ">
 <link rel="icon" type="image/webp" sizes="192x192" href="pfp.webp" data-identity-favicon>
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.webp" data-identity-apple-touch>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -532,6 +538,7 @@
       <div class="field"><label for="deadline" data-content="commission_preferred_deadline">Preferred deadline</label><input id="deadline" name="deadline" type="date"></div>
       <div class="field"><label for="budget" data-content="commission_budget_range_usd_optional">Budget range (USD, optional)</label><input id="budget" name="budget" maxlength="100" placeholder="e.g. $75–$300"></div>
       <div class="field wide"><label for="extra" data-content="commission_additional_notes_optional">Additional notes (optional)</label><textarea id="extra" name="extra" maxlength="900" placeholder="Anything else we should know?" data-content-attr="placeholder:commission_anything_else_we_should_know_placeholder"></textarea></div>
+      <div class="field wide" id="turnstileField" hidden><div id="turnstileWidget"></div></div>
       <div class="field wide"><button class="btn" id="submitCommission" type="submit" data-content="commission_send_commission_request">Send commission request</button><p class="status" id="customStatus" role="status" aria-live="polite"></p><small class="commission-form-foot" data-content="commission_your_brief_will_be_sent">Your brief will be sent securely to the Perivelle commission inbox. No payment is required to submit a request. Your Request ID follows the format YYMMDD-Type-Name.</small></div>
     </form>
   </div>

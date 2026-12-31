@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { validateCmsCommissionSubmission } from "./_commission-cms.js";
+import { trustedClientIp } from "./_client-ip.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -40,6 +41,48 @@ export default async function handler(req, res) {
   // Quietly discard bot submissions caught by the hidden honeypot field.
   if (clean(data.website, 120)) return res.status(200).json({ ok: true });
 
+  const clientIp = trustedClientIp(req);
+
+  // Cloudflare Turnstile, two modes so the live form never dies from a
+  // half-finished setup:
+  // - TURNSTILE_SECRET_KEY set  -> a valid cf-turnstile-response token is
+  //   mandatory; missing/invalid tokens are rejected (fail closed).
+  // - TURNSTILE_SECRET_KEY unset -> verification is skipped and the form
+  //   keeps working as before. BLOCKER: bot protection is only actually
+  //   on once the owner creates a Turnstile widget, puts the public site
+  //   key in the pv-turnstile-site-key meta tag in index.html, and sets
+  //   TURNSTILE_SECRET_KEY in Vercel — both together.
+  const turnstileSecret = String(process.env.TURNSTILE_SECRET_KEY || "").trim();
+  const turnstileToken = clean(data["cf-turnstile-response"], 2048);
+  delete data["cf-turnstile-response"];
+  if (!turnstileSecret) {
+    console.warn("[commission] TURNSTILE_SECRET_KEY is not configured; Turnstile verification skipped.");
+  } else if (!turnstileToken) {
+    return res.status(400).json({ ok: false, message: "Please complete the verification check and try again." });
+  } else {
+    try {
+      const verifyBody = new URLSearchParams({ secret: turnstileSecret, response: turnstileToken });
+      if (clientIp) verifyBody.set("remoteip", clientIp);
+      const verifyResponse = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: verifyBody
+      });
+      if (!verifyResponse.ok) {
+        console.error("[commission] Turnstile siteverify failed", { status: verifyResponse.status });
+        return res.status(503).json({ ok: false, message: "Verification is temporarily unavailable. Please try again later." });
+      }
+      const verdict = await verifyResponse.json().catch(() => null);
+      if (!verdict || verdict.success !== true) {
+        console.warn("[commission] Turnstile token rejected", { codes: Array.isArray(verdict?.["error-codes"]) ? verdict["error-codes"] : [] });
+        return res.status(400).json({ ok: false, message: "Verification failed. Please complete the check again and resubmit." });
+      }
+    } catch (error) {
+      console.error("[commission] Turnstile siteverify request failed", { name: error?.name || "Error" });
+      return res.status(503).json({ ok: false, message: "Verification is temporarily unavailable. Please try again later." });
+    }
+  }
+
 
   const supabaseUrl = process.env.SUPABASE_URL;
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -57,9 +100,6 @@ export default async function handler(req, res) {
 
   // Shared, persistent rate limit: 3 submission attempts per IP every 15 minutes.
   // The IP is hashed with a server-side secret; the raw address is never stored.
-  const forwardedFor = String(req.headers["x-forwarded-for"] || "");
-  const forwardedIps = forwardedFor.split(",").map(value => value.trim()).filter(Boolean);
-  const clientIp = (forwardedIps[forwardedIps.length - 1] || String(req.headers["x-real-ip"] || "")).trim();
   const rateLimitSecret = process.env.COMMISSION_RATE_LIMIT_SECRET || process.env.ADMIN_SESSION_SECRET;
   if (!clientIp || !rateLimitSecret) {
     return res.status(503).json({ ok: false, message: "The commission form is temporarily unavailable. Please try again later." });

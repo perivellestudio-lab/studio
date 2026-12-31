@@ -1326,6 +1326,47 @@
     button.innerHTML = '<span class="submit-morph-icon" aria-hidden="true"></span><span class="submit-morph-label"></span>';
     button.querySelector(".submit-morph-label").textContent = label;
   }
+  /* ---------- Turnstile (optional bot check) ----------
+     Active only when the owner fills the pv-turnstile-site-key meta tag
+     in index.html (and sets TURNSTILE_SECRET_KEY server-side). Empty key:
+     no script is loaded, no widget shows, the form submits as before. */
+  var turnstileMeta = document.querySelector('meta[name="pv-turnstile-site-key"]');
+  var turnstileSiteKey = turnstileMeta ? String(turnstileMeta.getAttribute("content") || "").trim() : "";
+  window.PV_TURNSTILE_SITE_KEY = turnstileSiteKey;
+  var turnstileWidgetId = null;
+  var turnstileToken = "";
+  function resetTurnstile() {
+    turnstileToken = "";
+    if (turnstileWidgetId !== null && window.turnstile) {
+      try { window.turnstile.reset(turnstileWidgetId); } catch (e) {}
+    }
+  }
+  if (turnstileSiteKey) {
+    var turnstileField = $("#turnstileField");
+    if (turnstileField) turnstileField.hidden = false;
+    var turnstileScript = document.createElement("script");
+    turnstileScript.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    turnstileScript.async = true;
+    turnstileScript.defer = true;
+    turnstileScript.onerror = function () {
+      var w = $("#turnstileWidget");
+      if (w) w.textContent = "Verification could not load (network or ad-blocker). Please disable blockers for this site or contact Perivelle directly.";
+    };
+    turnstileScript.onload = function () {
+      if (!window.turnstile) { turnstileScript.onerror(); return; }
+      try {
+      turnstileWidgetId = window.turnstile.render("#turnstileWidget", {
+        sitekey: turnstileSiteKey,
+        theme: document.documentElement.dataset.theme === "light" ? "light" : "dark",
+        callback: function (token) { turnstileToken = token || ""; },
+        "expired-callback": function () { turnstileToken = ""; },
+        "error-callback": function () { turnstileToken = ""; }
+      });
+      } catch (e) { turnstileScript.onerror(); }
+    };
+    document.head.appendChild(turnstileScript);
+  }
+
   form.addEventListener("submit", async function (e) {
     e.preventDefault();
     if (commissionSending) return;
@@ -1333,6 +1374,15 @@
     if (!f.reportValidity()) return;
     var button = $("#submitCommission"), status = $("#customStatus");
     var data = Object.fromEntries(new FormData(f).entries());
+    if (turnstileSiteKey) {
+      var token = turnstileToken || data["cf-turnstile-response"] ||
+        (window.turnstile && turnstileWidgetId !== null ? window.turnstile.getResponse(turnstileWidgetId) : "");
+      if (!token) {
+        status.textContent = "Please complete the verification check above, then send again.";
+        return;
+      }
+      data["cf-turnstile-response"] = token;
+    }
     commissionSending = true;
     button.disabled = true;
     setSubmitState(button, "sending", window.PVText("commission_send_button_sending", "Sending request…"));
@@ -1358,11 +1408,13 @@
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
         await new Promise(function (resolve) { setTimeout(resolve, 700); });
       f.reset();
+      resetTurnstile();
       closeDrawer();
       var successDialog = document.getElementById("commissionSuccessDialog");
       if (successDialog && typeof successDialog.showModal === "function") successDialog.showModal();
       else status.textContent = window.PVText("commission_success_status", "Request received. Your Request ID is {requestId}.", { requestId: requestId });
     } catch (error) {
+      resetTurnstile();
       setSubmitState(button, "error", window.PVText("commission_try_again_button", "Try again"));
       status.textContent = error.message || window.PVText("commission_send_error", "Your request could not be sent. Please try again.");
     } finally {

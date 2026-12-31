@@ -1,5 +1,6 @@
 import { timingSafeEqual, createHmac } from "node:crypto";
 import { makeSession, setSessionCookie, clearSessionCookie, isAdmin, hasTrustedOrigin, supabaseConfig, supabaseHeaders } from "./_admin.js";
+import { trustedClientIp } from "./_client-ip.js";
 
 function same(a,b) {
   const x=Buffer.from(String(a)), y=Buffer.from(String(b));
@@ -9,8 +10,9 @@ async function rateLimit(req, action) {
   const { url, key } = supabaseConfig();
   const secret = process.env.ADMIN_SESSION_SECRET || "";
   if (!url || !key || !secret) throw new Error("Login protection is not configured.");
-  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
-  const ip = forwarded || String(req.headers["x-real-ip"] || req.socket?.remoteAddress || "unknown").trim();
+  // Last x-forwarded-for entry is the one appended by the trusted edge
+  // proxy; earlier entries are client-supplied and spoofable.
+  const ip = trustedClientIp(req) || "unknown";
   const fingerprint = createHmac("sha256", secret).update(ip).digest("hex");
   const response = await fetch((url.endsWith("/") ? url.slice(0, -1) : url) + "/rest/v1/rpc/pv_admin_login_rate_limit", {
     method: "POST",
@@ -21,6 +23,8 @@ async function rateLimit(req, action) {
   return response.json();
 }
 export default async function handler(req,res) {
+  res.setHeader("Cache-Control", "private, no-store, max-age=0");
+  res.setHeader("Vary", "Cookie");
   if (req.method==="GET") return res.status(200).json({ok:true,authenticated:isAdmin(req)});
   if (req.method!=="POST") { res.setHeader("Allow","GET, POST, DELETE"); return res.status(405).json({ok:false,message:"Method not allowed."}); }
   if (!hasTrustedOrigin(req)) return res.status(403).json({ok:false,message:"Origin not allowed."});

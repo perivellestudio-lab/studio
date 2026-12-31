@@ -62,6 +62,8 @@ async function ensurePublicBucket(url, key, fileSize) {
 }
 
 export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "private, no-store, max-age=0");
+  res.setHeader("Vary", "Cookie");
   if (!["POST","DELETE"].includes(req.method)) {
     res.setHeader("Allow", "POST, DELETE");
     return send(res, 405, { ok: false, message: "Method not allowed." });

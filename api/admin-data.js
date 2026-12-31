@@ -47,6 +47,8 @@ async function contentRpc(res,name,args,shape) {
   return res.status(502).json({ok:false,message:"Could not save Website Content. Check the database schema and try again."});
 }
 export default async function handler(req,res) {
+  res.setHeader("Cache-Control", "private, no-store, max-age=0");
+  res.setHeader("Vary", "Cookie");
   if (!isAdmin(req)) return res.status(401).json({ok:false,message:"Please sign in to the admin dashboard."});
   if (req.method === "PATCH" && !hasTrustedOrigin(req)) return res.status(403).json({ok:false,message:"Origin not allowed."});
   const {url,key}=supabaseConfig();
