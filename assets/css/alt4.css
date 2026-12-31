@@ -1122,8 +1122,8 @@ main{padding:0 0 96px} /* clearance so the floating player never covers the last
 .drawer .field{display:grid;gap:5px;align-content:start}
 .drawer .field.wide{grid-column:1/-1}
 .drawer .field[hidden]{display:none}
-.drawer .terms-check{display:flex;gap:9px;align-items:flex-start;margin:13px 0 0;font-size:13px;line-height:1.5;cursor:pointer}
-.drawer .terms-check input{margin-top:3px;accent-color:var(--pink,#e879c6)}
+.drawer .terms-check{display:flex;gap:9px;align-items:center;margin:13px 0 0;font-size:13px;line-height:1.5;cursor:pointer}
+.drawer .terms-check input{width:18px;height:18px;min-height:18px;flex:0 0 auto;margin:0;padding:0;accent-color:var(--pink);cursor:pointer}
 .drawer .terms-check a{text-decoration:underline;text-underline-offset:3px}
 .drawer .field label{margin:13px 0 0}
 .drawer .field small{color:var(--dim);font-size:11px;line-height:1.5}
