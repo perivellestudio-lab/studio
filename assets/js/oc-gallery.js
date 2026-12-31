@@ -116,38 +116,76 @@ function gallery(grid,producers){
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg>
     <input type="search" placeholder="Find a producer" aria-label="Find a producer">
    </label>
+   <select class="oc-filter" aria-label="Filter producers">
+    <option value="">All producers</option>
+   </select>
    <div class="oc-index">
     <svg aria-hidden="true" width="30" height="24" viewBox="0 0 30 24" stroke-linecap="round" stroke-width="3.6">
      <path stroke="#7545c8" d="M2 10v4m26-4v4M15 3v18"/><path stroke="#e43187" d="M8 6v12m13-11v10"/>
     </svg>
     <output aria-live="polite"></output><span class="oc-rule"></span>
     <button type="button" aria-label="Sort by producer name"></button>
-   </div>`
- const search=tools.querySelector('input'),sort=tools.querySelector('button'),count=tools.querySelector('output')
+   </div>
+   <div class="oc-empty" hidden>No matching producers. <button type="button">Clear filters</button></div>`
+ const search=tools.querySelector('input'),sort=tools.querySelector('.oc-index button'),count=tools.querySelector('output')
+ const select=tools.querySelector('.oc-filter'),empty=tools.querySelector('.oc-empty')
+ const specialties=new Map()
+ const rows=cards.map((card,i)=>{
+  const p=producers[i]
+  const name=card.querySelector('h3').textContent.trim()
+  const id='producer:'+(p.id||card.dataset.producerId)
+  const filters=new Set([id])
+  for(const label of Array.isArray(p.tags)?p.tags:[]){
+   if(typeof label!=='string'||!label.trim())continue
+   const tag='tag:'+label.trim().toLowerCase()
+   filters.add(tag)
+   if(!specialties.has(tag))specialties.set(tag,label.trim())
+  }
+  return {card,name,id,filters}
+ })
+ function addGroup(label,entries){
+  if(!entries.length)return
+  const group=document.createElement('optgroup')
+  group.label=label
+  entries.sort((a,b)=>a[1].localeCompare(b[1],'en',{sensitivity:'base',numeric:true}))
+  for(const [id,name] of entries)group.append(new Option(name,id))
+  select.append(group)
+ }
+ addGroup('Producer',rows.map(row=>[row.id,row.name]))
+ addGroup('Specialty / genre',[...specialties])
  let order=0
  if(old?.matches('.oc-tools')){
   search.value=old.querySelector('input').value
+  const previous=old.querySelector('.oc-filter')?.value
+  if(previous && rows.some(row=>row.filters.has(previous)))select.value=previous
   order=Number(old.dataset.order)||0
   old.remove()
  }
- const names=new Map(cards.map(card=>[card,card.querySelector('h3').textContent]))
  function filter(){
   const query=search.value.trim().toLowerCase()
   let visible=0
-  for(const card of cards){
-   card.hidden=!names.get(card).toLowerCase().includes(query)
+  for(const {card,name,filters} of rows){
+   card.hidden=(select.value!==''&&!filters.has(select.value))||!name.toLowerCase().includes(query)
    if(!card.hidden)visible++
   }
   count.textContent='Producers ('+visible+')'
+  empty.hidden=visible!==0
   grid.dataset.size=cards.length
  }
  function arrange(){
   tools.dataset.order=order
-  const list=cards.slice()
-  if(order)list.sort((a,b)=>names.get(a).localeCompare(names.get(b),'en',{numeric:true,sensitivity:'base'})*order)
-  for(const card of list)grid.append(card)
+  const list=rows.slice()
+  if(order)list.sort((a,b)=>a.name.localeCompare(b.name,'en',{numeric:true,sensitivity:'base'})*order)
+  for(const {card} of list)grid.append(card)
   sort.textContent=order===1?'Sort Z–A ↑':'Sort A–Z ↓'
   sort.setAttribute('aria-label',order===1?'Sort by name Z to A':'Sort by name A to Z')
+ }
+ select.onchange=filter
+ empty.querySelector('button').onclick=()=>{
+  search.value=''
+  select.value=''
+  filter()
+  search.focus()
  }
  search.oninput=filter
  sort.onclick=()=>{order=order===1?-1:1;arrange()}
