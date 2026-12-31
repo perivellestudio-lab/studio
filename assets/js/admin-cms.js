@@ -430,7 +430,7 @@
   function editorFingerprint() {
     const host = $("#cmsEditorFields");
     if (!host) return "";
-    return JSON.stringify($$("[data-cms-field]", host).map(node => [
+    return JSON.stringify($$("[data-cms-field], [data-oc-value]", host).map(node => [
       node.dataset.cmsField, node.type === "checkbox" ? node.checked : node.value
     ]));
   }
@@ -1520,7 +1520,7 @@
     try {
       const parsed = JSON.parse(rawNode.value || "{}");
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        rows = Object.entries(parsed).map(([key, value]) => ({ key: String(key), value: value == null ? "" : String(value) }));
+        rows = Object.entries(parsed).map(([key, value]) => ({ key: String(key), value: value == null ? "" : String(value), original: value }));
       }
     } catch {}
     const host = document.createElement("section");
@@ -1555,7 +1555,7 @@
       try {
         const parsed = JSON.parse(rawNode.value || "{}");
         rows = parsed && typeof parsed === "object" && !Array.isArray(parsed)
-          ? Object.entries(parsed).map(([key, value]) => ({ key: String(key), value: value == null ? "" : String(value) }))
+          ? Object.entries(parsed).map(([key, value]) => ({ key: String(key), value: value == null ? "" : String(value), original: value }))
           : [];
         render();
         setNotice("Visual builder reloaded from the advanced JSON.", "success");
@@ -1567,7 +1567,8 @@
       const obj = {};
       rows.forEach(row => {
         const key = String(row.key || "").trim();
-        if (key) obj[key] = row.value == null ? "" : String(row.value);
+        if (key) obj[key] = fieldKey === "appearance" && Object.hasOwn(row, "original") &&
+          row.value === String(row.original ?? "") ? row.original : String(row.value ?? "");
       });
       rawNode.value = JSON.stringify(obj, null, 2);
     }
@@ -2488,7 +2489,11 @@
     const saveButton = $("#cmsSaveRecord");
     if (saveButton) saveButton.textContent = "Save " + def.noun;
     setEditorError("");
-    $("#cmsEditorFields").innerHTML = fieldsHtml(def, values, Boolean(record));
+    const useOC = def.id === "producers" && window.mountOCEditor && window.PVOC;
+    const fields = useOC ? { ...values, appearance: { ...values.appearance } } : values;
+    if (useOC) delete fields.appearance.oc_gallery;
+    $("#cmsEditorFields").innerHTML = fieldsHtml(def, fields, Boolean(record));
+    if (useOC) window.mountOCEditor($("#cmsEditorFields"), values.appearance?.oc_gallery);
     if (state.resource === "commission_form_versions") initCommissionFormBuilder();
     if (state.resource === "producers") {
       initKeyValueBuilder("social_links", { title: "Social links", hint: "Add each platform with its profile link.", itemLabel: "LINK", keyLabel: "Platform", valueLabel: "Profile link", valueType: "url", addLabel: "+ Add link" });
@@ -2549,6 +2554,10 @@
         const node = $(`[data-cms-field="${key}"]`, $("#cmsEditorFields"));
         if (node && !node.disabled) payload[key] = node.value.trim();
       }
+    }
+    const oc = $("#cmsEditorFields [data-oc-value]");
+    if (def.id === "producers" && oc?.value) {
+      payload.appearance = { ...payload.appearance, oc_gallery: JSON.parse(oc.value) };
     }
     // Legacy video link is read-only: saving a work must never clear
     // or change the old video_url, whatever the editor rendered.
@@ -3343,7 +3352,11 @@
       applyUploadSaveLock();
       refreshDirty();
       try {
-        let url;
+        let url, oc;
+        if (key === "avatar_url" && resource === "producers" && window.PVOC) {
+          if (file.size > 10 * 1024 * 1024) throw new Error("Images must not exceed 10 MB.");
+          oc = await window.PVOC.inspect(file);
+        }
         if (isAudio) {
           if (typeof window.uploadAdminAudio !== "function") throw new Error("Audio upload is unavailable. Reload the admin dashboard.");
           url = await window.uploadAdminAudio(file, "works-preview");
@@ -3369,6 +3382,7 @@
         const root = scopeId === "main" ? $("#cmsEditorFields") : $("#cmsRelated");
         const field = root ? $(`[data-cms-field="${key}"]`, root) : null;
         if (field) field.value = url;
+        if (field && oc) field.dispatchEvent(new CustomEvent("oc-upload", { detail: oc }));
         entry.appliedToken = token;
         if (scopeId === "main") uploadedUnsaved.set(session + "|" + key, url);
         setStatus("uploaded", entry.count > 1
