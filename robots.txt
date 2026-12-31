@@ -1,6 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /studio-console-7f3c9a.html
-Disallow: /api/
 
-Sitemap: https://perivelle.vercel.app/sitemap.xml
+Sitemap: https://www.perivellestudio.com/sitemap.xml

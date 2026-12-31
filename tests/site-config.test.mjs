@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 process.env.SUPABASE_URL = "https://example.supabase.co";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "test-key";
 const { default: handler } = await import("../api/site-config.js");
@@ -11,6 +12,7 @@ async function run(rows) {
   return res.body.settings;
 }
 const row = (setting_key, setting_value) => ({ setting_key, setting_value });
+const LEGACY_KEYS = ["service_prices", "studio_producers", "portfolio_categories", "featured_portfolio", "portfolio_videos"];
 
 test("unknown keys and nested private fields dropped", async () => {
   const s = await run([row("content_drafts", { x: 1 }), row("toString", {}),
@@ -21,27 +23,19 @@ test("unknown keys and nested private fields dropped", async () => {
   assert.equal(s.studio_links.portfolio, undefined);
   assert.equal(s.studio_links.custom_links[0].cost, undefined);
 });
-test("unpublished legacy hidden, flagless legacy kept", async () => {
+test("legacy settings rows are never public and never queried", async () => {
   const s = await run([
-    row("featured_portfolio", [{ id: "a", title: "A" }, { id: "b", title: "B", published: false }, { id: "c", title: "C", visibility: "draft" }]),
-    row("portfolio_categories", [{ id: "x", name: "X" }, { id: "y", name: "Y", visible: false }]),
-    row("studio_producers", [{ id: "p1", name: "One" }, { id: "p2", name: "Two", active: false }, { id: "p3", name: "Three", hidden: true }]),
-    row("portfolio_videos", [{ id: "cat", name: "Cat", videos: ["https://v1", "https://v2"],
-      video_works: [{ work_id: "w1", title: "One" }, { work_id: "w2", title: "Two", published: false }],
-      audio_works: [{ work_id: "a1", title: "A1" }, { work_id: "a2", title: "A2", draft: true }] },
-      { id: "gone", name: "Gone", status: "hidden", videos: [], video_works: [] }])]);
-  assert.deepEqual(s.featured_portfolio.map(w => w.id), ["a"]);
-  assert.deepEqual(s.portfolio_categories.map(c => c.id), ["x"]);
-  assert.deepEqual(s.studio_producers.map(p => p.id), ["p1"]);
-  assert.equal(s.portfolio_videos.length, 1);
-  assert.deepEqual(s.portfolio_videos[0].audio_works.map(w => w.work_id), ["a1"]);
-});
-test("video mapping never shifts onto wrong work", async () => {
-  const s = await run([row("portfolio_videos", [{ id: "cat", name: "Cat",
-    videos: ["https://v1", 42, "https://v3"],
-    video_works: [{ work_id: "w1", title: "One" }, { work_id: "w2", title: "Two" }, { work_id: "w3", title: "Three" }] }])]);
-  assert.deepEqual(s.portfolio_videos[0].videos, ["https://v1", "", "https://v3"]);
-  assert.deepEqual(s.portfolio_videos[0].video_works.map(w => w.title), ["One", "Two", "Three"]);
+    row("service_prices", [{ name: "Custom BGM Loop", price: "$ 160" }]),
+    row("studio_producers", [{ id: "bybi", name: "bybi", bio: "stale", active: true }]),
+    row("portfolio_categories", [{ id: "bgm", name: "BGM" }]),
+    row("featured_portfolio", [{ id: "a", title: "Collab", audio_url: "https://cdn.example/a.mp3" }]),
+    row("portfolio_videos", [{ id: "bgm", name: "BGM", videos: ["https://v1"] }]),
+    row("commission_status", { status: "Open", batch: "December", slots: 2 })]);
+  for (const key of LEGACY_KEYS) {
+    assert.equal(s[key], undefined, key + " must not be public");
+    assert.doesNotMatch(globalThis.__lastUrl, new RegExp(key), key + " must not be queried");
+  }
+  assert.deepEqual(s.commission_status, { status: "Open", batch: "December", slots: 2 });
 });
 test("identity links availability freebies player published content kept", async () => {
   const s = await run([
@@ -56,22 +50,9 @@ test("identity links availability freebies player published content kept", async
   assert.deepEqual(s.audio_player, { enabled: true });
 });
 test("malformed rows safe", async () => {
-  const s = await run([null, {}, row("featured_portfolio", "nope"), row("portfolio_videos", [null, 7, { id: "c", videos: "x", video_works: "y" }])]);
-  assert.deepEqual(s.featured_portfolio, undefined);
-  assert.equal(s.portfolio_videos.length, 1);
-});
-
-test("conflicting visibility/status flags: either blocked state wins", async () => {
-  const s = await run([row("featured_portfolio", [
-    { id: "keep-legacy", title: "No flags" },
-    { id: "keep-public", title: "Public", visibility: " Public ", status: " Published " },
-    { id: "drop-a", title: "A", visibility: "public", status: "draft" },
-    { id: "drop-b", title: "B", visibility: " PRIVATE ", status: "published" },
-    { id: "drop-c", title: "C", visibility: "public", status: " Archived " },
-    { id: "drop-d", title: "D", visibility: "Hidden", status: "live" },
-    { id: "drop-e", title: "E", status: "UnPublished" }
-  ])]);
-  assert.deepEqual(s.featured_portfolio.map(w => w.id), ["keep-legacy", "keep-public"]);
+  const s = await run([null, {}, row("freebies", "nope"), row("audio_player", "nope"),
+    row("studio_links", [null, 7]), row("commission_status", "nope")]);
+  assert.deepEqual(s, {});
 });
 
 test("published content_<page> sanitized via registry, drafts/unknown never", async () => {
@@ -105,4 +86,14 @@ test("published explicit reset (null) reaches the public renderer", async () => 
   assert.deepEqual(s.content_studio, { lede_studio: null });
   assert.deepEqual(s.content_general, { brand_name: null, slogan: "New slogan" });
   assert.equal(s.site_identity.lede_studio, "Legacy lede.");
+});
+
+test("robots.txt names no admin or api path, sitemap is production domain only", () => {
+  const robots = readFileSync(new URL("../robots.txt", import.meta.url), "utf8");
+  assert.doesNotMatch(robots, /ngademin|studio-console|\/api\//);
+  assert.match(robots, /^Sitemap: https:\/\/www\.perivellestudio\.com\/sitemap\.xml$/m);
+  const sitemap = readFileSync(new URL("../sitemap.xml", import.meta.url), "utf8");
+  const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
+  assert.deepEqual(locs, ["https://www.perivellestudio.com/"]);
+  assert.doesNotMatch(sitemap, /vercel\.app/);
 });
