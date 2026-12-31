@@ -2093,10 +2093,12 @@
       }
       pinned = null;
       if (extra && window.scrollY < end - extra - 1) setExtra(0);
+      // Reading position scrolls ahead of the sticky edge by at most one FAQ row.
+      var readingLine = line + Math.min(88, Math.max(0, window.innerHeight - line) * 0.15);
       groups.forEach(function (group) {
         if (group.hidden) return;
         last = group;
-        if (!active || group.getBoundingClientRect().top <= line + 1) active = group;
+        if (!active || group.getBoundingClientRect().top <= readingLine) active = group;
       });
       if (atEnd && !extra) active = last;
       markJump(active ? active.id : "");
