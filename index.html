@@ -25,8 +25,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,600&family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/alt4.css">
-<link rel="stylesheet" href="assets/css/retropop-v16.css?v=compact3">
-<link rel="stylesheet" href="/assets/css/oc-gallery.css?v=7">
+<link rel="stylesheet" href="assets/css/retropop-v16.css?v=faqart1">
+<link rel="stylesheet" href="/assets/css/oc-gallery.css?v=8">
 </head>
 <body>
 
@@ -221,7 +221,7 @@
         </div>
       </div>
       <div class="wlib-producer-row" id="worksProducerRow" role="group" aria-label="Filter by producer" hidden data-content-attr="aria-label:works_filter_by_producer_aria_label">
-        <span class="wlib-producer-lbl" data-content="works_producer">Producer</span>
+        <label id="worksProducerLabel" for="worksCreator" class="wlib-producer-lbl" data-content="works_producer">Producer</label>
         <span id="worksProducers"></span>
       </div>
       <table class="wlib-table" aria-label="Works in selected category" data-content-attr="aria-label:works_works_in_selected_category_aria_label">
@@ -375,18 +375,8 @@
   <h2 data-identity-heading="heading_faq">Before you <em>choose.</em></h2>
   <p class="lede" data-identity="lede_faq">No silly questions, only unasked ones. The short answers are here; your quotation confirms the exact scope for your project.</p>
   <div class="faq-layout">
-    <aside class="faq-index">
-      <p class="faq-index-k" data-content="faq_topics">TOPICS</p>
-      <nav aria-label="FAQ topics" data-content-attr="aria-label:faq_faq_topics_aria_label">
-      <button type="button" class="faq-jump" data-faq-jump="faq-start-group"><span class="faq-jump-no"><svg class="pv-star" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1.5 14.4 9.6 22.5 12 14.4 14.4 12 22.5 9.6 14.4 1.5 12 9.6 9.6Z"/></svg></span><span data-content="faq_getting_started">Getting started</span><small>4</small></button>
-      <button type="button" class="faq-jump" data-faq-jump="faq-quote-group"><span class="faq-jump-no"><svg class="pv-star pv-star--outline" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1.5 14.4 9.6 22.5 12 14.4 14.4 12 22.5 9.6 14.4 1.5 12 9.6 9.6Z"/></svg></span><span data-content="faq_quote_timeline">Quote &amp; timeline</span><small>3</small></button>
-      <button type="button" class="faq-jump" data-faq-jump="faq-production-group"><span class="faq-jump-no"><svg class="pv-star pv-star--accent" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1.5 14.4 9.6 22.5 12 14.4 14.4 12 22.5 9.6 14.4 1.5 12 9.6 9.6Z"/></svg></span><span data-content="faq_production_delivery">Production &amp; delivery</span><small>4</small></button>
-      <button type="button" class="faq-jump" data-faq-jump="faq-rights-group"><span class="faq-jump-no"><svg class="pv-star" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1.5 14.4 9.6 22.5 12 14.4 14.4 12 22.5 9.6 14.4 1.5 12 9.6 9.6Z"/></svg></span><span data-content="faq_rights_support">Rights &amp; support</span><small>3</small></button>
-      </nav>
-      <div class="faq-help"><strong data-content="faq_still_unsure">Still unsure?</strong>Message us on Discord through Contact Us — we will help you choose before you submit anything.</div>
-    </aside>
-    <div class="faq-main">
       <div class="faq-toolbar">
+      <p class="faq-index-k" data-content="faq_topics">TOPICS</p>
         <div class="faq-search">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
           <input id="faqSearch" type="search" placeholder="Search questions…" aria-label="Search questions" autocomplete="off" data-content-attr="aria-label:faq_search_questions_aria_label|placeholder:faq_search_questions_placeholder">
@@ -398,6 +388,15 @@
           <button id="faqCollapseAll" type="button" data-content="faq_collapse_all">Collapse all</button>
         </div>
       </div>
+    <aside class="faq-index">
+      <nav aria-label="FAQ topics" data-content-attr="aria-label:faq_faq_topics_aria_label">
+      <button type="button" class="faq-jump" data-faq-jump="faq-start-group"><span class="faq-jump-no"><svg class="pv-star" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1.5 14.4 9.6 22.5 12 14.4 14.4 12 22.5 9.6 14.4 1.5 12 9.6 9.6Z"/></svg></span><span data-content="faq_getting_started">Getting started</span><small>4</small></button>
+      <button type="button" class="faq-jump" data-faq-jump="faq-quote-group"><span class="faq-jump-no"><svg class="pv-star pv-star--outline" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1.5 14.4 9.6 22.5 12 14.4 14.4 12 22.5 9.6 14.4 1.5 12 9.6 9.6Z"/></svg></span><span data-content="faq_quote_timeline">Quote &amp; timeline</span><small>3</small></button>
+      <button type="button" class="faq-jump" data-faq-jump="faq-production-group"><span class="faq-jump-no"><svg class="pv-star pv-star--accent" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1.5 14.4 9.6 22.5 12 14.4 14.4 12 22.5 9.6 14.4 1.5 12 9.6 9.6Z"/></svg></span><span data-content="faq_production_delivery">Production &amp; delivery</span><small>4</small></button>
+      <button type="button" class="faq-jump" data-faq-jump="faq-rights-group"><span class="faq-jump-no"><svg class="pv-star" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1.5 14.4 9.6 22.5 12 14.4 14.4 12 22.5 9.6 14.4 1.5 12 9.6 9.6Z"/></svg></span><span data-content="faq_rights_support">Rights &amp; support</span><small>3</small></button>
+      </nav>
+    </aside>
+    <div class="faq-main">
       <div class="faq-groups">
       <section class="faq-group" id="faq-start-group" aria-labelledby="faq-start">
         <div class="faq-group-head"><span class="faq-group-no"><svg class="pv-star" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1.5 14.4 9.6 22.5 12 14.4 14.4 12 22.5 9.6 14.4 1.5 12 9.6 9.6Z"/></svg></span><h3 id="faq-start" data-content="faq_getting_started">Getting started</h3><small data-content="faq_projects_briefs_packages">Projects, briefs, packages</small></div>
@@ -469,6 +468,7 @@
       </section>
       </div>
       <div class="faq-empty" id="faqEmpty" hidden><strong data-content="faq_no_matching_questions">No matching questions.</strong>Try a shorter word — for example “pay”, “files”, or “rush”.</div>
+      <div class="faq-help"><strong data-content="faq_still_unsure">Still unsure?</strong>Message us on Discord through Contact Us — we will help you choose before you submit anything.</div>
       <div class="faq-cta"><div><strong data-content="faq_still_deciding">Still deciding?</strong><p data-content="faq_send_the_brief_we_will">Send the brief. We will review it and quote the exact scope before you commit.</p></div><button class="btn" type="button" data-drawer-open data-content="services_dialog_cta">Start a commission</button></div>
     </div>
   </div>
@@ -622,12 +622,12 @@
 </div>
 
 <script>window.__pvContentText=window.__pvContentText||{};window.PVText=window.PVText||function(key,fallback,vars){var v=window.__pvContentText[key];var out=typeof v==="string"&&v.trim()?v:fallback;if(vars)out=String(out).replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g,function(m,name){return Object.prototype.hasOwnProperty.call(vars,name)?String(vars[name]==null?"":vars[name]):m});return out};</script>
-<script src="/assets/js/oc-gallery.js?v=3" defer></script>
+<script src="/assets/js/oc-gallery.js?v=4" defer></script>
 <script src="assets/js/public-cms.js?v=oc1" defer></script>
 <script src="assets/js/producer-profile.js?v=oc1" defer></script>
 <script src="assets/js/commission-cms.js?v=compact1" defer></script>
 <script src="assets/js/alt4-shell.js?v=compact1" defer></script>
-<script src="assets/js/alt4-sections.js?v=compact2" defer></script>
+<script src="assets/js/alt4-sections.js?v=faqdeck1" defer></script>
 <script src="assets/js/lenis.min.js" defer integrity="sha384-O55L/6rhHr9CFvrxqv5luxOCcmVaBmETbZbJDP+Do8T0pztTACsFBD/IXCNkj7DV"></script>
 <script src="site-enhancements.js?v=stage2b3" defer></script>
 <script src="assets/js/retropop-v16.js?v=stage2b3" defer></script>
