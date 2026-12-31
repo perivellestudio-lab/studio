@@ -318,14 +318,14 @@
     studio: ["studio", "studio"], team: ["studio", "team"],
     commission: ["commission", "commission"], custom: ["commission", "commission"],
     track: ["track", "track"], freebies: ["freebies", "freebies"],
-    faq: ["faq", "faq"], license: ["license", "license"], tos: ["license", "cmsTos"]
+    faq: ["faq", "faq"], terms: ["terms", "terms"], tos: ["terms", "terms"], privacy: ["privacy", "privacy"], license: ["license", "license"]
   };
   var TITLES = {
     home: "Perivelle Studio: Sound that brings your world to life",
     portfolio: "Works | Perivelle", services: "Services | Perivelle",
     studio: "Studio | Perivelle", commission: "Commission | Perivelle",
     track: "Track Commission | Perivelle", freebies: "Free Audio Downloads | Perivelle",
-    faq: "FAQ | Perivelle", license: "Licensing | Perivelle"
+    faq: "FAQ | Perivelle", terms: "Terms of Service | Perivelle", privacy: "Privacy | Perivelle", license: "Licensing | Perivelle"
   };
   var NAV_FOR_VIEW = { home: "home", portfolio: "portfolio", services: "services", studio: "studio", faq: "faq", track: "track" }; /* commission/freebies/license: no primary highlight */
   var currentView = null;
@@ -436,7 +436,7 @@
        smooth-scroll would fight its per-frame steps, the patah-patah
        bug); native smooth remains the no-Lenis fallback. */
     var lenis = window.__perivelleLenis;
-    var topAnchors = { home: 1, works: 1, services: 1, studio: 1, commission: 1, track: 1, freebies: 1, faq: 1, license: 1 };
+    var topAnchors = { home: 1, works: 1, services: 1, studio: 1, commission: 1, track: 1, freebies: 1, faq: 1, terms: 1, privacy: 1, license: 1 };
     if (anchorId && !topAnchors[anchorId]) {
       var el = document.getElementById(anchorId);
       if (el && !el.hidden) {
