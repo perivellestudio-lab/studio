@@ -1,0 +1,32 @@
+.oc-art{isolation:isolate;position:relative;overflow:hidden}
+.oc-art::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--oc-pattern);opacity:var(--oc-strength)}
+:is(#team,#producerProfileDialog,#cmsEditor) .oc-art.oc-art img{
+ display:block;position:relative;width:100%;height:100%;border-radius:0;
+ transform:var(--oc-place);object-fit:var(--oc-fit);object-position:var(--oc-point)}
+#team .team-grid.trio{display:grid;max-width:none;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:clamp(16px,2vw,30px);margin-top:28px;justify-items:center}
+html body #team .team-card.person{width:100%;max-width:440px;margin:0;min-width:0;padding:clamp(13px,1.35vw,21px);border-radius:18px;overflow:hidden;align-self:start;--sleeve:var(--oc-accent,#da96ea)}
+#team .team-card.person::before,#team .team-session-head,#team .team-card[hidden]{display:none}
+#team .team-card .team-avatar{display:grid;place-items:center;max-width:none;width:100%;height:auto;aspect-ratio:1;margin:0 0 17px;border:2px solid #241332;border-radius:12px;box-shadow:3px 4px var(--sleeve);background:#cba1f8}
+#team .team-avatar>*{position:absolute;inset:0}
+#team .team-avatar .team-initial{display:grid;place-items:center;background:none;color:#20112b;font:100px/1 PVPoster}
+#team .team-card .team-info{padding:0 100px 0 0;overflow-wrap:anywhere}
+html body #team .team-card.person h3{font:800 clamp(26px,2.2vw,34px)/1.13 PVText,sans-serif;letter-spacing:-.045em;margin:0 0 6px}
+#team .team-card .role{font:600 11px/1.5 monospace;letter-spacing:.105em;color:var(--ink)}
+#team .team-card .team-info::after{content:"";position:absolute;right:54px;bottom:14px;width:42px;height:25px;background:repeating-linear-gradient(90deg,var(--sleeve) 0 2px,transparent 2px 4px);clip-path:polygon(0 42%,19% 28%,30% 39%,43% 0,55% 29%,73% 16%,100% 44%,100% 58%,75% 83%,59% 71%,45% 100%,29% 68%,18% 78%,0 58%)}
+#team .team-card .team-info{position:relative}
+#team .team-card.person::after{content:"↗︎";position:absolute;right:16px;bottom:20px;width:42px;height:42px;display:grid;place-items:center;padding:0;margin:0;background:var(--sleeve);color:#20112b;border:2px solid #20112b;border-radius:50%;font:26px/1 sans-serif;box-shadow:2px 2px #20112b}
+#team .team-card.person :is(.team-bio,.team-tags,.team-placeholder){display:none}
+#team .oc-tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:26px}
+#team .oc-tools :is(input,select){padding:10px 14px;min-width:0;max-width:100%;font:inherit;border:2px solid var(--cut);border-radius:12px;background:var(--paper);color:var(--ink)}
+#team .oc-tools input{flex:1 1 160px}
+#cmsEditor .oc-editor{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,224px),1fr));gap:20px;padding:16px;border:1px solid #a681ce70;border-radius:16px;background:#9965ce0d}
+.oc-view .oc-art{aspect-ratio:1;display:grid;place-items:center;border:2px solid #231433;border-radius:14px;box-shadow:3px 4px #b680ec;margin:14px auto;max-width:340px}
+#cmsEditor .oc-art [hidden]{display:none}
+.oc-view .oc-art.oc-art img{position:absolute;inset:0}
+.oc-view .oc-art span{font-size:72px;color:#2f163e}
+.oc-controls{display:grid;gap:12px;align-content:start;min-width:0}
+#cmsEditor .oc-controls label{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;font-size:12px}
+#cmsEditor .oc-controls input[type=range]{min-width:70px;flex:1;width:75px;padding:0;accent-color:#e961b5}
+#cmsEditor .oc-controls input[type=color]{width:42px;padding:2px;vertical-align:middle}
+#cmsEditor .oc-controls select{width:auto;max-width:100%}
+.oc-controls output{min-width:40px;text-align:right}
