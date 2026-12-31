@@ -25,7 +25,7 @@ test("Stage 2B-3: 16 pages, legacy 51 retained, full text coverage", () => {
   const all = [];
   for (const page of R.pages) all.push(...page.fields.map(f => f.key));
   assert.equal(new Set(all).size, all.length, "field keys globally unique");
-  assert.equal(all.length, 460, "effective deduplicated field count");
+  assert.equal(all.length, 469, "effective deduplicated field count");
   for (const [pageKey, keys] of Object.entries(EXPECTED)) {
     const have = R.getPage(pageKey).fields.map(f => f.key);
     for (const k of keys) assert.ok(have.includes(k), pageKey + "." + k);
