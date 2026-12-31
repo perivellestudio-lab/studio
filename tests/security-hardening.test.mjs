@@ -134,7 +134,7 @@ test("Turnstile widget only appears when interaction is required", () => {
 const commissionReq = body => ({
   method: "POST",
   headers: { "x-forwarded-for": "1.2.3.4, 203.0.113.9" },
-  body
+  body: { termsAccepted: "yes", ...body }
 });
 
 test("Turnstile: secret set + no token -> 400, no outbound fetch", async () => {
@@ -190,3 +190,5 @@ test("Turnstile: secret unset -> skipped, form path continues (no fail-closed)",
   assert.equal(res.code, 503);
   assert.match(res.body.message, /not configured/);
 });
+
+test("commission requires Terms agreement server-side", async () => { const res=mockRes(); await commission({method:"POST",headers:{},body:{name:"A"}},res); assert.equal(res.code,400); assert.match(res.body.message,/Terms/); });
