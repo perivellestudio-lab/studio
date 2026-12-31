@@ -51,6 +51,9 @@ html body main #team .lede{
  gap:42px min(1.7vw,32px);margin:0;align-items:start
 }
 #team .team-grid.trio[data-size="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(min-width:1051px){
+ #team .team-grid.trio[data-size="3"]{width:max(85.5%,900px);margin-inline:auto}
+}
 html body #team .team-card.person{
  position:relative;display:block;width:100%;margin:0;min-width:0;padding:0;
  border:0;background:none;box-shadow:none;border-radius:0;overflow:visible;
