@@ -1,4 +1,5 @@
 import { supabaseHeaders } from "./_admin.js";
+import { consumeRateLimit, sendTooMany } from "./_rate-limit.js";
 
 const ALLOWED_STATUSES = [
   "Awaiting Review", "Quotation Sent", "Awaiting Payment", "In Production",
@@ -20,6 +21,15 @@ export default async function handler(req, res) {
   const isReadableId = /^\d{6} - [\p{L}\p{N} '&.]{1,80} - [\p{L}\p{N} '&.]{1,80}(?: - \d{2,4})?$/u.test(requestId);
   if (!isLegacyId && !isReadableId) {
     return res.status(400).json({ ok: false, message: "Enter a valid Request ID." });
+  }
+
+  /* No-store endpoint: every request hits the DB, and Request IDs
+     are guessable, so cap per IP and fail closed if the limiter
+     is unavailable. */
+  const limit = await consumeRateLimit(req, { bucket: "track", limit: 30, windowSeconds: 300 });
+  if (!limit.allowed && !limit.unavailable) return sendTooMany(res, limit.retryAfter);
+  if (limit.unavailable) {
+    return res.status(503).json({ ok: false, message: "Tracking is temporarily unavailable. Please try again." });
   }
 
   const supabaseUrl = process.env.SUPABASE_URL;
