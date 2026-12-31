@@ -499,6 +499,9 @@
 
   /* ---------- player (live dock behaviour, Alt 4 bar) ---------- */
   var dock = $("#pvAudioDock"), audio = $("#pvAudioElement");
+  /* never download the queue-head MP3 on page load: src is set
+     for title/cover, bytes load only on play (preload=none) */
+  audio.preload = "none";
   var pTitle = $("#pvAudioTitle"), pArtist = $("#pvAudioArtist"), pCover = $("#pvAudioCover");
   var pCoverWrap = $("#pvAudioCoverWrap"), pFox = $("#pvAudioFox"), pAvatar = $("#pvAudioAvatar");
   var pPlay = $("#pvAudioPlay"), pPrev = $("#pvAudioPrevious"), pNext = $("#pvAudioNext");
@@ -648,7 +651,9 @@
     $$(".gate .vu").forEach(function (v) { v.classList.toggle("live", playing); });
     if (!t) { pPlay.disabled = true; pPrev.disabled = true; pNext.disabled = true; pSeek.disabled = true; }
     else {
-      pPlay.disabled = false; pSeek.disabled = false;
+      pPlay.disabled = false;
+      /* seek needs metadata, which now loads on first play */
+      pSeek.disabled = !(Number.isFinite(audio.duration) && audio.duration > 0);
       var canQueue = queue.length > 1 || (queue.length === 1 && !t.pool);
       pPrev.disabled = !(hpos > 0 || canQueue);
       pNext.disabled = !(hpos < playHistory.length - 1 || canQueue);
