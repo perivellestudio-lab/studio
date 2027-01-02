@@ -1082,7 +1082,7 @@ function openCommDrawer(id,section){
   +'<div class="cm4-drawer-b" id="cm4DrawerBody">'
   +(commStale.has(o.request_id)?'<div class="cm4-stale-inline" role="alert"><b>Stale data.</b> '+esc(commStale.get(o.request_id).message)+' This record may be out of date, so editing and Save are disabled until refresh succeeds. <button type="button" class="btn alt" data-comm-retry-refresh>Retry Refresh</button></div>':"")
   +(acts.length?'<section class="cm4-dsec cm4-next-box"><h4>Next action</h4>'
-    +'<p class="cm4-hint">Explicit fill only — this fills the field below and marks the drawer unsaved. Nothing is stored or sent until you press Save changes.</p>'
+    +'<p class="cm4-hint">Choose an action, then press Save changes to apply it.</p>'
     +'<div class="cm4-next-actions">'+acts.map((a,i)=>'<button type="button" class="btn alt" data-comm-fill="'+i+'">'+esc(a.fillLabel)+"</button>").join("")+"</div></section>":"")
   +'<section class="cm4-dsec" id="sec-client"><h4>Client</h4><dl class="cm4-kvs">'
   +drawerKv("Discord / contact",o.brief?.contact?esc(o.brief.contact)+' <button type="button" class="cm4-copy" data-comm-copy="'+esc(o.brief.contact)+'" data-comm-copy-label="Discord / contact">Copy</button>':"")
@@ -1133,7 +1133,7 @@ function openCommDrawer(id,section){
   +'<textarea id="cm4AdminNote" data-field="admin_note" placeholder="Never shown to the client">'+esc(orig.admin_note)+"</textarea></div></section>"
   +'<section class="cm4-dsec" id="sec-preview"><h4>Client preview — Track Order (draft)</h4><div id="cm4ClientPreview"></div></section>'
   +'<section class="cm4-dsec"><h4>History</h4><div class="cm4-history">'+renderTimeline(o.timeline)+"</div>"
-  +'<p class="cm4-hint">Stored record only. Saving a status here does not add a timeline entry — timeline append is a separate backend change, not faked here.</p></section>'
+  +'<p class="cm4-hint">Status changes appear here after you save.</p></section>'
   +'<section class="cm4-dsec"><h4>Record</h4><div class="cm4-record-actions">'
   +'<a class="btn alt" href="/?id='+encodeURIComponent(o.request_id)+'#track" target="_blank" rel="noopener noreferrer">Open Track Order ↗</a>'
   +'<button type="button" class="btn" data-comm-archive="'+esc(o.request_id)+'">'+(o.is_archived?"Unarchive":"Archive")+"</button></div>"
