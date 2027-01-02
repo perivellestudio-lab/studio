@@ -681,7 +681,7 @@ function commActiveFilterChips(){
 function renderOrders(){
  renderCommStaleBanner();
  const chip=$("#overviewFilterChip");
- if(chip){chip.hidden=!overviewFilter;if(overviewFilter)$("#overviewFilterText").textContent="Overview filter: "+overviewFilter.label}
+ if(chip){chip.hidden=!overviewFilter||commView==="stats";if(overviewFilter)$("#overviewFilterText").textContent="Overview filter: "+overviewFilter.label}
  const list=filteredOrders();
  /* L-2: clamp before the result count, so archive/delete shrinking the
     list below the current page cannot leave a stale "Page N of M". */
@@ -690,21 +690,26 @@ function renderOrders(){
  renderCommQueueCounts();
  const chips=commActiveFilterChips(),chipRow=$("#commFilterChips");
  if(chipRow){
-  chipRow.hidden=!chips.length;
+  const count=chips.filter(([,key])=>["status","payment","deadline"].includes(key)).length;
+  $("#commFilterCount").textContent=count?" ("+count+")":"";
+  chipRow.hidden=!chips.length||commView==="stats";
   chipRow.innerHTML=chips.map(([label,key])=>'<span class="cm4-fchip">'+esc(label)
    +'<button type="button" data-comm-clear-one="'+key+'" aria-label="Remove filter '+esc(label)+'">×</button></span>').join("")
    +(chips.length?'<button type="button" class="cm4-link" data-comm-clear>Clear filters</button>':"");
  }
+ $("#commDue").querySelectorAll("button").forEach(b=>{
+  b.setAttribute("aria-pressed",String(b.dataset.due===$("#filterDeadline").value));
+ });
  const cap=$("#commCapNote");
  if(cap)cap.textContent=orders.length>=200
   ?"Cap reached: the API returns the 200 newest requests at most — older requests are not loaded, searched, or counted."
-  :"Loaded "+orders.length+" requests (the API returns the 200 newest at most).";
+  :"Needs action includes new reviews and overdue work.";
  const rc=$("#ordersResultCount");
  if(rc){
   const queueLabel=(COMM_QUEUES.find(q=>q[0]===commBucket)||[])[1]||"All";
   rc.textContent=commView==="stats"?("Stats cover "+orders.length+" loaded requests")
-   :commView==="table"?("Showing "+Math.min(COMM_PAGE_SIZE,Math.max(0,list.length-(commPage-1)*COMM_PAGE_SIZE))+" of "+list.length+" matching · "+orders.length+" loaded requests · Page "+commPage+" of "+Math.max(1,Math.ceil(list.length/COMM_PAGE_SIZE)))
-   :("Showing "+list.length+" matching of "+orders.length+" loaded requests"+(overviewFilter?" · "+overviewFilter.label:" in "+queueLabel));
+   :list.length+(list.length===1?" request":" requests")+" · "+(overviewFilter?overviewFilter.label:queueLabel)
+    +(commView==="table"&&commPages>1?" · Page "+commPage+" of "+commPages:"");
  }
  if(commView==="board")renderCommBoard(list);
  else if(commView==="stats")renderCommStats();
@@ -724,11 +729,8 @@ function syncCommChrome(){
  ["expandAllOrders","collapseAllOrders"].forEach(id=>{const el=document.getElementById(id);if(el)el.hidden=commView!=="table"});
  const csv=$("#exportCsv");if(csv)csv.hidden=commView==="stats";
  const note=$("#commViewNote");
- if(note)note.textContent=commView==="board"
-  ?"Compact queue cards. Open a card to edit in the drawer; no drag-to-move."
-  :commView==="table"
-  ?"Table first: open a row for the full drawer editor. Needs action = Awaiting Review + overdue."
-  :"Loaded-set figures with definitions. Filters do not change Stats.";
+ if(note)note.textContent=commView==="stats"?"All loaded requests, regardless of filters.":"";
+ $("#commQueue").hidden=$("#commDue").hidden=commView==="stats";
 }
 function setCommView(view){commView=view;commPage=1;closeCommMenu();syncCommChrome();renderOrders()}
 function clearCommFilterInputs(){
@@ -1074,6 +1076,9 @@ function openCommDrawer(id,section){
   +'<button type="button" class="cm4-copy" data-comm-copy="'+esc(o.request_id)+'" data-comm-copy-label="Request ID">Copy ID</button>'
   +commPills(o)+"</div></div>"
   +'<button type="button" class="cm4-iconbtn cm4-drawer-close" data-comm-drawer-close aria-label="Close detail">×</button></div>'
+  +'<div class="cm-jump" role="group" aria-label="Jump to order details">'
+  +[["sec-client","Brief"],["cm4Quote","Quote"],["cm4Payment","Payment"],["cm4Status","Status"],["cm4Updates","Progress"],["sec-preview","Preview"]]
+    .map(([target,label])=>'<button type="button" data-order-jump="'+target+'">'+label+'</button>').join("")+"</div>"
   +'<div class="cm4-drawer-b" id="cm4DrawerBody">'
   +(commStale.has(o.request_id)?'<div class="cm4-stale-inline" role="alert"><b>Stale data.</b> '+esc(commStale.get(o.request_id).message)+' This record may be out of date, so editing and Save are disabled until refresh succeeds. <button type="button" class="btn alt" data-comm-retry-refresh>Retry Refresh</button></div>':"")
   +(acts.length?'<section class="cm4-dsec cm4-next-box"><h4>Next action</h4>'
@@ -1142,6 +1147,15 @@ function openCommDrawer(id,section){
   +'<button type="button" class="btn alt" data-comm-drawer-close>Cancel</button>'
   +'<button type="button" class="btn" id="cm4DrawerSave" data-comm-save>Save changes</button></div>'
   +"</aside>";
+ root.querySelector(".cm-jump").addEventListener("click",e=>{
+  const id=e.target.closest("[data-order-jump]")?.dataset.orderJump;
+  if(!id)return;
+  const target=document.getElementById(id);
+  const block=target.closest(".cm4-field")||target;
+  block.scrollIntoView({block:"start"});
+  if(target.tagName==="SECTION")target.tabIndex=-1;
+  target.focus({preventScroll:true});
+ });
  root.hidden=false;
  document.body.classList.add("cm4-drawer-open");
  updateClientPreview();syncCommActionUi();
@@ -1271,6 +1285,18 @@ async function deleteCommOrder(id){
 }
 function openCommCard(id,section){openCommDrawer(id,section)}
 /* ---- commissions events (one delegated layer) ---- */
+$("#commDue").addEventListener("click",e=>{
+ const due=e.target.closest("[data-due]")?.dataset.due;
+ if(!due)return;
+ const field=$("#filterDeadline");
+ field.value=field.value===due?"":due;
+ commFilterChanged();
+});
+$("#commRefine").addEventListener("click",e=>{
+ const panel=$("#commAdvanced");
+ panel.hidden=!panel.hidden;
+ e.currentTarget.setAttribute("aria-expanded",String(!panel.hidden));
+});
 $("#overviewFilterClear").addEventListener("click",clearCommFilters);
 ["searchOrders","filterStatus","filterPayment","filterDeadline"].forEach(id=>{
  const el=document.getElementById(id);if(el)el.addEventListener("input",commFilterChanged);
