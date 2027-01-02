@@ -205,3 +205,71 @@ body.cm4-drawer-open{overflow:hidden}
  .cm4-modal-actions .btn{flex:1;justify-content:center}
 }
 .cm4-col-status .pill{display:inline-block;margin:1px 2px 1px 0;vertical-align:middle}
+
+/* Order desk: keep search and sort in reach while refining the queue. */
+#ordersPanel{container:desk / inline-size}
+#ordersPanel .cm4-head{align-items:center;margin-bottom:14px}
+#ordersPanel .cm4-head h2{margin:0}
+#ordersPanel #commViewNote:empty,#ordersPanel #commQueue[hidden],#ordersPanel #ordersFilters[hidden]{display:none}
+#ordersPanel .filters.cm4-filters{display:grid;grid-template-columns:1fr minmax(190px,24%) auto;gap:10px;margin:12px 0}
+#ordersPanel #commAdvanced:not([hidden]){grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#ordersPanel #ordersFilters>div,#ordersPanel #commAdvanced>div{min-width:0}
+#ordersPanel #ordersFilters>div>label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#ordersPanel #commRefine{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px}
+#ordersPanel #commRefine[aria-expanded=true],#ordersPanel #commFilterCount{color:var(--accent)}
+#ordersPanel .orders-toolbar .btn{font-size:.8rem;padding:7px 11px;min-height:38px}
+#ordersPanel .cm4-fchip{overflow-wrap:anywhere}
+#ordersPanel .cm4-next{white-space:normal;padding:5px 8px;font-size:.77rem}
+#ordersPanel .order-row:has(.is-overdue){box-shadow:inset 3px 0 var(--danger)}
+#ordersPanel .cm4-table{min-width:0}
+#ordersPanel .cm4-col-client,#ordersPanel .cm4-col-service{overflow-wrap:anywhere}
+#commDrawerRoot .cm-jump{display:flex;flex:none;padding:6px 12px;gap:4px;background:var(--surface2);border-bottom:1px solid var(--line);overflow:auto}
+.cm-jump button{flex:1 0 auto;min-height:38px;padding:5px 8px;color:var(--ink);background:none;border:0;border-radius:8px;font-size:.8rem;font-family:inherit;font-weight:600;cursor:pointer}
+.cm-jump button:is(:hover,:focus-visible){background:var(--surface);color:var(--accent)}
+#cm4DrawerBody :is(.cm4-field,.cm4-dsec){scroll-margin-top:14px}
+@container desk (max-width: 930px){
+ #ordersPanel .cm4-table-wrap{border:0;background:none;overflow:visible}
+ #ordersPanel .cm4-table,#ordersPanel .cm4-table tbody,#ordersPanel .cm4-table .order-detail{display:block;width:100%}
+ #ordersPanel .cm4-table thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #ordersPanel .cm4-table .order-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:7px 10px;border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px;background:var(--surface2)}
+ #ordersPanel .cm4-table .order-row td,#ordersPanel .cm4-table .order-detail td{display:block;border:0;white-space:normal;padding:0;background:none;width:auto;overflow-wrap:anywhere}
+ #ordersPanel .order-row .cm4-col-status{grid-area:1/2;text-align:right}
+ #ordersPanel .order-row .cm4-col-service{grid-area:2/1}
+ #ordersPanel .order-row .cm4-col-deadline{grid-area:2/2;text-align:right}
+ #ordersPanel .order-row .cm4-col-quote{text-align:right}
+ #ordersPanel .cm4-col-quote:before{content:"Quote ";color:var(--muted)}
+ #ordersPanel .cm4-table .order-row .cm4-col-action{grid-column:1/-1;border-top:1px solid var(--line);padding-top:8px}
+ #ordersPanel .cm4-mobile-deadline{display:none}
+ #ordersPanel .cm4-rowact{flex-direction:row;gap:6px}
+ #ordersPanel .cm4-rowact .cm4-next{display:inline-flex;align-items:center;margin-right:auto;padding:6px 12px;background:var(--surface)}
+}
+@container desk (max-width: 620px){
+ #ordersPanel .filters.cm4-filters{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+ #ordersPanel #ordersFilters>div:first-child{grid-column:1/-1}
+ #ordersPanel #commAdvanced:not([hidden]){grid-template-columns:1fr}
+ #ordersPanel .orders-toolbar>div{width:100%;gap:4px!important}
+ #ordersPanel .orders-toolbar .btn{flex:1;padding:5px 3px;font-size:.74rem}
+ #ordersPanel .cm4-head>div{flex:1}
+ #ordersPanel .cm4-head h2{font-size:1.12rem}
+ #ordersPanel .comm-toolbar,#ordersPanel .orders-toolbar{margin:8px 0}
+}
+@container desk (min-width:931px){
+ #ordersPanel .cm4-rowact{display:grid;grid-template-columns:minmax(0,1fr) 36px 36px;gap:2px}
+ #ordersPanel .cm4-iconbtn{min-width:36px;width:36px}
+ #ordersPanel .cm4-rowact [data-collapse]{grid-column:2}
+ #ordersPanel .cm4-col-action{padding-inline:6px}
+}
+@media(max-width:430px){
+ #commDrawerRoot .cm-jump{padding:4px;gap:0}
+ #commDrawerRoot .cm-jump button{font-size:.74rem;padding-inline:4px}
+}
+#commDue{display:flex;gap:7px;flex-wrap:wrap;margin-left:auto}
+#commDue button{display:flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid var(--line);border-radius:20px;font:inherit;font-size:.8rem;font-weight:600;min-height:38px;color:var(--ink);background:var(--surface);cursor:pointer}
+#commDue button:before{content:"";border-radius:50%;width:7px;height:7px;background:var(--warn)}
+#commDue [data-due=overdue]:before{background:var(--danger)}
+#commDue button:is(:hover,[aria-pressed=true]){border-color:var(--accent);background:var(--surface2);color:var(--accent)}
+@container desk (max-width:560px){
+ #ordersPanel .comm-toolbar{flex-direction:column;align-items:stretch;gap:8px}
+ #ordersPanel #commDue{margin:0}
+ #ordersPanel #commDue button,#ordersPanel #commViews button{flex:1 0 auto;justify-content:center}
+}

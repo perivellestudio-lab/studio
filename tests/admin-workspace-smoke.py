@@ -7,7 +7,10 @@ from playwright.sync_api import sync_playwright
 fixture = {
     "authenticated": True, "ok": True,
     "orders": [{"request_id": "PV-TEST", "status": "Awaiting Review", "client_name": "Example",
-                "service": "BGM", "created_at": "2026-12-30T00:00:00Z"}],
+                "brief": {"name": "Example", "type": "BGM", "deadline": "2020-01-01"},
+                "service": "BGM", "created_at": "2026-12-30T00:00:00Z"},
+               {"request_id": "PV-PAID", "status": "Completed", "payment_status": "Paid",
+                "brief": {"name": "Demo", "type": "Stinger"}, "quoted_price": "100"}],
     "contentDrafts": [], "contentVersions": [],
     "settings": {"commission_status": {"status": "Open", "slots": "2 Slots Available", "batch": "Demo"}},
     "data": {
@@ -88,5 +91,49 @@ with sync_playwright() as engine:
             page.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))")
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), (width, name)
         print(width, "passed")
+    visit("commissions")
+    for width in (1366, 390, 320):
+        page.set_viewport_size({"width": width, "height": 820})
+        rows = page.locator("#orders .order-row")
+        assert rows.count() == 2
+        page.locator("#searchOrders").fill("Stinger")
+        assert rows.count() == 1 and "Demo" in rows.inner_text()
+        page.locator("#searchOrders").fill("")
+        page.locator("[data-due=overdue]").click()
+        assert rows.count() == 1 and page.locator("#filterDeadline").input_value() == "overdue"
+        page.locator("[data-due=soon]").click()
+        assert rows.count() == 0
+        page.locator("[data-due=soon]").click()
+        page.locator("#commRefine").click()
+        page.locator("#filterPayment").select_option("Paid")
+        page.locator("#commRefine").click()
+        assert rows.count() == 1 and "1" in page.locator("#commFilterCount").inner_text()
+        page.locator("[data-comm-clear-one=payment]").click()
+        page.locator("#commSort").select_option("client")
+        assert "Demo" in rows.first.inner_text()
+        page.locator("#commSort").select_option("deadline")
+        page.locator("#expandAllOrders").click()
+        assert page.locator(".order-detail").count() == 2
+        page.locator("#collapseAllOrders").click()
+        page.locator("#exportCsv").click()
+        page.locator('button[data-s8-dialog="cancel"]').click()
+        for view in ("board", "stats", "table"):
+            page.locator(f"[data-comm-view={view}]").click()
+            assert page.locator("#ordersFilters").is_visible() == (view != "stats")
+        page.locator(".cm4-client").first.click()
+        for target in ("cm4Quote", "cm4Payment", "cm4Status", "cm4Updates", "sec-preview"):
+            page.locator(f'[data-order-jump="{target}"]').click()
+            assert page.evaluate("document.activeElement.id") == target
+            if target == "cm4Quote":
+                page.locator("#cm4Quote").fill("150")
+        assert "$150" in page.locator("#cm4ClientPreview").inner_text()
+        page.keyboard.press("Escape")
+        page.locator('[data-comm-confirm="cancel"]').click()
+        assert page.locator("#cm4Quote").input_value() == "150"
+        page.keyboard.press("Escape")
+        page.locator('[data-comm-confirm="ok"]').click()
+        page.locator("#commDrawerRoot").wait_for(state="hidden")
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+        print(width, "commission workflow passed")
     browser.close()
     assert not errors and not writes, (errors, writes)
