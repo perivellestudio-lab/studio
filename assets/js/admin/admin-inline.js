@@ -532,11 +532,12 @@ function commDeadlineCell(o){
 }
 function statusGroup(st){return{"Awaiting Review":"review","Quotation Sent":"quote","Awaiting Payment":"quote","In Production":"production","Revision":"waiting","Waiting for client response":"waiting","Demo ready — Awaiting feedback":"waiting","Preparing final delivery":"delivery","Completed":"done","On Hold":"hold","Cancelled":"cancelled"}[st]||"production"}
 function commPills(o){
+ const action=commActionLocks.get(o.request_id);
  return '<span class="pill" data-status="'+esc(o.status)+'" data-status-group="'+statusGroup(o.status)+'">'+esc(o.status)+"</span>"
   +(isOverdue(o)?' <span class="pill overdue-badge">Overdue</span>':"")
   +(o.is_archived?' <span class="pill">Archived</span>':"")
   +(commStale.has(o.request_id)?' <span class="pill cm4-stale-pill">Stale — refresh</span>':"")
-  +(commActionLocks.has(o.request_id)?' <span class="pill cm4-working-pill">'+esc(commActionLocks.get(o.request_id).label)+'…</span>':"");
+  +(action?' <span class="pill cm4-working-pill" data-comm-working="'+action.seq+'">'+esc(action.label)+'…</span>':"");
 }
 function commNextButton(o){
  const acts=commNextActions(o);
@@ -864,7 +865,11 @@ function beginCommAction(id,kind,label){
  commActionLocks.set(id,token);syncCommActionUi();return token;
 }
 function endCommAction(token){
- if(token&&commActionLocks.get(token.id)===token)commActionLocks.delete(token.id);
+ if(!token||commActionLocks.get(token.id)!==token)return;
+ commActionLocks.delete(token.id);
+ // Reload can render the list before the action finishes. Remove just its badge
+ // without rebuilding the table or disturbing other saves, focus or scroll.
+ document.querySelectorAll('[data-comm-working="'+token.seq+'"]').forEach(el=>el.remove());
  syncCommActionUi();
 }
 function commMutationBlocked(id){
@@ -1201,7 +1206,7 @@ function setDrawerSaving(on){
  }else syncCommActionUi();
 }
 async function saveCommDrawer(){
- if(!drawerState.id||drawerState.saving)return;
+ if(!drawerState.id||drawerState.saving||commConfirmState)return;
  const id=drawerState.id,o=commOrder(id);if(!o)return;
  if(commMutationBlocked(id))return;
  if(drawerState.staleDraft){showToast("This drawer holds edits based on the old record — close and reopen it before saving.","error");return}
@@ -1214,6 +1219,14 @@ async function saveCommDrawer(){
  setDrawerFieldError("delivery_url",delivery.ok?"":delivery.error);
  if(!quote.ok||!preview.ok||!delivery.ok){
   showToast("Fix the highlighted fields — nothing was saved.","error");return;
+ }
+ const completing=draft.status==="Completed"&&draft.payment_status!=="Paid"
+  &&(orig.status!=="Completed"||orig.payment_status!==draft.payment_status);
+ if(completing){
+  const ok=await commConfirm("Complete without full payment?",
+   id+" will be marked Completed on Track Order with payment listed as “"+draft.payment_status+"”.",
+   "Complete anyway",true);
+  if(!ok||drawerState.id!==id||drawerState.original!==orig||drawerState.saving||commMutationBlocked(id)||drawerState.staleDraft)return;
  }
  const payload={kind:"order",requestId:id,status:draft.status,
   payment_status:draft.payment_status,quoted_price:quote.value,

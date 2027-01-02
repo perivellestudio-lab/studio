@@ -135,5 +135,52 @@ with sync_playwright() as engine:
         page.locator("#commDrawerRoot").wait_for(state="hidden")
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
         print(width, "commission workflow passed")
+    # Mock only this test order. All unrelated writes remain blocked by serve().
+    saved = []
+    def mock_save(route):
+        if route.request.method != "PATCH":
+            return route.fallback()
+        payload = route.request.post_data_json
+        assert payload["kind"] == "order" and payload["requestId"] == "PV-TEST"
+        saved.append(payload)
+        fixture["orders"][0].update(status=payload["status"], payment_status=payload["payment_status"])
+        route.fulfill(json={"ok": True})
+
+    page.route("https://fixture.test/api/admin-data", mock_save)
+    save = page.locator("#cm4DrawerSave")
+    confirm = page.get_by_role("alertdialog")
+    order = page.locator('[data-comm-open="PV-TEST"]:visible').first
+    for width, view, payment in [(320, "table", "Unpaid"), (1366, "board", "Paid")]:
+        page.set_viewport_size({"width": width, "height": 820})
+        page.locator(f"[data-comm-view={view}]").click()
+        order.click()
+        if view == "board":
+            # Reopen the completed fixture, then mark paid and complete together.
+            page.locator("#cm4Status").select_option("In Production")
+            save.click()
+            page.locator("#commDrawerRoot").wait_for(state="hidden")
+            page.locator("#commBoard .comm-card").filter(has_text="Example").filter(has_text="In Production").first.wait_for()
+            page.locator(".cm4-working-pill").wait_for(state="detached")
+            order.click()
+        page.locator("#cm4Status").select_option("Completed")
+        before = len(saved)
+        for state in ("Partially paid", "Refunded", "Unpaid"):
+            page.locator("#cm4Payment").select_option(state)
+            save.click()
+            confirm.wait_for()
+            assert state in confirm.inner_text() and "PV-TEST" in confirm.inner_text()
+            assert confirm.get_by_role("button", name="Cancel").evaluate("b=>b===document.activeElement")
+            page.keyboard.press("Escape")
+            assert page.locator("#cm4Status").input_value() == "Completed"
+            assert len(saved) == before
+        page.locator("#cm4Payment").select_option(payment)
+        save.click()
+        if payment == "Unpaid":
+            confirm.get_by_role("button", name="Complete anyway").click()
+        page.locator("#commDrawerRoot").wait_for(state="hidden")
+        page.locator("#ordersPanel [data-id='PV-TEST']:visible").filter(has_text="Completed").wait_for()
+        page.locator(".cm4-working-pill").wait_for(state="detached")
+        assert len(saved) == before + 1 and saved[-1]["payment_status"] == payment
+        print(width, view, "payment confirmation and save indicator passed")
     browser.close()
     assert not errors and not writes, (errors, writes)
