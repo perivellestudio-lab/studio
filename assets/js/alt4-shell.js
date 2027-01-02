@@ -1494,8 +1494,14 @@
       $("#trackStatus").textContent = statusLabel(data.status);
       $("#trackStatusNote").textContent = data.statusNote || statusNote(data.status);
       var quote = $("#trackQuote");
-      quote.hidden = !data.quotedPrice;
-      $("#trackQuotedPrice").textContent = data.quotedPrice || "";
+      // Match the admin USD display without relabeling legacy quotes in other currencies.
+      var rawPrice = String(data.quotedPrice == null ? "" : data.quotedPrice).trim();
+      var usd = rawPrice.match(/^(?:\$\s?|USD\s*)?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?(?:\s*USD)?$/i);
+      quote.hidden = !rawPrice;
+      var price = usd ? Number(usd[1].replace(/,/g, "") + "." + (usd[2] || "0")) : NaN;
+      $("#trackQuotedPrice").textContent = Number.isFinite(price)
+        ? price.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: Number.isInteger(price) ? 0 : 2 })
+        : rawPrice;
       var quotation = $("#trackQuotation");
       quotation.hidden = !data.quotationNote;
       quotation.textContent = data.quotationNote || "";
