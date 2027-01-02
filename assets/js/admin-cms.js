@@ -1191,6 +1191,7 @@
         + '<option value="__none"' + (view.category === "__none" ? " selected" : "") + ">Uncategorized</option></select></label>"
         + '<label class="s5-filter"><span>Producer</span><select data-s5-producer aria-label="Filter by producer">'
         + '<option value="all"' + (view.producer === "all" ? " selected" : "") + ">All producers</option>"
+        + '<option value=":uncredited:"' + (view.producer === ":uncredited:" ? " selected" : "") + ">Missing credits</option>"
         + producers.map(p => '<option value="' + escapeHtml(p.producer_id) + '"' + (view.producer === p.producer_id ? " selected" : "") + ">" + escapeHtml(p.display_name || p.producer_id) + "</option>").join("")
         + "</select></label>"
         + '<label class="s5-check"><input type="checkbox" data-s5-featured' + (view.featuredOnly ? " checked" : "") + "> Featured only</label>";
@@ -1236,7 +1237,9 @@
         if (view.featuredOnly && !record.is_featured) return false;
         if (view.category === "__none" && record.category_id) return false;
         if (view.category !== "all" && view.category !== "__none" && record.category_id !== view.category) return false;
-        if (view.producer !== "all" && !workCredits(record.work_id).some(r => r.producer_id === view.producer)) return false;
+        if (view.producer === ":uncredited:") {
+          if (!Array.isArray(state.data.work_producers) || workCredits(record.work_id).length) return false;
+        } else if (view.producer !== "all" && !workCredits(record.work_id).some(r => r.producer_id === view.producer)) return false;
       }
       return true;
     });

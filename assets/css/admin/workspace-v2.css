@@ -1,0 +1,78 @@
+/* Authenticated workspace. Keep the existing navigation and editor contracts. */
+body.is-authed .side-item[aria-selected=true] {
+  background:var(--accent-soft);color:var(--accent);box-shadow:none
+}
+body.is-authed .side-item {font-size:14px;border-radius:9px}
+body.is-authed .side-item[aria-selected=true]::before {display:none}
+body.is-authed .side-brand b {font-size:15px}
+body.is-authed .side-brand .mark {color:var(--pink)}
+body.is-authed .side-group-head {font-size:12px}
+#dashboard .content {max-width:1850px;margin-inline:auto}
+#dashboard .panel:not(.hidden),#homePanel .ov3-panel {border-radius:15px}
+#homePanel .ov3-head {
+  position:relative;isolation:isolate;overflow:hidden;color:white;
+  background:linear-gradient(106deg,#35245e,#623ba4 60%,#925fe8);
+  padding:22px 26px;border-radius:17px;min-height:146px;
+  margin-bottom:18px;align-items:center;justify-content:flex-start
+}
+#homePanel .ov3-head::before,#homePanel .ov3-head::after,.desk-waves {
+  position:absolute;inset:0;z-index:-1;content:"";pointer-events:none
+}
+#homePanel .ov3-head::before {
+  background:radial-gradient(#ffffff38 .8px,transparent 1px) 0 0/6px 6px;
+  mask-image:linear-gradient(90deg,transparent 28%,black)
+}
+#homePanel .ov3-head::after {
+  left:auto;width:min(34%,252px);right:5%;
+  background:url(../../img/sleep.webp) center 29%/100% auto no-repeat
+}
+.desk-waves {
+  left:56%;background:repeating-linear-gradient(90deg,#ebc6ff69 0 3px,transparent 3px 8px);
+  clip-path:polygon(0 50%,10% 32%,14% 41%,23% 9%,32% 44%,40% 20%,55% 43%,72% 22%,82% 46%,93% 18%,100% 43%,100% 57%,93% 82%,82% 54%,72% 78%,55% 57%,40% 80%,32% 56%,23% 91%,14% 59%,10% 68%)
+}
+#homePanel h1 {font-size:clamp(24px,2.2vw,34px);letter-spacing:-.035em}
+#homePanel h1 span {color:#ffa0cf}
+#homePanel #ovAttention {color:white;font-size:15px;margin-top:8px}
+#homePanel #ovUpdated {color:#e5dbff;font-size:13px}
+#homePanel #ovRefresh {color:white;background:#21123b59;border:1px solid #ffffff66;border-radius:9px}
+#homePanel #ovRefresh:hover {background:#36215e}
+#homePanel .ov3-sumstrip {gap:14px;border:0;background:none;overflow:visible}
+#homePanel .ov3-sumcell {
+  --tone:var(--accent);padding:16px 18px;gap:4px;border-radius:14px;
+  border:1px solid var(--border);background:var(--surface);min-width:0
+}
+#homePanel [data-ov-filter=needs]{--tone:var(--pink)}
+#homePanel [data-ov-filter=production]{--tone:var(--ok)}
+#homePanel [data-ov-filter=overdue]{--tone:var(--danger)}
+#homePanel .ov3-sumcell:hover {border-color:var(--tone);background:var(--hover)}
+#homePanel .ov3-l {order:-1;font-size:14px;color:var(--text)}
+#homePanel .ov3-n {font-size:29px;color:var(--tone)}
+#homePanel .ov3-n .ov3-dot {display:none}
+#homePanel .ov3-go {color:var(--tone);margin-top:auto;padding-top:4px}
+#homePanel .ov3-qa {background:var(--elev);min-width:0;overflow-wrap:anywhere}
+#homePanel .ov3-qa:hover {background:var(--accent-soft)}
+#homePanel .ov3-panel-h {padding:16px}
+#cmsPanel[data-cms-mode=content] :is(#cmsPhaseLabel,.s9-note:has(.cms-mode-note)) {display:none}
+#identityPanel #wcLivePreview[hidden] {display:none}
+@media(min-width:1321px){
+ #identityPanel .wc-editor-wide {grid-template-columns:208px minmax(0,1fr)}
+}
+@media(max-width:1100px) and (min-width:761px){
+ #homePanel .ov3-head::after{width:26%;right:1%}
+ #homePanel .ov3-grid {grid-template-columns:minmax(0,1.55fr) minmax(250px,1fr)}
+}
+@media(max-width:760px){
+ #homePanel .ov3-head {padding:16px;display:block}
+ #homePanel .ov3-head::after {width:34%;right:0;background-position:center}
+ #homePanel .ov3-head>div:not(.desk-waves){max-width:69%}
+ #homePanel #ovRefresh {margin-top:10px}
+ #homePanel .ov3-sumstrip {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #homePanel .ov3-sumcell {padding:12px}
+ #homePanel .ov3-qa-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px) {
+  #homePanel .desk-waves {left:70%}
+  #homePanel .ov3-head::after {right:0}
+  #homePanel h1 {font-size:20px}
+  #homePanel #ovAttention {font-size:14px}
+}
